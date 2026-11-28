@@ -10,6 +10,15 @@ export const getStudentsBySection = async (sectionId) => {
 
 /** All students across every section in every session of a program (deduped by ARID). */
 export const getStudentsByProgram = async (programId) => {
+  try {
+    const list = await request(`/Students/by-program/${encodeURIComponent(programId)}`);
+    if (Array.isArray(list) && list.length > 0) {
+      return list;
+    }
+  } catch {
+    // Fall back to multi-step query below
+  }
+
   const sessions = await getSessionsByProgram(programId);
   const sectionGroups = await Promise.all(
     (sessions || []).map(async (session) => {

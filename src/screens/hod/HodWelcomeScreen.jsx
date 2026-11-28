@@ -11,7 +11,8 @@ import DashboardWelcomeBanner from "../../components/DashboardWelcomeBanner.jsx"
 import AppSelect from "../../components/AppSelect.jsx";
 import { folderStatusLabel } from "../../utils/weeklyProgressHelpers";
 import { showAlert } from "../../utils/dialogs";
-import { getAuthDisplayName } from "../../utils/helpers";
+import { getAuthDisplayName, getAuthUserId } from "../../utils/helpers";
+import { getHodContentReviewQueue } from "../../api/hodContentReviewApi";
 
 const PAGE_SIZE = 12;
 
@@ -217,6 +218,15 @@ export default function HodWelcomeScreen() {
   const requestIdRef = useRef(0);
 
   const displayName = getAuthDisplayName(user, "Head of Department");
+  const hodUserId = getAuthUserId(user);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
+
+  useEffect(() => {
+    if (!hodUserId) return;
+    getHodContentReviewQueue(hodUserId)
+      .then((q) => setPendingApprovalsCount(Array.isArray(q) ? q.length : 0))
+      .catch(() => setPendingApprovalsCount(0));
+  }, [hodUserId]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
@@ -343,6 +353,31 @@ export default function HodWelcomeScreen() {
     <div className="min-h-full bg-page">
       <div className="w-full px-4 pb-10 pt-4 sm:px-6 lg:px-8">
         <DashboardWelcomeBanner name={displayName} />
+
+        {pendingApprovalsCount > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 shadow-sm dark:border-amber-800/40 dark:bg-amber-950/40">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-200/80 text-xl text-amber-900 shadow-xs dark:bg-amber-900/60 dark:text-amber-200">
+                ⏳
+              </span>
+              <div>
+                <p className="text-sm font-bold text-amber-950 dark:text-amber-200">
+                  {pendingApprovalsCount} pending submission{pendingApprovalsCount === 1 ? "" : "s"} awaiting your approval
+                </p>
+                <p className="mt-0.5 text-xs text-amber-900/80 dark:text-amber-400">
+                  Weekly content and course mappings have been submitted by teachers for review.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/hod/clo-approvals")}
+              className="app-btn-primary rounded-xl px-4 py-2.5 text-xs font-bold shadow-sm"
+            >
+              Review Approvals →
+            </button>
+          </div>
+        )}
 
         {/* Courses Section Header & Controls */}
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">

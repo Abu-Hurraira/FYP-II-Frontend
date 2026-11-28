@@ -500,6 +500,21 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
   );
 
   const handleSelectAssessment = (assessmentId) => {
+    if (isGraderWorkspace && isMarksFocus) {
+      const item = assessments.find((a) => a.assessmentId === assessmentId);
+      const isComplete = Boolean(item?.isSetupComplete ?? item?.IsSetupComplete);
+      if (!isComplete) {
+        showAlert(
+          "Setup required",
+          `Teacher has not completed setup for this ${cfg.singularTitle.toLowerCase()} yet.`
+        );
+        return;
+      }
+      navigate(
+        `${marksBase}/course/${offeredCourseId}/assessments/${assessmentId}/marks?teacherUserId=${teacherUserId ?? ""}`
+      );
+      return;
+    }
     setSelectedAssessmentId(assessmentId);
     loadDetail(assessmentId);
   };
@@ -1133,6 +1148,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
       setUploadModalOpen(false);
       setSelectedFile(null);
       await loadDetail(selectedAssessmentId);
+      loadData().catch(() => {});
     } catch (err) {
       showAlert("Upload Error", err.message || "Failed to upload file.");
     } finally {
@@ -1167,7 +1183,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
       setIsTogglingSetup(true);
       const updated = await completeAssessmentSetup(selectedAssessmentId, teacherUserId);
       setSelectedAssessmentDetail(updated);
-      showAlert("Setup complete", "You can now enter marks from Enter Marks.");
+      showAlert("Setup complete", `Setup completed for all configured ${cfg.title?.toLowerCase() || "assessments"}. You can now enter marks.`);
       await loadData();
     } catch (err) {
       showAlert("Cannot complete setup", err.message);
@@ -1194,6 +1210,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
       const updated = await reopenAssessmentSetup(selectedAssessmentId, teacherUserId);
       setSelectedAssessmentDetail(updated);
       await loadDetail(selectedAssessmentId);
+      loadData().catch(() => {});
     } catch (err) {
       showAlert("Failed", err.message);
     } finally {
@@ -1376,7 +1393,10 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
             {selectedAssessmentId ? (
               <button
                 type="button"
-                onClick={() => setSelectedAssessmentId(null)}
+                onClick={() => {
+                  setSelectedAssessmentId(null);
+                  loadData();
+                }}
                 aria-label="Go back"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold leading-none text-gray-600 transition hover:bg-brand-muted hover:text-brand-dark"
               >
@@ -1465,15 +1485,46 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
             {showExamList ? (
             <div className="space-y-3">
               {assessments.map((item) => {
-                const isCompleted = item.questionCount > 0;
-                const isRequired = item.isRequired;
+                const isRequired = Boolean(item.isRequired ?? item.IsRequired);
+                const questionCount = Number(item.questionCount ?? item.QuestionCount ?? 0);
+                const isEmpty = Boolean(item.isEmpty ?? item.IsEmpty ?? questionCount === 0);
+                const isSetupComplete = Boolean(item.isSetupComplete ?? item.IsSetupComplete);
+                const hasMarks = Boolean(item.hasMarks ?? item.HasMarks);
+                const hasSolution = Boolean(item.hasSolution ?? item.HasSolution);
+                const hasSamples = Boolean(item.hasSamples ?? item.HasSamples);
+                const isComplete = Boolean(item.isComplete ?? item.IsComplete ?? item.status === "Complete");
+
+                let computedStatus = item.status ?? item.Status;
+                if (!computedStatus) {
+                  if (isEmpty) {
+                    computedStatus = "Empty";
+                  } else if (!isSetupComplete) {
+                    computedStatus = "Set up";
+                  } else if (!hasMarks) {
+                    computedStatus = "Ready to enter marks";
+                  } else if (!hasSolution || !hasSamples) {
+                    computedStatus = "Add sample and solutions";
+                  } else {
+                    computedStatus = "Complete";
+                  }
+                }
 
                 return (
                   <div
                     key={item.assessmentId}
                     onClick={() => handleSelectAssessment(item.assessmentId)}
-                    className="group cursor-pointer rounded-2xl border border-gray-100 bg-white p-4 shadow-card shadow-sm transition hover:border-emerald-500/30 hover:bg-brand-muted/20 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:hover:border-emerald-500/30"
+                    className="group relative cursor-pointer overflow-hidden rounded-2xl border border-gray-100 bg-white p-4 shadow-card shadow-sm transition hover:border-emerald-500/30 hover:bg-brand-muted/20 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:hover:border-emerald-500/30"
                   >
+                    {isRequired && (
+                      <span
+                        title="Required"
+                        className="absolute top-2 right-2.5 flex items-center justify-center text-amber-500 dark:text-amber-400 text-base leading-none font-black select-none pointer-events-none drop-shadow-xs"
+                        aria-label="Required"
+                      >
+                        ★
+                      </span>
+                    )}
+
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="text-base font-extrabold text-gray-900 dark:text-white group-hover:text-[#15803d] dark:group-hover:text-[#34d399]">
@@ -1489,26 +1540,43 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        {isRequired && (
-                          <span className="bg-[#fef3c7] text-[#92400e] dark:bg-[#38260d] dark:text-[#fcd34d] text-xs font-black px-3 py-1 rounded-full shadow-xs">
-                            Required
-                          </span>
-                        )}
+                      <div className={`flex items-center gap-2 ${isRequired ? "pr-5" : ""}`}>
                         {isSamplesFocus ? (
-                          <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-xs font-black px-3 py-1 rounded-lg">
+                          <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-xs font-black px-3 py-1 rounded-full shadow-xs">
                             Samples
                           </span>
-                        ) : isCompleted ? (
-                          <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-xs font-black px-3 py-1 rounded-lg">
-                            Completed
+                        ) : isGraderWorkspace && isMarksFocus ? (
+                          computedStatus === "Empty" || isEmpty ? (
+                            <span className="border border-red-200 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400 font-extrabold text-xs px-2.5 py-1 rounded-full shadow-xs">
+                              Empty
+                            </span>
+                          ) : !isSetupComplete ? (
+                            <span className="border border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/50 dark:text-amber-300 text-xs font-black px-3 py-1 rounded-full shadow-xs">
+                              Set up
+                            </span>
+                          ) : (
+                            <span className="border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-800/40 dark:bg-blue-950/50 dark:text-blue-200 text-xs font-black px-3 py-1 rounded-full shadow-xs">
+                              Add marks
+                            </span>
+                          )
+                        ) : computedStatus === "Complete" || isComplete ? (
+                          <span className="border border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/50 dark:text-emerald-300 text-xs font-black px-3 py-1 rounded-full shadow-xs">
+                            Complete
                           </span>
-                        ) : item.isEmpty ? (
-                          <span className="text-red-600 font-extrabold text-xs px-2 py-1">
+                        ) : computedStatus === "Add sample and solutions" ? (
+                          <span className="border border-purple-200 bg-purple-100 text-purple-800 dark:border-purple-800/40 dark:bg-purple-950/50 dark:text-purple-200 text-xs font-black px-3 py-1 rounded-full shadow-xs">
+                            Add sample and solutions
+                          </span>
+                        ) : computedStatus === "Ready to enter marks" ? (
+                          <span className="border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-800/40 dark:bg-blue-950/50 dark:text-blue-200 text-xs font-black px-3 py-1 rounded-full shadow-xs">
+                            Ready to enter marks
+                          </span>
+                        ) : computedStatus === "Empty" || isEmpty ? (
+                          <span className="border border-red-200 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400 font-extrabold text-xs px-2.5 py-1 rounded-full shadow-xs">
                             Empty
                           </span>
                         ) : (
-                          <span className="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200 text-xs font-black px-3 py-1 rounded-lg">
+                          <span className="border border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/50 dark:text-amber-300 text-xs font-black px-3 py-1 rounded-full shadow-xs">
                             Set up
                           </span>
                         )}

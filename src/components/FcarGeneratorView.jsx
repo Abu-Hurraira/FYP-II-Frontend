@@ -116,7 +116,7 @@ export default function FcarGeneratorView({
   }
 
   return (
-    <div className={`mx-auto w-full max-w-5xl space-y-5 ${className}`}>
+    <div className={`w-full space-y-6 ${className}`}>
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
         <div className="border-b border-gray-100 px-5 py-4 dark:border-[#1b2c2e]">
           <h2 className="text-xl font-black text-gray-900 dark:text-white">
@@ -127,7 +127,7 @@ export default function FcarGeneratorView({
           </p>
         </div>
 
-        <div className="space-y-5 p-5">
+        <div className="space-y-6 p-5 sm:p-6">
           <p className="text-xs font-medium leading-5 text-gray-600 dark:text-gray-300">
             Enter the catalog description and course modifications, then generate
             the report. CLO grades: A ≥ 80%, B ≥ 65%, C ≥ 50%, D ≥ 40%. Below 40%
@@ -135,18 +135,20 @@ export default function FcarGeneratorView({
           </p>
 
           {preview.length > 0 && (
-            <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950">
-              <h3 className="mb-1 font-black">Computed preview</h3>
-              {preview.map((line) => (
-                <p key={line} className="font-semibold leading-5">
-                  {line}
-                </p>
-              ))}
+            <div className="rounded-xl border border-emerald-300 bg-emerald-50/60 p-4 dark:border-emerald-800/40 dark:bg-emerald-950/20">
+              <h3 className="mb-2.5 text-xs font-black uppercase tracking-wider text-emerald-900 dark:text-emerald-300">Computed preview</h3>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                {preview.map((line) => (
+                  <div key={line} className="rounded-lg border border-emerald-200/80 bg-white p-2.5 text-xs font-semibold text-emerald-950 shadow-xs dark:border-emerald-900/50 dark:bg-[#0c181a] dark:text-emerald-200">
+                    {line}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
           {(report?.calculationWarnings || []).length > 0 && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-800/40 dark:bg-amber-950/20 dark:text-amber-300">
               <p className="font-black">Data checks</p>
               <ul className="mt-1 list-disc space-y-1 pl-4">
                 {report.calculationWarnings.map((warning) => (
@@ -156,81 +158,97 @@ export default function FcarGeneratorView({
             </div>
           )}
 
-          <Field
-            label="Current Catalog Description *"
-            name="catalogDescription"
-            value={fields.catalogDescription}
-            onChange={updateField}
-            rows={4}
-            placeholder="Paste or type the catalog description for this course"
-          />
-          <Field
-            label="Modifications Made to Course *"
-            name="courseModifications"
-            value={fields.courseModifications}
-            onChange={updateField}
-            rows={3}
-          />
-          <Field
-            label="Student Feedback (optional)"
-            name="studentFeedbackText"
-            value={fields.studentFeedbackText}
-            onChange={updateField}
-            rows={3}
-            placeholder="Optional narrative"
-          />
-          <Field
-            label="Reflection (optional)"
-            name="reflectionText"
-            value={fields.reflectionText}
-            onChange={updateField}
-            rows={3}
-            placeholder="Optional narrative"
-          />
-          <Field
-            label="Proposed Actions (optional)"
-            name="proposedActionsText"
-            value={fields.proposedActionsText}
-            onChange={updateField}
-            rows={2}
-          />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="lg:col-span-2">
+              <Field
+                label="Current Catalog Description *"
+                name="catalogDescription"
+                value={fields.catalogDescription}
+                onChange={updateField}
+                rows={4}
+                placeholder="Paste or type the catalog description for this course"
+              />
+            </div>
+            <div className="lg:col-span-2">
+              <Field
+                label="Modifications Made to Course *"
+                name="courseModifications"
+                value={fields.courseModifications}
+                onChange={updateField}
+                rows={3}
+              />
+            </div>
+            <div>
+              <Field
+                label="Student Feedback (optional)"
+                name="studentFeedbackText"
+                value={fields.studentFeedbackText}
+                onChange={updateField}
+                rows={3}
+                placeholder="Optional narrative"
+              />
+            </div>
+            <div>
+              <Field
+                label="Reflection (optional)"
+                name="reflectionText"
+                value={fields.reflectionText}
+                onChange={updateField}
+                rows={3}
+                placeholder="Optional narrative"
+              />
+            </div>
+            <div className="lg:col-span-2">
+              <Field
+                label="Proposed Actions (optional)"
+                name="proposedActionsText"
+                value={fields.proposedActionsText}
+                onChange={updateField}
+                rows={2}
+              />
+            </div>
+          </div>
 
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-700">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-700 dark:border-red-800/40 dark:bg-red-950/40 dark:text-red-300">
               {error}
             </div>
           )}
           {notice && !error && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-300">
               {notice}
             </div>
           )}
 
-          <div>
-            <p className="mb-2 text-xs font-black text-gray-700 dark:text-gray-200">
-              Export format
-            </p>
-            <div className="rounded-xl bg-emerald-700 px-4 py-2.5 text-center text-xs font-black text-white">
-              PDF
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 pt-5 dark:border-[#1b2c2e]">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-black text-gray-700 dark:text-gray-200">
+                Export format:
+              </span>
+              <span className="rounded-lg bg-emerald-700 px-3 py-1 text-xs font-black text-white">
+                PDF
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={loadReport}
+                disabled={generating}
+                className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-black text-emerald-800 hover:bg-gray-50 disabled:opacity-60 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:text-emerald-300"
+              >
+                Refresh preview
+              </button>
+              <button
+                type="button"
+                onClick={handleGenerate}
+                disabled={generating}
+                className="rounded-xl bg-[#15803d] px-8 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 shadow-sm"
+              >
+                {generating ? "Generating…" : "Generate FCAR PDF"}
+              </button>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={handleGenerate}
-            disabled={generating}
-            className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-black text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {generating ? "Generating…" : "Generate FCAR PDF"}
-          </button>
-          <button
-            type="button"
-            onClick={loadReport}
-            disabled={generating}
-            className="w-full text-xs font-black text-emerald-700 hover:text-emerald-900 disabled:opacity-60"
-          >
-            Refresh preview
-          </button>
         </div>
       </section>
     </div>
@@ -245,7 +263,7 @@ function Field({ label, ...props }) {
       </span>
       <textarea
         {...props}
-        className="w-full resize-y rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-[#294044] dark:bg-[#102023] dark:text-white"
+        className="w-full resize-y rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-[#294044] dark:bg-[#102023] dark:text-white"
       />
     </label>
   );

@@ -4,9 +4,9 @@ import { getPrograms } from "../api/programsApi";
 const STORAGE_KEY = "hodSelectedProgramId";
 export const COURSES_CACHE_KEY = "hodWelcomeCoursesCache.v5";
 
-function readStoredProgramId() {
+function readStoredProgramId(storageKey = STORAGE_KEY) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     const n = Number(raw);
     return Number.isFinite(n) && n > 0 ? n : null;
   } catch {
@@ -14,10 +14,10 @@ function readStoredProgramId() {
   }
 }
 
-function writeStoredProgramId(id) {
+function writeStoredProgramId(id, storageKey = STORAGE_KEY) {
   try {
-    if (id == null) localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, String(id));
+    if (id == null) localStorage.removeItem(storageKey);
+    else localStorage.setItem(storageKey, String(id));
   } catch {
     // ignore
   }
@@ -50,20 +50,25 @@ const HodProgramContext = createContext({
   refreshPrograms: async () => {},
 });
 
-export function HodProgramProvider({ children }) {
+/**
+ * Program selection shared by HOD, Teacher and Admin layouts.
+ * - storageKey: where the selected ProgramId is remembered (per role / user).
+ * - loadPrograms: which programs the user may select (default: all programs).
+ */
+export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPrograms = getPrograms }) {
   const [programs, setPrograms] = useState([]);
-  const [selectedProgramId, setSelectedProgramIdState] = useState(readStoredProgramId);
+  const [selectedProgramId, setSelectedProgramIdState] = useState(() => readStoredProgramId(storageKey));
   const [loading, setLoading] = useState(true);
 
   const refreshPrograms = useCallback(async () => {
-    const data = await getPrograms();
+    const data = await loadPrograms();
     const list = (Array.isArray(data) ? data : [])
       .map(normalizeProgram)
       .filter((p) => p && Number.isFinite(p.programId) && p.programId > 0)
       .sort((a, b) => String(a.programName).localeCompare(String(b.programName)));
     setPrograms(list);
     return list;
-  }, []);
+  }, [loadPrograms]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +79,7 @@ export function HodProgramProvider({ children }) {
         setSelectedProgramIdState((prev) => {
           if (prev && list.some((p) => p.programId === prev)) return prev;
           const first = list[0]?.programId ?? null;
-          writeStoredProgramId(first);
+          writeStoredProgramId(first, storageKey);
           return first;
         });
       } catch {
@@ -86,7 +91,7 @@ export function HodProgramProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [refreshPrograms]);
+  }, [refreshPrograms, storageKey]);
 
   const setSelectedProgramId = useCallback((nextId) => {
     const id = Number(nextId);
@@ -94,10 +99,10 @@ export function HodProgramProvider({ children }) {
     setSelectedProgramIdState((prev) => {
       if (prev === valid) return prev;
       clearWelcomeCoursesCache();
-      writeStoredProgramId(valid);
+      writeStoredProgramId(valid, storageKey);
       return valid;
     });
-  }, []);
+  }, [storageKey]);
 
   const selectedProgram = useMemo(
     () => programs.find((p) => p.programId === selectedProgramId) ?? null,

@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getPrograms } from "../../api/programsApi";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import DashboardWelcomeBanner from "../../components/DashboardWelcomeBanner.jsx";
 import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
@@ -10,6 +11,7 @@ import { getAuthDisplayName } from "../../utils/helpers";
 export default function SectionAdminProgramsScreen() {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
+  const { setSelectedProgramId } = useHodProgram();
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const displayName = getAuthDisplayName(user, "Section Admin");
@@ -60,11 +62,12 @@ export default function SectionAdminProgramsScreen() {
                 <button
                   key={p.programId}
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setSelectedProgramId(p.programId);
                     navigate(`/admin/program/${p.programId}/sessions`, {
                       state: { program: p },
-                    })
-                  }
+                    });
+                  }}
                   className="flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-gray-100 bg-white shadow-card px-4 py-3 text-left shadow-sm transition hover:bg-brand-muted/40"
                 >
                   <span className="truncate text-sm font-semibold text-gray-900">{p.programName}</span>

@@ -4,7 +4,7 @@ import { AuthContext } from "../context/AuthContext.jsx";
 import { HodProgramProvider, useHodProgram } from "../context/HodProgramContext.jsx";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
-import AppSelect from "../components/AppSelect.jsx";
+import ProgramSwitcher from "../components/ProgramSwitcher.jsx";
 import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClassFromActive } from "../styles/sidebarNav";
 import { useSidebarDrawer } from "../hooks/useSidebarDrawer";
@@ -71,11 +71,12 @@ function SidebarIconClipboard() {
   );
 }
 
-function programOptionLabel(program) {
-  const code = String(program.programCode || "").trim();
-  const name = String(program.programName || "").trim();
-  if (code && name) return `${code} — ${name}`;
-  return name || code || `Program ${program.programId}`;
+function SidebarIconCheck() {
+  return (
+    <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  );
 }
 
 function HodProgramSwitcher() {
@@ -108,31 +109,12 @@ function HodProgramSwitcher() {
   };
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
-      <div className="hidden min-w-0 sm:block">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Active program</p>
-        <p className="truncate text-sm font-semibold text-gray-800 dark:text-gray-100">
-          {loading
-            ? "Loading…"
-            : selectedProgram
-              ? programOptionLabel(selectedProgram)
-              : "No programs yet"}
-        </p>
-      </div>
-      <AppSelect
-        value={selectedProgramId ?? ""}
-        onChange={handleChange}
-        disabled={loading || programs.length === 0}
-        className="w-full max-w-[8.5rem] sm:max-w-[14rem] rounded-xl border border-gray-200 bg-white px-2 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm font-semibold text-gray-800 outline-none dark:border-[#1b2c2e] dark:bg-[#0d181a] dark:text-gray-100"
-        emptyLabel="No programs"
-      >
-        {programs.map((p) => (
-          <option key={p.programId} value={p.programId}>
-            {programOptionLabel(p)}
-          </option>
-        ))}
-      </AppSelect>
-    </div>
+    <ProgramSwitcher
+      programs={programs}
+      selectedProgramId={selectedProgramId}
+      loading={loading}
+      onChange={handleChange}
+    />
   );
 }
 
@@ -190,6 +172,10 @@ function HodLayoutInner() {
           <NavLink to="/hod/programs" className={sidebarNavClassFromActive(isPathOrChild(pathname, "/hod/programs"))}>
             <SidebarIconAcademic />
             Programs
+          </NavLink>
+          <NavLink to="/hod/clo-approvals" className={sidebarNavClassFromActive(isPathOrChild(pathname, "/hod/clo-approvals"))}>
+            <SidebarIconCheck />
+            Approvals
           </NavLink>
           <NavLink to="/hod/graders" className={sidebarNavClassFromActive(isExactPath(pathname, "/hod/graders"))}>
             <SidebarIconUsers />

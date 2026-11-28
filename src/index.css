@@ -531,6 +531,25 @@ select:focus {
   color: var(--text-muted);
 }
 
+.app-select--program-switcher .app-select__trigger {
+  min-height: 2.25rem !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0.35rem 0.75rem !important;
+  border-radius: 0 0.75rem 0.75rem 0 !important;
+  font-weight: 700 !important;
+  font-size: 0.8125rem !important;
+}
+
+.app-select--program-switcher .app-select__trigger:hover:not(:disabled),
+.app-select--program-switcher .app-select__trigger:focus,
+.app-select--program-switcher .app-select__trigger:focus-visible {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 .app-select__menu {
   position: absolute;
   z-index: 60;

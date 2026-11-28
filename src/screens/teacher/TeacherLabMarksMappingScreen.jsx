@@ -140,23 +140,35 @@ export default function TeacherLabMarksMappingScreen({ embedded = false }) {
           </div>
         </div>
       )}
-      <div className={embedded ? "mx-auto max-w-xl space-y-4" : "mx-auto max-w-xl space-y-4 px-4 pt-4"}>
+      <div className={embedded ? "w-full space-y-4" : "w-full space-y-4 px-4 pt-4 sm:px-6 lg:px-8"}>
         {loading ? (
           <div className="flex min-h-[30vh] items-center justify-center">
             <div className="h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-brand" />
           </div>
         ) : (
-          <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
-            <h2 className="text-lg font-black">Divide {target} lab marks</h2>
-            <p className="mt-1 text-xs font-medium text-gray-500">
-              All items including extras must total {target}. Marks above {target} are not allowed.
-            </p>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-gray-100 bg-white p-5 sm:p-6 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4 dark:border-[#1b2c2e]">
+              <div>
+                <h2 className="text-xl font-black text-gray-900 dark:text-white">Divide {target} lab marks</h2>
+                <p className="mt-1 text-xs font-medium text-gray-500">
+                  All items including extras must total {target}. Marks above {target} are not allowed.
+                </p>
+              </div>
+              <span className={`inline-flex items-center rounded-full px-3.5 py-1 text-xs font-black ${
+                remaining === 0
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                  : "bg-amber-100 text-amber-800 border border-amber-300 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
+              }`}>
+                Assigned: {assigned} / {target} · {remaining === 0 ? "Balanced ✓" : `${remaining} Remaining`}
+              </span>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
               {COLUMNS.map((col) => (
-                <label key={col.key} className="block text-xs font-extrabold text-gray-700">
+                <label key={col.key} className="block text-xs font-extrabold text-gray-700 dark:text-gray-300">
                   {col.label}
                   <input
-                    className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-bold placeholder:text-gray-400"
+                    className="mt-1.5 w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm font-bold placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#071113] dark:text-white"
                     placeholder="e.g. 5"
                     value={values[col.key]}
                     onChange={(e) => setCappedValue(col.key, e.target.value)}
@@ -164,13 +176,24 @@ export default function TeacherLabMarksMappingScreen({ embedded = false }) {
                 </label>
               ))}
             </div>
-            <ExtraMappingFields extras={extras} onChange={setExtras} target={target} assigned={assigned} />
-            <p className={`mt-3 text-sm font-extrabold ${remaining === 0 ? "text-emerald-700" : "text-amber-700"}`}>
-              Assigned {assigned} · Remaining {remaining}
-            </p>
-            <button type="button" disabled={saving} onClick={handleSave} className="mt-4 w-full rounded-2xl bg-[#15803d] py-3 text-sm font-extrabold text-white disabled:opacity-50">
-              {saving ? "Saving…" : "Save mapping"}
-            </button>
+
+            <div className="mt-6 border-t border-gray-100 pt-5 dark:border-[#1b2c2e]">
+              <ExtraMappingFields extras={extras} onChange={setExtras} target={target} assigned={assigned} />
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4 dark:border-[#1b2c2e]">
+              <p className={`text-sm font-extrabold ${remaining === 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
+                Total Assigned: {assigned} · Remaining: {remaining}
+              </p>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className="rounded-xl bg-[#15803d] px-8 py-3 text-sm font-extrabold text-white hover:bg-emerald-700 transition shadow-sm disabled:opacity-50"
+              >
+                {saving ? "Saving…" : "Save mapping"}
+              </button>
+            </div>
           </div>
         )}
       </div>

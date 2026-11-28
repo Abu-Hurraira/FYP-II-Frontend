@@ -4,15 +4,15 @@ import { asList } from "../utils/helpers";
 function notificationTypeLabel(type) {
   switch (String(type || "")) {
     case "CLOs":
-      return "CLO approval";
+      return "CLOs";
     case "WeeklyContent":
-      return "Weekly content approval";
+      return "Weekly Content";
     case "CloPloMapping":
-      return "CLO-PLO mapping approval";
+      return "CLO-PLO Mapping";
     case "CloTaskMapping":
-      return "CLO-Task mapping approval";
+      return "CLO-Task Mapping";
     case "CourseFolder":
-      return "Folder review";
+      return "Course Folder";
     default:
       return type || "";
   }
@@ -77,3 +77,16 @@ export async function markAllNotificationsRead(userId) {
     method: "PATCH",
   });
 }
+
+export async function deleteNotification(notificationId) {
+  return await request(`/Notifications/${notificationId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function clearReadNotifications(userId) {
+  return await request(`/Notifications/user/${userId}/clear-read`, {
+    method: "DELETE",
+  });
+}
+

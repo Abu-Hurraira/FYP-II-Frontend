@@ -40,8 +40,10 @@ export async function getGraderTasksMine() {
   return (Array.isArray(data) ? data : []).map(mapCourse);
 }
 
-export async function getTeacherGraderTasks(teacherUserId) {
-  const data = await request(`/GraderTasks/teacher/${teacherUserId}`);
+export async function getTeacherGraderTasks(teacherUserId, programId) {
+  const pid = Number(programId);
+  const qs = Number.isFinite(pid) && pid > 0 ? `?programId=${pid}` : "";
+  const data = await request(`/GraderTasks/teacher/${teacherUserId}${qs}`);
   return {
     catalog: (data.catalog ?? data.Catalog ?? []).map((c) => ({
       taskCode: c.taskCode ?? c.TaskCode ?? "",

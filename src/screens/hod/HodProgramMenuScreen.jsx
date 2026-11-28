@@ -1,6 +1,11 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
+import { useHodProgram } from "../../context/HodProgramContext.jsx";
+import { getProgramCoursesForMapping } from "../../api/ploCourseMappingApi";
+import { getSessionsByProgram } from "../../api/sessionsApi";
+import { getPLOsByProgram } from "../../api/plosApi";
+import { getPEOsByProgram } from "../../api/peosApi";
 
 function IconBook() {
   return (
@@ -88,11 +93,61 @@ export default function HodProgramMenuScreen() {
   const { programId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const program = location.state?.program;
+  const { programs } = useHodProgram();
+
+  const program =
+    location.state?.program ||
+    programs.find((p) => String(p.programId) === String(programId));
   const programName = program?.programName || program?.ProgramName || "";
   const storedId = program?.programId ?? program?.ProgramId;
 
-  if (!program || String(storedId) !== String(programId)) {
+  const [counts, setCounts] = useState({
+    courses: null,
+    sessions: null,
+    plos: null,
+    peos: null,
+  });
+  const [loadingCounts, setLoadingCounts] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (!programId) return;
+
+    setLoadingCounts(true);
+    Promise.allSettled([
+      getProgramCoursesForMapping(programId),
+      getSessionsByProgram(programId),
+      getPLOsByProgram(programId),
+      getPEOsByProgram(programId),
+    ]).then(([coursesRes, sessionsRes, plosRes, peosRes]) => {
+      if (!isMounted) return;
+      setCounts({
+        courses:
+          coursesRes.status === "fulfilled" && Array.isArray(coursesRes.value)
+            ? coursesRes.value.length
+            : null,
+        sessions:
+          sessionsRes.status === "fulfilled" && Array.isArray(sessionsRes.value)
+            ? sessionsRes.value.length
+            : null,
+        plos:
+          plosRes.status === "fulfilled" && Array.isArray(plosRes.value)
+            ? plosRes.value.length
+            : null,
+        peos:
+          peosRes.status === "fulfilled" && Array.isArray(peosRes.value)
+            ? peosRes.value.length
+            : null,
+      });
+      setLoadingCounts(false);
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [programId]);
+
+  if (!program && String(storedId) !== String(programId)) {
     return (
       <div className="min-h-full bg-page px-4 py-8 sm:px-6 lg:px-8">
         <p className="text-sm text-gray-500">Program data missing. Open from Programs.</p>
@@ -110,7 +165,7 @@ export default function HodProgramMenuScreen() {
   return (
     <div className="min-h-full bg-page">
       <HodMintHeader
-        title={programName}
+        title={programName || "Program Menu"}
         subtitle="Manage program structure, learning outcomes, and course mappings."
         back
       />
@@ -118,30 +173,46 @@ export default function HodProgramMenuScreen() {
       <div className="w-full space-y-3 px-4 pb-8 pt-4 sm:px-6 lg:px-8">
         {MENU.map((item) => {
           const Icon = item.icon;
+          const count = counts[item.key];
           return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() =>
-                    navigate(`/hod/program/${programId}/${item.path}`, { state: { program } })
-                  }
-                  className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-4 text-left transition ${
-                    item.tinted
-                      ? "border-emerald-100 bg-emerald-50/70 hover:bg-emerald-50"
-                      : "border-gray-100 bg-white hover:border-emerald-100 hover:bg-emerald-50/30"
-                  }`}
-                >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                    <Icon />
-                  </div>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-bold text-gray-900">{item.title}</span>
-                    <span className="mt-0.5 block text-sm text-gray-500">{item.subtitle}</span>
-                  </span>
-                  <span className="text-xl text-gray-300">›</span>
-                </button>
-              );
-            })}
+            <button
+              key={item.key}
+              type="button"
+              onClick={() =>
+                navigate(`/hod/program/${programId}/${item.path}`, { state: { program } })
+              }
+              className={`group flex w-full items-center gap-3.5 rounded-2xl border px-4 py-4 text-left transition ${
+                item.tinted
+                  ? "border-emerald-200/80 bg-emerald-50/70 hover:bg-emerald-50 dark:border-emerald-800/50 dark:bg-emerald-950/20 dark:hover:bg-emerald-950/40"
+                  : "border-gray-200/70 bg-white hover:border-emerald-200 hover:bg-emerald-50/30 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:hover:border-emerald-800/50 dark:hover:bg-[#0f2326]"
+              }`}
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <Icon />
+              </div>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-bold text-gray-900 dark:text-white">
+                  {item.title}
+                </span>
+                <span className="mt-0.5 block text-sm text-gray-500 dark:text-gray-400">
+                  {item.subtitle}
+                </span>
+              </span>
+
+              {count != null ? (
+                <span className="mr-2 inline-flex items-center rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-800 shadow-xs dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  {count}
+                </span>
+              ) : loadingCounts && item.key !== "mapping" ? (
+                <span className="mr-2 inline-block h-6 w-9 animate-pulse rounded-full bg-gray-200/80 dark:bg-gray-800" />
+              ) : null}
+
+              <span className="text-xl text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-600 dark:text-gray-600 dark:group-hover:text-emerald-400">
+                ›
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -12,36 +12,6 @@ function rowCoverage(row) {
   return { done, total };
 }
 
-/** Mirror TeacherSynchronizationController.BuildGapTopics (client-side). */
-function deriveGapsFromMatrix(matrix, currentOfferedCourseId, teachers) {
-  const currentTeacher = teachers.find((t) => t.offeredCourseId === currentOfferedCourseId);
-  if (!currentTeacher) return [];
-
-  const gaps = [];
-  for (const row of matrix) {
-    const statuses = row.statuses ?? [];
-    const currentStatus = statuses.find((s) => s.offeredCourseId === currentOfferedCourseId);
-    if (!currentStatus || currentStatus.isCompleted) continue;
-
-    const coveredByOthers = statuses.filter(
-      (s) => s.offeredCourseId !== currentOfferedCourseId && s.isCompleted
-    );
-    if (coveredByOthers.length === 0) continue;
-
-    const totalOtherTeachers = Math.max(statuses.length - 1, 1);
-    gaps.push({
-      topicId: row.topicId,
-      weekNo: row.weekNo,
-      topicName: row.topicName,
-      missingInTeacher: currentTeacher.teacherName,
-      missingInSection: currentTeacher.sectionName,
-      coveredByCount: coveredByOthers.length,
-      gapLevel: coveredByOthers.length === totalOtherTeachers ? "HIGH GAP" : "GAP",
-      coveredByTeachers: coveredByOthers.map((x) => `${x.teacherName} - ${x.sectionName}`),
-    });
-  }
-  return gaps;
-}
 
 function StatusCell({ status }) {
   return (
@@ -112,7 +82,7 @@ export default function TeacherSynchronizationScreen() {
               {data?.currentTeacherName || "Teacher"}
               {data?.currentSectionName ? ` (${data.currentSectionName})` : ""}
               {data?.teachers?.length > 1
-                ? ` · ${data.teachers.length} sections (all programs)`
+                ? ` · ${data.teachers.length} sections`
                 : ""}
             </p>
           </div>
@@ -200,85 +170,102 @@ function MatrixTab({ data }) {
 function CommonTab({ data }) {
   const matrix = data?.matrix ?? [];
   const teachers = data?.teachers ?? [];
+  const [scope, setScope] = useState("my");
 
+  // Identify current teacher's sections vs all sections
+  const mySections = useMemo(() => {
+    const curTeacherName = (data?.currentTeacherName || "").trim().toLowerCase();
+    const curTeacherId = teachers.find((t) => t.offeredCourseId === data?.currentOfferedCourseId)?.teacherUserId;
+    return teachers.filter((t) => {
+      if (curTeacherId && t.teacherUserId === curTeacherId) return true;
+      if (curTeacherName && (t.teacherName || "").trim().toLowerCase() === curTeacherName) return true;
+      return false;
+    });
+  }, [teachers, data?.currentTeacherName, data?.currentOfferedCourseId]);
+
+  const activeTeachers = scope === "my" && mySections.length > 1 ? mySections : teachers;
+
+  // Only show topics where EVERY active section completed it (100% green, no red/uncommon)
   const commonRows = useMemo(() => {
-    const total = Math.max(teachers.length, 0);
-    const minDone = total <= 1 ? 1 : 2;
-
-    return [...matrix]
-      .filter((row) => {
-        const cov = rowCoverage(row);
-        return cov.total > 0 && cov.done >= minDone;
-      })
-      .sort((a, b) => {
-        const ca = rowCoverage(a);
-        const cb = rowCoverage(b);
-        const allA = ca.total > 0 && ca.done === ca.total;
-        const allB = cb.total > 0 && cb.done === cb.total;
-        if (allA !== allB) return allA ? -1 : 1;
-        if (cb.done !== ca.done) return cb.done - ca.done;
-        return (a.topicId ?? 0) - (b.topicId ?? 0);
+    if (activeTeachers.length === 0) return [];
+    return matrix.filter((row) => {
+      const statuses = row.statuses ?? [];
+      return activeTeachers.every((teacher) => {
+        const s = statuses.find((x) => x.offeredCourseId === teacher.offeredCourseId);
+        return s && s.isCompleted;
       });
-  }, [matrix, teachers.length]);
+    });
+  }, [matrix, activeTeachers]);
 
   if (!data || matrix.length === 0) {
     return <EmptyMessage text="No weekly topics found for comparison." />;
   }
 
-  if (commonRows.length === 0) {
-    return (
-      <EmptyMessage text="No common covered topics yet — once 2+ teachers/sections mark the same topic complete, it will appear here." />
-    );
-  }
-
   return (
-    <div className="px-4 py-4 sm:px-6 lg:px-8">
-      <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        <span className="font-semibold text-gray-800 dark:text-gray-200">Common covered topics</span> are completed by{" "}
-        <strong>2+ teachers/sections</strong>. Topics completed by <strong>all {teachers.length}</strong> show as “All”.
-      </p>
-      <div className="w-full max-w-full overflow-x-auto">
+    <div className="w-full max-w-full overflow-x-auto px-4 py-4 sm:px-6 lg:px-8">
+      {mySections.length > 1 && mySections.length < teachers.length && (
+        <div className="mb-4 flex items-center gap-2">
+          <span className="text-xs font-bold text-gray-500 dark:text-gray-400">Scope:</span>
+          <button
+            type="button"
+            onClick={() => setScope("my")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all ${
+              scope === "my"
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:text-gray-300"
+            }`}
+          >
+            My Sections ({mySections.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setScope("all")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all ${
+              scope === "all"
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:text-gray-300"
+            }`}
+          >
+            All Sections ({teachers.length})
+          </button>
+        </div>
+      )}
+
+      {commonRows.length === 0 ? (
+        <EmptyMessage
+          text={
+            scope === "my"
+              ? "No topics completed by all your sections yet."
+              : "No topics completed by all sections yet."
+          }
+        />
+      ) : (
         <table className="min-w-max w-full border-collapse">
           <thead>
             <tr className="border-b border-gray-100 dark:border-[#1b2c2e]">
               <th className="sticky left-0 z-10 w-44 min-w-[11rem] max-w-[16rem] bg-gray-50 px-3 py-2 text-left text-xs font-black uppercase text-gray-500 shadow-[2px_0_4px_rgba(0,0,0,0.05)] dark:bg-[#071113] dark:text-gray-400 sm:w-56 sm:px-4">
                 Topic Name
               </th>
-              <th className="w-24 min-w-[5rem] px-2 py-2 text-center text-xs font-black uppercase text-gray-400 sm:w-28">
-                Coverage
-              </th>
-              {teachers.map((teacher) => (
+              {activeTeachers.map((teacher) => (
                 <TeacherColumnHeader key={teacher.offeredCourseId} teacher={teacher} />
               ))}
             </tr>
           </thead>
-          <tbody>
-            {commonRows.map((row) => {
-              const { done, total } = rowCoverage(row);
-              const allDone = total > 0 && done === total;
-              return (
-                <tr key={row.topicId} className="bg-white shadow-sm dark:bg-[#0c181a] dark:border-b dark:border-[#1b2c2e]">
-                  <td className="sticky left-0 z-10 w-44 min-w-[11rem] max-w-[16rem] bg-white px-3 py-3 text-sm font-bold text-gray-900 shadow-[2px_0_4px_rgba(0,0,0,0.05)] dark:bg-[#0c181a] dark:text-gray-100 sm:w-56 sm:px-4 sm:py-4">{row.topicName}</td>
-                  <td className="px-2 py-4 text-center align-middle">
-                    <span
-                      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-black ${
-                        allDone
-                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400"
-                          : "bg-sky-100 text-sky-900 dark:bg-sky-500/20 dark:text-sky-300"
-                      }`}
-                    >
-                      {allDone ? "All" : `${done}/${total}`}
-                    </span>
-                  </td>
-                  {(row.statuses ?? []).map((status) => (
-                    <StatusCell key={status.offeredCourseId} status={status} />
-                  ))}
-                </tr>
-              );
-            })}
+          <tbody className="space-y-1">
+            {commonRows.map((row) => (
+              <tr key={row.topicId} className="bg-white shadow-sm dark:bg-[#0c181a] dark:border-b dark:border-[#1b2c2e]">
+                <td className="sticky left-0 z-10 w-44 min-w-[11rem] max-w-[16rem] bg-white px-3 py-3 text-sm font-bold text-gray-900 shadow-[2px_0_4px_rgba(0,0,0,0.05)] dark:bg-[#0c181a] dark:text-gray-100 sm:w-56 sm:px-4 sm:py-4">
+                  {row.topicName}
+                </td>
+                {activeTeachers.map((teacher) => {
+                  const status = (row.statuses ?? []).find((s) => s.offeredCourseId === teacher.offeredCourseId);
+                  return <StatusCell key={teacher.offeredCourseId} status={status || { isCompleted: true }} />;
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
-      </div>
+      )}
     </div>
   );
 }
@@ -286,52 +273,95 @@ function CommonTab({ data }) {
 function GapsTab({ data, currentOfferedCourseId }) {
   const matrix = data?.matrix ?? [];
   const teachers = data?.teachers ?? [];
+  const [filter, setFilter] = useState("my");
 
-  const gaps = useMemo(() => {
-    const fromApi = data?.gapTopics ?? [];
-    const derived = deriveGapsFromMatrix(matrix, currentOfferedCourseId, teachers);
-    if (derived.length > 0) return derived;
-    return fromApi;
-  }, [data?.gapTopics, matrix, currentOfferedCourseId, teachers]);
+  // Rows where current section is incomplete (red) but at least one other section completed it (green)
+  const myGaps = useMemo(() => {
+    return matrix.filter((row) => {
+      const statuses = row.statuses ?? [];
+      const currentStatus = statuses.find((s) => s.offeredCourseId === currentOfferedCourseId);
+      if (!currentStatus || currentStatus.isCompleted) return false;
+      return statuses.some((s) => s.offeredCourseId !== currentOfferedCourseId && s.isCompleted);
+    });
+  }, [matrix, currentOfferedCourseId]);
+
+  // Rows where there is any disparity across sections
+  const allGaps = useMemo(() => {
+    return matrix.filter((row) => {
+      const cov = rowCoverage(row);
+      return cov.total > 1 && cov.done > 0 && cov.done < cov.total;
+    });
+  }, [matrix]);
+
+  const displayRows = filter === "my" ? myGaps : allGaps;
 
   if (!data || matrix.length === 0) {
     return <EmptyMessage text="No weekly topics found for comparison." />;
   }
 
-  if (gaps.length === 0) {
-    return (
-      <EmptyMessage text="No gaps for your section: either every topic matches others’ progress, or no other section has marked topics ahead of you on topics you still have open." />
-    );
-  }
-
   return (
-    <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-6">
-      <p className="text-xs font-black uppercase text-gray-400">Your section is behind on these topics</p>
-      {gaps.map((gap) => (
-        <div key={gap.topicId} className="rounded-xl border border-red-200 bg-white p-5 shadow dark:border-red-900/40 dark:bg-[#0c181a]">
-          <div className="flex items-center gap-2">
-            <p className="flex-1 text-base font-bold text-gray-900 dark:text-white">{gap.topicName}</p>
-            <span className="rounded bg-red-500 px-2 py-1 text-xs font-black text-white">{gap.gapLevel}</span>
-          </div>
-          <p className="mt-3 text-xs font-bold text-red-500 dark:text-red-400">
-            Missing in: {gap.missingInTeacher}
-            {gap.missingInSection ? ` (${gap.missingInSection})` : ""}
-          </p>
-          <hr className="my-4 border-red-100 dark:border-red-900/30" />
-          <div className="flex items-center">
-            <p className="flex-1 text-xs font-bold text-gray-500 dark:text-gray-400">Covered by {gap.coveredByCount} other section(s)</p>
-            <button
-              type="button"
-              onClick={() =>
-                showAlert("Covered by", (gap.coveredByTeachers ?? []).join("\n") || "No details")
-              }
-              className="text-xs font-bold text-emerald-600 dark:text-emerald-400"
-            >
-              View Details →
-            </button>
-          </div>
+    <div className="w-full max-w-full overflow-x-auto px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFilter("my")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all ${
+              filter === "my"
+                ? "bg-red-600 text-white shadow-sm"
+                : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:text-gray-300"
+            }`}
+          >
+            Missing in Your Section ({myGaps.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("all")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all ${
+              filter === "all"
+                ? "bg-red-600 text-white shadow-sm"
+                : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:text-gray-300"
+            }`}
+          >
+            All Section Gaps ({allGaps.length})
+          </button>
         </div>
-      ))}
+      </div>
+
+      {displayRows.length === 0 ? (
+        <EmptyMessage
+          text={
+            filter === "my"
+              ? "No gaps for your section: your section is not behind on any topic that other sections have completed."
+              : "No gaps across sections: all topics are either completed by all sections or incomplete by all."
+          }
+        />
+      ) : (
+        <table className="min-w-max w-full border-collapse">
+          <thead>
+            <tr className="border-b border-gray-100 dark:border-[#1b2c2e]">
+              <th className="sticky left-0 z-10 w-44 min-w-[11rem] max-w-[16rem] bg-gray-50 px-3 py-2 text-left text-xs font-black uppercase text-gray-500 shadow-[2px_0_4px_rgba(0,0,0,0.05)] dark:bg-[#071113] dark:text-gray-400 sm:w-56 sm:px-4">
+                Topic Name
+              </th>
+              {teachers.map((teacher) => (
+                <TeacherColumnHeader key={teacher.offeredCourseId} teacher={teacher} />
+              ))}
+            </tr>
+          </thead>
+          <tbody className="space-y-1">
+            {displayRows.map((row) => (
+              <tr key={row.topicId} className="bg-white shadow-sm dark:bg-[#0c181a] dark:border-b dark:border-[#1b2c2e]">
+                <td className="sticky left-0 z-10 w-44 min-w-[11rem] max-w-[16rem] bg-white px-3 py-3 text-sm font-bold text-gray-900 shadow-[2px_0_4px_rgba(0,0,0,0.05)] dark:bg-[#0c181a] dark:text-gray-100 sm:w-56 sm:px-4 sm:py-4">
+                  {row.topicName}
+                </td>
+                {(row.statuses ?? []).map((status) => (
+                  <StatusCell key={status.offeredCourseId} status={status} />
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }

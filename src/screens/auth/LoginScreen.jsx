@@ -6,37 +6,6 @@ import { loginUser } from "../../api/authApi";
 import ThemeToggle from "../../components/ThemeToggle.jsx";
 import { showAlert } from "../../utils/dialogs";
 import logoUrl from "../../../assets/BIITLogo.png";
-import heroUrl from "../../../assets/login-folder-hero.png";
-
-const features = [
-  {
-    title: "Organized Folders",
-    description: "Keep everything in its place",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor">
-        <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
-      </svg>
-    ),
-  },
-  {
-    title: "Secure & Private",
-    description: "Your data is safe with us",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor">
-        <path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
-      </svg>
-    ),
-  },
-  {
-    title: "Quick Access",
-    description: "Find what you need, instantly",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor">
-        <path d="M7 2v11h3v9l7-12h-4l4-8z" />
-      </svg>
-    ),
-  },
-];
 
 const LoginScreen = () => {
   const { login } = useContext(AuthContext);
@@ -90,7 +59,7 @@ const LoginScreen = () => {
         await login(response.user || response.User, accessToken);
         navigate("/", { replace: true });
       } else {
-        showAlert("Login Failed", response?.message || "Invalid login.");
+        showAlert("Login Failed", response?.message || "Invalid login credentials.");
       }
     } catch (error) {
       showAlert("Login Error", error.message);
@@ -100,224 +69,279 @@ const LoginScreen = () => {
   };
 
   return (
-    <div className="login-canvas relative min-h-screen min-h-[100dvh] w-full overflow-x-hidden bg-[#f0f2f5] font-sans lg:fixed lg:inset-0 lg:h-[100dvh] lg:overflow-hidden">
-      <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
-        <ThemeToggle variant="login" />
-      </div>
+    <div className="relative flex min-h-screen min-h-[100dvh] w-full flex-col overflow-x-hidden bg-white font-sans lg:fixed lg:inset-0 lg:h-[100dvh] lg:flex-row lg:overflow-hidden dark:bg-[#071113]">
+      {/* ========================================================= */}
+      {/* LEFT PANEL: Showcase with wireframe arcs & typography    */}
+      {/* ========================================================= */}
+      <aside
+        className="relative flex w-full shrink-0 flex-col justify-between overflow-hidden p-8 sm:p-12 lg:w-[50%] xl:w-[52%] 2xl:w-[54%]"
+        style={{
+          background: "radial-gradient(circle at 20% 25%, #168042 0%, #126333 45%, #0b3d1f 85%, #072613 100%)",
+        }}
+      >
+        {/* Subtle geometric wireframe cascading arcs - very faint & blended */}
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06] mix-blend-screen"
+          viewBox="0 0 700 800"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <g stroke="white" strokeWidth="1">
+            <rect x="190" y="40" width="440" height="600" rx="42" transform="rotate(13 410 340)" />
+            <rect x="235" y="55" width="440" height="600" rx="42" transform="rotate(18 455 355)" />
+            <rect x="280" y="70" width="440" height="600" rx="42" transform="rotate(23 500 370)" />
+            <rect x="325" y="85" width="440" height="600" rx="42" transform="rotate(28 545 385)" />
+            <rect x="370" y="100" width="440" height="600" rx="42" transform="rotate(33 590 400)" />
+          </g>
+        </svg>
 
-      {/*
-        Simple plain circle curves (like the reference):
-        one large soft mint circle + one dark green circle on the left.
-      */}
-      <div className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden lg:block">
-        {/* Light mint circle behind — creates the soft outer curve */}
-        <div
-          className="absolute rounded-full bg-[#c8e6d4]"
-          style={{
-            width: "78%",
-            height: "130%",
-            left: "-28%",
-            top: "-15%",
-          }}
-        />
-        {/* Main dark green circle — plain circular curve edge */}
-        <div
-          className="absolute rounded-full bg-[#1a6b45]"
-          style={{
-            width: "74%",
-            height: "124%",
-            left: "-30%",
-            top: "-12%",
-          }}
-        />
-        <div
-          className="absolute rounded-full border border-white/20"
-          style={{ width: "120px", height: "120px", left: "28%", top: "12%" }}
-        />
-        {/* Dot grid */}
-        <div className="absolute left-[30%] top-[8%] grid grid-cols-6 gap-2.5 opacity-30">
-          {Array.from({ length: 18 }).map((_, i) => (
-            <span key={i} className="h-1 w-1 rounded-full bg-keep-white bg-white" />
-          ))}
+        {/* Top Header: Large BIIT Logo at Left Corner (no white background container) */}
+        <div className="relative z-10 flex items-center justify-between">
+          <div className="inline-flex items-center justify-center drop-shadow-xl">
+            <img
+              src={logoUrl}
+              alt="BIIT Logo"
+              className="h-16 w-16 object-contain sm:h-20 sm:w-20 md:h-24 md:w-24 drop-shadow-md"
+            />
+          </div>
+
+          <div className="lg:hidden">
+            <ThemeToggle variant="login" />
+          </div>
         </div>
-      </div>
 
-      {/* Mobile green circle strip */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-44 overflow-hidden lg:hidden">
-        <div className="absolute -left-1/4 -top-24 h-72 w-[150%] rounded-full bg-[#1a6b45]" />
-      </div>
-
-      {/* Soft gray circles on the white side */}
-      <div className="login-orb pointer-events-none absolute -right-28 -top-28 z-0 h-80 w-80 rounded-full bg-[#e4e9e6]" />
-      <div className="login-orb pointer-events-none absolute -bottom-32 right-[10%] z-0 h-96 w-96 rounded-full bg-[#e4e9e6]" />
-
-      <div className="relative z-10 flex min-h-screen min-h-[100dvh] w-full lg:h-full">
-        <aside className="relative hidden h-full w-[42%] shrink-0 flex-col px-10 py-8 xl:px-14 xl:py-10 lg:flex">
-          <img
-            src={logoUrl}
-            alt="BIIT"
-            className="mb-8 h-12 w-12 rounded-full border-2 border-white/40 bg-keep-white bg-white object-cover shadow-md xl:mb-10 xl:h-14 xl:w-14"
-          />
-
-          <h1 className="max-w-[18rem] text-[2rem] font-extrabold leading-tight tracking-tight text-white xl:max-w-sm xl:text-[2.5rem]">
-            Folder Management System
+        {/* Main Content Area - Shifted higher up */}
+        <div className="relative z-10 mt-6 mb-auto py-2 sm:mt-10 lg:mt-8">
+          {/* Bold Large Title */}
+          <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl xl:text-[3.25rem] xl:leading-[1.12]">
+            Teacher Folder
+            <br />
+            Management System
           </h1>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/85">
+
+          {/* Subtitle from user reference */}
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-emerald-100/90 sm:text-base">
             Organize, manage and access your folders securely and efficiently.
           </p>
 
-          <ul className="mt-8 space-y-4 xl:mt-10 xl:space-y-5">
-            {features.map((feature) => (
-              <li key={feature.title} className="flex items-start gap-3.5">
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0f5132] text-white shadow-sm">
-                  {feature.icon}
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-white">{feature.title}</p>
-                  <p className="text-xs text-white/75">{feature.description}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {/* Feature List from user reference */}
+          <div className="mt-6 space-y-3.5 sm:mt-7 sm:space-y-4">
+            {/* 1. Organized Folders */}
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-400/25 bg-emerald-950/60 text-white shadow-sm sm:h-11 sm:w-11">
+                <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.5 21a3 3 0 003-3v-4.5a3 3 0 00-3-3h-1.5V9a3 3 0 00-3-3h-3.379a3 3 0 01-2.121-.879L8.379 4.043A3 3 0 006.257 3.164H4.5A3 3 0 001.5 6.164v11.836A3 3 0 004.5 21h15z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white sm:text-base">
+                  Organized Folders
+                </h3>
+                <p className="text-xs text-emerald-200/80 sm:text-sm">
+                  Keep everything in its place
+                </p>
+              </div>
+            </div>
 
-          <div className="mt-auto flex justify-center pb-1 pt-2">
-            <img
-              src={heroUrl}
-              alt=""
-              className="h-72 w-auto max-w-[440px] object-contain drop-shadow-2xl xl:h-80 xl:max-w-[520px]"
-            />
+            {/* 2. Secure & Private */}
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-400/25 bg-emerald-950/60 text-white shadow-sm sm:h-11 sm:w-11">
+                <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path fillRule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white sm:text-base">
+                  Secure & Private
+                </h3>
+                <p className="text-xs text-emerald-200/80 sm:text-sm">
+                  Your data is safe with us
+                </p>
+              </div>
+            </div>
+
+            {/* 3. Quick Access */}
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-400/25 bg-emerald-950/60 text-white shadow-sm sm:h-11 sm:w-11">
+                <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path fillRule="evenodd" d="M14.615 1.595a.75.75 0 01.359.852L12.982 9.75h7.268a.75.75 0 01.548 1.262l-10.5 11.25a.75.75 0 01-1.272-.71l1.992-7.302H3.75a.75.75 0 01-.548-1.262l10.5-11.25a.75.75 0 01.913-.143z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white sm:text-base">
+                  Quick Access
+                </h3>
+                <p className="text-xs text-emerald-200/80 sm:text-sm">
+                  Find what you need, instantly
+                </p>
+              </div>
+            </div>
+
+            {/* 4. Automated Reports */}
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-400/25 bg-emerald-950/60 text-white shadow-sm sm:h-11 sm:w-11">
+                <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path fillRule="evenodd" d="M3 3a2 2 0 012-2h8.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V21a2 2 0 01-2 2H5a2 2 0 01-2-2V3zm7 7a1 1 0 011-1h2a1 1 0 110 2h-2a1 1 0 01-1-1zm-3 4a1 1 0 011-1h6a1 1 0 110 2H8a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H8z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-white sm:text-base">
+                  Automated Reports
+                </h3>
+                <p className="text-xs text-emerald-200/80 sm:text-sm">
+                  Instant FCAR and CLO calculations
+                </p>
+              </div>
+            </div>
           </div>
-        </aside>
+        </div>
 
-        <main className="flex min-h-screen min-h-[100dvh] w-full min-w-0 flex-1 flex-col items-center px-4 py-8 sm:px-8 sm:py-10 lg:h-full lg:min-h-0 lg:justify-center lg:py-0">
-          <div className="my-auto flex w-full max-w-[480px] flex-col items-center">
-            <div className="w-full rounded-2xl bg-white px-6 py-8 shadow-[0_18px_50px_rgba(15,23,42,0.10)] sm:px-10 sm:py-11">
-            <div className="mb-8 flex flex-col items-center text-center">
-              <img
-                src={logoUrl}
-                alt="BIIT"
-                className="mb-4 h-16 w-16 rounded-full border border-gray-100 bg-keep-white bg-white object-cover shadow-sm"
-              />
-              <h2 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-[1.75rem]">
-                Welcome Back! <span aria-hidden="true">👋</span>
-              </h2>
-              <p className="mt-2 text-sm text-gray-500">Sign in to continue to your account</p>
-            </div>
+        {/* Footer Copyright */}
+        <div className="relative z-10 pt-4">
+          <p className="text-xs font-medium text-white/60">
+            © 2026 Teacher Folder Management System • BIIT. All rights reserved.
+          </p>
+        </div>
+      </aside>
 
-            <form onSubmit={handleLogin} className="space-y-5">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700" htmlFor="login-email">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#1a6b45]">
-                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-                      <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
-                    </svg>
-                  </span>
-                  <input
-                    id="login-email"
-                    className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-3 text-sm text-gray-900 outline-none transition focus:border-[#1a6b45] focus:ring-2 focus:ring-[#1a6b45]/15"
-                    placeholder="admin@biit.edu.pk"
-                    type="email"
-                    inputMode="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-              </div>
+      {/* ========================================================= */}
+      {/* RIGHT PANEL: Clean Modern Login Form                      */}
+      {/* ========================================================= */}
+      <main className="relative flex w-full flex-1 flex-col justify-between overflow-y-auto bg-white px-6 py-8 sm:px-12 sm:py-10 lg:w-[50%] xl:w-[48%] 2xl:w-[46%] dark:bg-[#071113]">
+        {/* Top Header Row with ThemeToggle (removed redundant logo/title as requested) */}
+        <div className="flex items-center justify-end pb-2 sm:pb-4">
+          <div className="hidden lg:block">
+            <ThemeToggle variant="login" />
+          </div>
+        </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700" htmlFor="login-password">
-                  Password
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[#1a6b45]">
-                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-                      <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10z" />
-                    </svg>
-                  </span>
-                  <input
-                    id="login-password"
-                    className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-11 text-sm text-gray-900 outline-none transition focus:border-[#1a6b45] focus:ring-2 focus:ring-[#1a6b45]/15"
-                    placeholder="Enter your password"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="absolute inset-y-0 right-3 flex items-center text-gray-400 transition hover:text-gray-600"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? (
-                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-                        <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" />
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-                        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-[#1a6b45] focus:ring-[#1a6b45]"
-                  />
-                  Remember me
-                </label>
-                <button
-                  type="button"
-                  className="text-sm font-semibold text-[#1a6b45] hover:underline"
-                  onClick={() =>
-                    showAlert(
-                      "Forgot Password",
-                      "Please contact your system administrator to reset your password."
-                    )
-                  }
-                >
-                  Forgot Password?
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="app-btn-primary app-btn-primary-block mt-2 rounded-xl py-3.5 text-sm font-bold shadow-md"
-              >
-                {loading ? (
-                  <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                ) : (
-                  <>
-                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-                      <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                    </svg>
-                    Login
-                  </>
-                )}
-              </button>
-            </form>
-            </div>
-
-            <p className="mt-5 shrink-0 text-center text-[11px] leading-relaxed text-gray-400">
-              © 2025 Folder Management System. All rights reserved.
-              <br />
-              Version 1.0.0
+        {/* Centered Login Card */}
+        <div className="my-auto w-full max-w-[420px] self-center py-4">
+          <div className="mb-8">
+            <h2 className="text-2xl font-black tracking-tight text-gray-900 sm:text-3xl dark:text-white">
+              Welcome Back!
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-gray-500 sm:text-sm dark:text-gray-400">
+              Please enter your credentials to access your account.
             </p>
           </div>
-        </main>
-      </div>
+
+          <form onSubmit={handleLogin} className="space-y-5">
+            {/* Email Field */}
+            <div>
+              <label
+                htmlFor="login-email"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300"
+              >
+                Email Address
+              </label>
+              <div className="relative">
+                <input
+                  id="login-email"
+                  type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@biit.edu.pk"
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3.5 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#15803d] focus:bg-white focus:ring-4 focus:ring-[#15803d]/10 dark:border-gray-800 dark:bg-[#0c181a] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-[#34d399] dark:focus:ring-[#34d399]/15"
+                />
+              </div>
+            </div>
+
+            {/* Password Field */}
+            <div>
+              <label
+                htmlFor="login-password"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3.5 pr-11 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#15803d] focus:bg-white focus:ring-4 focus:ring-[#15803d]/10 dark:border-gray-800 dark:bg-[#0c181a] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-[#34d399] dark:focus:ring-[#34d399]/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-3.5 flex items-center text-gray-400 transition hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? (
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Remember Me Option */}
+            <div className="flex items-center justify-between pt-0.5">
+              <label className="flex cursor-pointer items-center gap-2 select-none text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300 text-[#15803d] focus:ring-[#15803d] dark:border-gray-700 dark:bg-gray-800"
+                />
+                Remember me
+              </label>
+            </div>
+
+            {/* Login Now Button (styled in solid dark matching the reference image) */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-[#111827] py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-[#1f2937] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#15803d] dark:hover:bg-[#166534]"
+            >
+              {loading ? (
+                <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              ) : (
+                "Login Now"
+              )}
+            </button>
+
+            {/* Forgot Password Link (centered right below button like in reference) */}
+            <div className="pt-2 text-center">
+              <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                Forgot password?{" "}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  showAlert(
+                    "Forgot Password",
+                    "Please contact your system administrator or HOD office to reset your password."
+                  )
+                }
+                className="text-xs sm:text-sm font-bold text-gray-900 underline underline-offset-2 transition hover:text-[#15803d] dark:text-white dark:hover:text-[#34d399]"
+              >
+                Click here
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Bottom subtle copyright on right side for balance */}
+        <div className="pt-6 text-center text-[11px] text-gray-400 dark:text-gray-600">
+          Version 1.0.0
+        </div>
+      </main>
     </div>
   );
 };

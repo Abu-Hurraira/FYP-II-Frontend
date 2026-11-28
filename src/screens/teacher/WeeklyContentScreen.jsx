@@ -26,6 +26,7 @@ import {
   canUploadWeeklyContentFromPermissions,
   filterClosForViewer,
   pickContentTypeStatus,
+  pickContentTypeStatusRow,
   pickHodFeedback,
 } from "../../utils/uploadAllocationHelpers";
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
@@ -44,6 +45,16 @@ function collectLeafTopics(nodes, out = []) {
     const kids = node.children ?? [];
     if (kids.length === 0) out.push(node);
     else collectLeafTopics(kids, out);
+  }
+  return out;
+}
+
+function collectAllTopics(nodes, out = []) {
+  for (const node of nodes || []) {
+    out.push(node);
+    if (node.children?.length) {
+      collectAllTopics(node.children, out);
+    }
   }
   return out;
 }
@@ -125,6 +136,7 @@ export default function WeeklyContentScreen() {
   const [siblingSections, setSiblingSections] = useState([]);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [bulkSelectedIds, setBulkSelectedIds] = useState([]);
+  const [initialBulkIds, setInitialBulkIds] = useState([]);
   const [loadSchemeModal, setLoadSchemeModal] = useState(false);
   const [loadSchemes, setLoadSchemes] = useState([]);
   const [loadSchemesLoading, setLoadSchemesLoading] = useState(false);
@@ -144,11 +156,31 @@ export default function WeeklyContentScreen() {
     return sortClos(list);
   }, [courseClos, canManageClos, isAllocatedTeacher]);
   const programCourseId = data?.programCourseId ?? data?.ProgramCourseId;
+  const weeklyStatusRow = pickContentTypeStatusRow(data?.contentStatuses ?? data?.ContentStatuses, "WeeklyContent");
   const weeklyStatus = pickContentTypeStatus(data?.contentStatuses ?? data?.ContentStatuses, "WeeklyContent");
+  const isWeeklyApproved = String(weeklyStatus).toLowerCase() === "approved";
   const weeklyPending = String(weeklyStatus).toLowerCase() === "pendingreview";
   const weeklyRejected = String(weeklyStatus).toLowerCase() === "rejected";
   const weeklyRejectReason = pickHodFeedback(data?.contentStatuses ?? data?.ContentStatuses, "WeeklyContent");
   useHodRejectionAlert(weeklyRejected, "Weekly content", weeklyRejectReason, !loading);
+
+  const hasSubmittableTopics = useMemo(() => {
+    const submittableCount = weeklyStatusRow?.submittableCount ?? weeklyStatusRow?.SubmittableCount;
+    if (typeof submittableCount === "number") {
+      return submittableCount > 0;
+    }
+    const all = collectAllTopics(data?.weeks ?? []);
+    if (!all.length) return false;
+    return all.some((t) => {
+      const status = String(t.contentStatus ?? t.ContentStatus ?? "").toLowerCase();
+      return status === "draft" || status === "rejected";
+    });
+  }, [weeklyStatusRow, data?.weeks]);
+
+  const isUploadDisabled =
+    isSubmittingWeekly ||
+    weeklyPending ||
+    (isWeeklyApproved && !hasSubmittableTopics);
 
   const loadData = async () => {
     try {
@@ -247,6 +279,13 @@ export default function WeeklyContentScreen() {
   };
 
   const handleToggleTopic = async (topic) => {
+    if (!isWeeklyApproved) {
+      showAlert(
+        "HOD Approval Required",
+        "Weekly content must be approved by HOD before topics can be marked as completed."
+      );
+      return;
+    }
     const hasChildren = (topic.children?.length ?? 0) > 0;
     // Parent topics follow their sub-topics: checkbox is display-only until all children are done.
     if (hasChildren) {
@@ -289,18 +328,125 @@ export default function WeeklyContentScreen() {
     await applyTopicsProgress([topic], nextCompleted, []);
   };
 
-  const startBulkApply = (nextCompleted) => {
-    const leaves = collectLeafTopics(data?.weeks ?? []);
-    const selected = leaves.filter((t) => bulkSelectedIds.includes(Number(t.topicId)));
-    if (selected.length === 0) {
-      showAlert("Select topics", "Tick one or more topics first.");
+  const allLeafTopics = useMemo(() => collectLeafTopics(data?.weeks ?? []), [data?.weeks]);
+
+  const toMarkIncomplete = useMemo(
+    () =>
+      allLeafTopics.filter(
+        (t) => initialBulkIds.includes(Number(t.topicId)) && !bulkSelectedIds.includes(Number(t.topicId))
+      ),
+    [allLeafTopics, initialBulkIds, bulkSelectedIds]
+  );
+
+  const toMarkComplete = useMemo(
+    () =>
+      allLeafTopics.filter(
+        (t) => !initialBulkIds.includes(Number(t.topicId)) && bulkSelectedIds.includes(Number(t.topicId))
+      ),
+    [allLeafTopics, initialBulkIds, bulkSelectedIds]
+  );
+
+  const bulkHasChanges = toMarkIncomplete.length > 0 || toMarkComplete.length > 0;
+
+  const applyBatchChanges = async (
+    toCompleteList,
+    toIncompleteList,
+    alsoOfferedCourseIds = [],
+    { remember = false } = {}
+  ) => {
+    setIsApplyingTopic(true);
+    try {
+      const extraIds = (alsoOfferedCourseIds || []).filter(
+        (id) => Number(id) > 0 && Number(id) !== Number(offeredCourseId)
+      );
+
+      if (remember) {
+        writeSyncPref(programCourseIdForPref, {
+          skipModal: true,
+          siblingIds: extraIds,
+        });
+      }
+
+      let latest = null;
+      for (const topic of toCompleteList) {
+        latest = await updateTopicProgress(
+          offeredCourseId,
+          topic.topicId,
+          teacherUserId,
+          true,
+          extraIds
+        );
+        for (const extraId of extraIds) {
+          await updateTopicProgress(extraId, topic.topicId, teacherUserId, true, []);
+        }
+      }
+
+      for (const topic of toIncompleteList) {
+        latest = await updateTopicProgress(
+          offeredCourseId,
+          topic.topicId,
+          teacherUserId,
+          false,
+          extraIds
+        );
+        for (const extraId of extraIds) {
+          await updateTopicProgress(extraId, topic.topicId, teacherUserId, false, []);
+        }
+      }
+
+      if (latest) setData(latest);
+      else await loadData();
+
+      setBulkSelectedIds([]);
+      setInitialBulkIds([]);
+      setMultiSelectMode(false);
+    } catch (error) {
+      showAlert("Error", error.message);
+    } finally {
+      setIsApplyingTopic(false);
+      setApplyModal(null);
+    }
+  };
+
+  const openBatchApplyModal = (toCompleteList, toIncompleteList) => {
+    const pref = readSyncPref(programCourseIdForPref);
+    const preferred = (pref?.siblingIds || []).filter((id) => validSiblingIds.includes(id));
+    setSelectedSiblingIds(preferred.length > 0 ? preferred : validSiblingIds);
+    setRememberSyncChoice(true);
+    setApplyModal({
+      isBatch: true,
+      toMarkComplete: toCompleteList,
+      toMarkIncomplete: toIncompleteList,
+      topics: [...toCompleteList, ...toIncompleteList],
+      nextCompleted: toIncompleteList.length === 0,
+    });
+  };
+
+  const handleSaveBulkChanges = async () => {
+    if (!isWeeklyApproved) {
+      showAlert(
+        "HOD Approval Required",
+        "Weekly content must be approved by HOD before topics can be marked as completed."
+      );
       return;
     }
+    if (!bulkHasChanges) {
+      setMultiSelectMode(false);
+      return;
+    }
+
     if (siblingSections.length > 0) {
-      openApplyModal(selected, nextCompleted);
+      const pref = readSyncPref(programCourseIdForPref);
+      if (pref?.skipModal) {
+        const ids = (pref.siblingIds || []).filter((id) => validSiblingIds.includes(id));
+        await applyBatchChanges(toMarkComplete, toMarkIncomplete, ids);
+        return;
+      }
+      openBatchApplyModal(toMarkComplete, toMarkIncomplete);
       return;
     }
-    applyTopicsProgress(selected, nextCompleted, []);
+
+    await applyBatchChanges(toMarkComplete, toMarkIncomplete, []);
   };
 
   const siblingLabel = (section) => {
@@ -522,6 +668,13 @@ export default function WeeklyContentScreen() {
       showAlert("Already submitted", "Weekly content is already awaiting HOD review.");
       return;
     }
+    if (isWeeklyApproved && !hasSubmittableTopics) {
+      showAlert(
+        "Already Approved",
+        "Weekly content is already approved by the HOD. Add new topics or sub-topics before uploading an update."
+      );
+      return;
+    }
 
     const confirmed = await showConfirm(
       "Upload for HOD approval",
@@ -614,15 +767,25 @@ export default function WeeklyContentScreen() {
               <button
                 type="button"
                 onClick={handleSubmitWeeklyForReview}
-                disabled={isSubmittingWeekly || weeklyPending}
+                disabled={isUploadDisabled}
                 className="app-btn-primary h-9 shrink-0 rounded-lg px-3 text-sm disabled:opacity-50"
                 title={
                   weeklyPending
                     ? "Already awaiting HOD review"
+                    : isWeeklyApproved && !hasSubmittableTopics
+                    ? "Weekly content is approved by HOD. Add new topics or sub-topics to submit an update."
+                    : isWeeklyApproved && hasSubmittableTopics
+                    ? "Submit new topics for HOD approval"
                     : "Submit weekly content for HOD approval"
                 }
               >
-                {isSubmittingWeekly ? "Uploading…" : weeklyPending ? "Awaiting HOD" : "Upload for HOD"}
+                {isSubmittingWeekly
+                  ? "Uploading…"
+                  : weeklyPending
+                  ? "Awaiting HOD"
+                  : isWeeklyApproved && !hasSubmittableTopics
+                  ? "Approved"
+                  : "Upload for HOD"}
               </button>
             )}
             <button
@@ -645,9 +808,11 @@ export default function WeeklyContentScreen() {
             Add or import topics, then click <strong>Upload for HOD</strong>. HOD gets a notification
             (red dot on the bell) for weekly content, separate from CLO or mapping approvals.
             {weeklyPending ? " Status: awaiting HOD review." : ""}
+            {isWeeklyApproved && !hasSubmittableTopics ? " Status: approved by HOD." : ""}
+            {isWeeklyApproved && hasSubmittableTopics ? " Status: new topics added — upload for HOD approval." : ""}
           </p>
         )}
-        {!canUploadWeeklyContent && (
+        {!canUploadWeeklyContent && data?.weeks?.length > 0 && (
           <p className="mb-4 text-sm text-gray-500">
             View-only: topics are shared from the allocated section. Your coverage is tracked for this section only.
           </p>
@@ -661,7 +826,30 @@ export default function WeeklyContentScreen() {
             . Progress is tracked separately for your section.
           </p>
         )}
-        {(siblingSections.length > 0 || (data?.weeks?.length > 0)) && (
+        {!isWeeklyApproved && data?.weeks?.length > 0 && (
+          <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50/90 p-4 text-sm text-amber-950 shadow-sm">
+            <span className="text-xl leading-none select-none">⏳</span>
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-amber-900">
+                  {weeklyPending
+                    ? "Weekly content is submitted and awaiting HOD approval"
+                    : weeklyRejected
+                    ? "Weekly content was rejected by HOD"
+                    : "Weekly content is in Draft (Pending HOD approval)"}
+                </span>
+                <span className="rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-amber-900">
+                  {weeklyStatus}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-amber-800 leading-relaxed">
+                Topics are locked from being marked as completed. Once the HOD approves this weekly content, you will be able to tick topics and track course progress.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {data?.weeks?.length > 0 && (
           <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
             {siblingSections.length > 0 ? (
               <p>
@@ -677,15 +865,37 @@ export default function WeeklyContentScreen() {
             <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
+                disabled={!isWeeklyApproved}
                 onClick={() => {
-                  setMultiSelectMode((v) => !v);
-                  setBulkSelectedIds([]);
+                  if (!isWeeklyApproved) {
+                    showAlert(
+                      "HOD Approval Required",
+                      "Weekly content must be approved by HOD before topics can be marked as completed."
+                    );
+                    return;
+                  }
+                  if (multiSelectMode) {
+                    setMultiSelectMode(false);
+                    setBulkSelectedIds([]);
+                    setInitialBulkIds([]);
+                  } else {
+                    const leaves = collectLeafTopics(data?.weeks ?? []);
+                    const completedIds = leaves
+                      .filter((t) => t.isCompleted)
+                      .map((t) => Number(t.topicId));
+                    setBulkSelectedIds(completedIds);
+                    setInitialBulkIds(completedIds);
+                    setMultiSelectMode(true);
+                  }
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                  multiSelectMode
-                    ? "bg-emerald-700 text-white"
-                    : "bg-white text-emerald-900 border border-emerald-300"
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                  !isWeeklyApproved
+                    ? "cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-400"
+                    : multiSelectMode
+                      ? "bg-emerald-700 text-white"
+                      : "border border-emerald-300 bg-white text-emerald-900"
                 }`}
+                title={!isWeeklyApproved ? "Weekly content must be approved by HOD before marking topics" : undefined}
               >
                 {multiSelectMode ? "Multi-select on" : "Select multiple topics"}
               </button>
@@ -706,36 +916,61 @@ export default function WeeklyContentScreen() {
         )}
 
         {multiSelectMode && (
-          <div className="sticky top-14 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-brand/30 bg-white px-4 py-3 shadow-sm">
-            <p className="mr-auto text-sm font-semibold text-gray-800">
-              {bulkSelectedIds.length} topic{bulkSelectedIds.length === 1 ? "" : "s"} selected
-            </p>
-            <button
-              type="button"
-              disabled={isApplyingTopic || bulkSelectedIds.length === 0}
-              onClick={() => startBulkApply(true)}
-              className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
-            >
-              Mark complete
-            </button>
-            <button
-              type="button"
-              disabled={isApplyingTopic || bulkSelectedIds.length === 0}
-              onClick={() => startBulkApply(false)}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-700 disabled:opacity-50"
-            >
-              Mark incomplete
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMultiSelectMode(false);
-                setBulkSelectedIds([]);
-              }}
-              className="rounded-lg px-3 py-2 text-xs font-bold text-gray-500"
-            >
-              Cancel
-            </button>
+          <div className="sticky top-14 z-10 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-white px-4 py-3 shadow-md">
+            <div>
+              <p className="text-sm font-bold text-gray-900">
+                Multi-select active: {bulkSelectedIds.length} topic{bulkSelectedIds.length === 1 ? "" : "s"} marked
+              </p>
+              <p className="text-xs text-gray-500">
+                {bulkHasChanges
+                  ? `${toMarkIncomplete.length > 0 ? `${toMarkIncomplete.length} to unmark` : ""}${
+                      toMarkIncomplete.length > 0 && toMarkComplete.length > 0 ? ", " : ""
+                    }${toMarkComplete.length > 0 ? `${toMarkComplete.length} to mark complete` : ""}`
+                  : "Tick or untick topics below, then click Save changes."}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isApplyingTopic || !bulkHasChanges}
+                onClick={handleSaveBulkChanges}
+                className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {isApplyingTopic ? "Saving…" : "Save changes"}
+              </button>
+              <button
+                type="button"
+                disabled={isApplyingTopic}
+                onClick={() => {
+                  const leaves = collectLeafTopics(data?.weeks ?? []);
+                  setBulkSelectedIds(leaves.map((t) => Number(t.topicId)));
+                }}
+                className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Mark all
+              </button>
+              <button
+                type="button"
+                disabled={isApplyingTopic}
+                onClick={() => setBulkSelectedIds([])}
+                className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Unmark all
+              </button>
+              <button
+                type="button"
+                disabled={isApplyingTopic}
+                onClick={() => {
+                  setMultiSelectMode(false);
+                  setBulkSelectedIds([]);
+                  setInitialBulkIds([]);
+                }}
+                className="rounded-lg px-2.5 py-2 text-xs font-bold text-gray-500 hover:text-gray-800"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         )}
 
@@ -751,6 +986,7 @@ export default function WeeklyContentScreen() {
                 onAddSubTopic={openSubTopicModal}
                 multiSelectMode={multiSelectMode}
                 bulkSelectedIds={bulkSelectedIds}
+                isApproved={isWeeklyApproved}
               />
             ))}
           </div>
@@ -767,7 +1003,7 @@ export default function WeeklyContentScreen() {
               </button>
             ) : (
               <p className="mt-3 text-sm text-gray-500">
-                Only the HOD-allocated teacher for this subject can upload weekly content.
+                Weekly content has not been approved by HOD yet. It will appear here once approved.
               </p>
             )}
           </div>
@@ -919,7 +1155,11 @@ export default function WeeklyContentScreen() {
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c181a] border border-transparent dark:border-white/10 p-5 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="flex-1 text-center text-xl font-extrabold text-gray-900 dark:text-white">
-                {applyModal.nextCompleted ? "Also mark other sections?" : "Also unmark other sections?"}
+                {applyModal.isBatch
+                  ? "Also sync changes to other sections?"
+                  : applyModal.nextCompleted
+                    ? "Also mark other sections?"
+                    : "Also unmark other sections?"}
               </h2>
               <button
                 type="button"
@@ -937,7 +1177,11 @@ export default function WeeklyContentScreen() {
                   : applyModal.topics?.[0]?.topicTitle || "Topic"}
               </span>
               {" · "}
-              {applyModal.nextCompleted ? "Mark complete" : "Mark incomplete"} on this section
+              {applyModal.isBatch
+                ? "Update progress on this section"
+                : applyModal.nextCompleted
+                  ? "Mark complete"
+                  : "Mark incomplete"}
               {data?.sectionName ? ` (${data.sectionName})` : ""}. Tick any other sections to update
               together.
             </p>
@@ -1007,14 +1251,23 @@ export default function WeeklyContentScreen() {
               <button
                 type="button"
                 disabled={isApplyingTopic}
-                onClick={() =>
-                  applyTopicsProgress(
-                    applyModal.topics,
-                    applyModal.nextCompleted,
-                    selectedSiblingIds,
-                    { remember: rememberSyncChoice }
-                  )
-                }
+                onClick={() => {
+                  if (applyModal.isBatch) {
+                    applyBatchChanges(
+                      applyModal.toMarkComplete,
+                      applyModal.toMarkIncomplete,
+                      selectedSiblingIds,
+                      { remember: rememberSyncChoice }
+                    );
+                  } else {
+                    applyTopicsProgress(
+                      applyModal.topics,
+                      applyModal.nextCompleted,
+                      selectedSiblingIds,
+                      { remember: rememberSyncChoice }
+                    );
+                  }
+                }}
                 className="app-btn-primary app-btn-primary-block min-h-[44px] rounded-md py-3 font-extrabold disabled:opacity-50"
               >
                 {isApplyingTopic
@@ -1026,11 +1279,20 @@ export default function WeeklyContentScreen() {
               <button
                 type="button"
                 disabled={isApplyingTopic}
-                onClick={() =>
-                  applyTopicsProgress(applyModal.topics, applyModal.nextCompleted, [], {
-                    remember: false,
-                  })
-                }
+                onClick={() => {
+                  if (applyModal.isBatch) {
+                    applyBatchChanges(
+                      applyModal.toMarkComplete,
+                      applyModal.toMarkIncomplete,
+                      [],
+                      { remember: false }
+                    );
+                  } else {
+                    applyTopicsProgress(applyModal.topics, applyModal.nextCompleted, [], {
+                      remember: false,
+                    });
+                  }
+                }}
                 className="w-full min-h-[44px] rounded-md border border-gray-200 dark:border-white/15 bg-white dark:bg-white/5 py-3 text-sm font-extrabold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/10 disabled:opacity-50"
               >
                 This section only
@@ -1384,16 +1646,28 @@ function TopicCompleteCheckbox({
   className = "",
   multiSelectMode = false,
   bulkSelected = false,
+  isApproved = true,
 }) {
   const covered = isTopicFullyCovered(topic);
   const checked = multiSelectMode ? bulkSelected : covered;
   return (
     <button
       type="button"
-      className={`shrink-0 ${className}`.trim()}
-      onClick={() => onToggle(topic)}
+      disabled={!isApproved}
+      className={`shrink-0 ${!isApproved ? "cursor-not-allowed opacity-60" : ""} ${className}`.trim()}
+      onClick={() => {
+        if (!isApproved) return;
+        onToggle(topic);
+      }}
+      title={
+        !isApproved
+          ? "Weekly content must be approved by HOD before topics can be marked as completed"
+          : undefined
+      }
       aria-label={
-        multiSelectMode
+        !isApproved
+          ? "Topics locked until HOD approves"
+          : multiSelectMode
           ? bulkSelected
             ? "Deselect topic"
             : "Select topic"
@@ -1403,12 +1677,12 @@ function TopicCompleteCheckbox({
       }
     >
       <span
-        className={`flex h-5 w-5 items-center justify-center rounded border text-xs ${
-          checked
-            ? multiSelectMode
-              ? "border-brand bg-brand text-white"
-              : "border-emerald-600 bg-emerald-600 text-white"
-            : "border-gray-300 bg-white text-transparent"
+        className={`flex h-5 w-5 items-center justify-center rounded border text-xs transition-colors ${
+          !isApproved
+            ? "border-gray-300 bg-gray-100 text-transparent"
+            : checked
+              ? "border-emerald-600 bg-emerald-600 text-white"
+              : "border-gray-300 bg-white text-transparent"
         }`}
       >
         ✓
@@ -1426,6 +1700,7 @@ function WeekGroup({
   onAddSubTopic,
   multiSelectMode = false,
   bulkSelectedIds = [],
+  isApproved = true,
 }) {
   const [expanded, setExpanded] = useState(false);
   const coverage = getWeekGroupCoverage(topics);
@@ -1461,7 +1736,7 @@ function WeekGroup({
         <div>
           <p className="text-sm font-extrabold text-gray-900">{label}</p>
           <p className={`mt-0.5 text-xs font-semibold ${statusTone}`}>
-            {topics.length} topic{topics.length === 1 ? "" : "s"} · {coverage.label}
+            {topics.length} topic{topics.length === 1 ? "" : "s"} · {isApproved ? coverage.label : "Pending HOD approval"}
           </p>
         </div>
         <span className={`inline-block text-gray-400 transition-transform ${expanded ? "rotate-90" : ""}`}>›</span>
@@ -1479,6 +1754,7 @@ function WeekGroup({
               onAddSubTopic={onAddSubTopic}
               multiSelectMode={multiSelectMode}
               bulkSelectedIds={bulkSelectedIds}
+              isApproved={isApproved}
             />
           ))}
         </div>
@@ -1495,6 +1771,7 @@ function TopicCard({
   onAddSubTopic,
   multiSelectMode = false,
   bulkSelectedIds = [],
+  isApproved = true,
 }) {
   const [expanded, setExpanded] = useState(false);
   const hasChildren = (topic.children?.length ?? 0) > 0;
@@ -1502,7 +1779,7 @@ function TopicCard({
   const coverage = getTopicCoverageDetails(topic);
   const bulkSelected = bulkSelectedIds.includes(Number(topic.topicId));
   const rowTone = multiSelectMode && bulkSelected
-    ? "bg-brand/5"
+    ? "bg-emerald-50/50"
     : coverage.status === "complete"
       ? "bg-emerald-50"
       : coverage.status === "partial"
@@ -1517,14 +1794,24 @@ function TopicCard({
           onToggle={onToggle}
           multiSelectMode={multiSelectMode && !hasChildren}
           bulkSelected={bulkSelected}
+          isApproved={isApproved}
         />
         <button
           type="button"
           onClick={() => {
             if (hasChildren) setExpanded((v) => !v);
-            else onToggle(topic);
+            else {
+              if (!isApproved) {
+                showAlert(
+                  "HOD Approval Required",
+                  "Weekly content must be approved by HOD before topics can be marked as completed."
+                );
+                return;
+              }
+              onToggle(topic);
+            }
           }}
-          className="min-w-0 flex-1 text-left"
+          className={`min-w-0 flex-1 text-left ${!hasChildren && !isApproved ? "cursor-not-allowed" : ""}`}
         >
           <p className="text-sm font-semibold text-gray-900">{topic.topicTitle}</p>
           <p className="mt-0.5 text-xs text-gray-500">
@@ -1532,9 +1819,11 @@ function TopicCard({
               ? `${subTopicCount} sub-topic${subTopicCount === 1 ? "" : "s"} · ${coverage.label}`
               : multiSelectMode
                 ? bulkSelected
-                  ? "Selected"
-                  : "Tap to select"
-                : coverage.label}
+                  ? "Marked (Complete)"
+                  : "Unmarked (Incomplete)"
+                : !isApproved
+                  ? "Pending HOD approval"
+                  : coverage.label}
           </p>
         </button>
 
@@ -1579,6 +1868,7 @@ function TopicCard({
                 onAddSubTopic={onAddSubTopic}
                 multiSelectMode={multiSelectMode}
                 bulkSelectedIds={bulkSelectedIds}
+                isApproved={isApproved}
               />
             ))}
           </div>
@@ -1597,6 +1887,7 @@ function TopicNode({
   onAddSubTopic,
   multiSelectMode = false,
   bulkSelectedIds = [],
+  isApproved = true,
 }) {
   const [expanded, setExpanded] = useState(false);
   const hasChildren = (topic.children?.length ?? 0) > 0;
@@ -1607,7 +1898,7 @@ function TopicNode({
     <div>
       <div
         className={`flex items-center gap-3 border-b border-gray-100/80 py-2.5 pr-4 last:border-b-0 ${
-          multiSelectMode && bulkSelected ? "bg-brand/5" : ""
+          multiSelectMode && bulkSelected ? "bg-emerald-50/50" : ""
         }`}
         style={{ paddingLeft: pad }}
       >
@@ -1616,14 +1907,24 @@ function TopicNode({
           onToggle={onToggle}
           multiSelectMode={multiSelectMode && !hasChildren}
           bulkSelected={bulkSelected}
+          isApproved={isApproved}
         />
 
         <button
           type="button"
-          className="min-w-0 flex-1 text-left text-sm text-gray-900"
+          className={`min-w-0 flex-1 text-left text-sm text-gray-900 ${!hasChildren && !isApproved ? "cursor-not-allowed" : ""}`}
           onClick={() => {
             if (hasChildren) setExpanded((v) => !v);
-            else onToggle(topic);
+            else {
+              if (!isApproved) {
+                showAlert(
+                  "HOD Approval Required",
+                  "Weekly content must be approved by HOD before topics can be marked as completed."
+                );
+                return;
+              }
+              onToggle(topic);
+            }
           }}
         >
           {topic.topicTitle}
@@ -1668,6 +1969,7 @@ function TopicNode({
               onAddSubTopic={onAddSubTopic}
               multiSelectMode={multiSelectMode}
               bulkSelectedIds={bulkSelectedIds}
+              isApproved={isApproved}
             />
           ))}
         </div>

@@ -239,6 +239,7 @@ export default function TeacherCourseFolderScreen() {
 
           {(overview.folders ?? overview.Folders ?? []).map((folder) => {
             const folderLocked = courseReadOnly;
+            const fileCount = folder.fileCount ?? folder.FileCount ?? 0;
 
             return (
               <button
@@ -267,11 +268,23 @@ export default function TeacherCourseFolderScreen() {
                   <p className="text-sm font-semibold text-gray-900">
                     {folderDisplayName(folder)}
                   </p>
-                  {folderLocked ? (
-                    <p className="mt-0.5 text-xs text-gray-500">Locked</p>
-                  ) : null}
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    {fileCount} {fileCount === 1 ? "file" : "files"}
+                    {folderLocked ? " · Locked" : ""}
+                  </p>
                 </div>
-                <span className="shrink-0 text-xl text-gray-300">›</span>
+                <div className="flex shrink-0 items-center gap-2.5">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      fileCount > 0
+                        ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border border-gray-200 bg-gray-50 text-gray-500"
+                    }`}
+                  >
+                    {fileCount} {fileCount === 1 ? "file" : "files"}
+                  </span>
+                  <span className="shrink-0 text-xl text-gray-300">›</span>
+                </div>
               </button>
             );
           })}

@@ -1,6 +1,7 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { getPrograms } from "../../api/programsApi";
 import { getSessionsByProgram } from "../../api/sessionsApi";
 import { getSectionsBySession } from "../../api/sectionsApi";
@@ -85,7 +86,8 @@ export default function StudentEnrollmentScreen() {
   const [offerings, setOfferings] = useState([]);
   const [rows, setRows] = useState([]);
 
-  const [programId, setProgramId] = useState(optionId(presetProgramId));
+  const { selectedProgramId: activeProgramId, setSelectedProgramId: setActiveProgramId } = useHodProgram();
+  const [programId, setProgramId] = useState(optionId(presetProgramId || activeProgramId || ""));
   const [sessionId, setSessionId] = useState(optionId(presetSessionId));
   const [loadingPrograms, setLoadingPrograms] = useState(true);
   const [loadingSessions, setLoadingSessions] = useState(false);
@@ -202,7 +204,23 @@ export default function StudentEnrollmentScreen() {
     setRows([]);
     setSections([]);
     setOfferings([]);
+    if (value) setActiveProgramId(value);
   };
+
+  // Keep the top-bar active program and this screen's program in step.
+  const lastActiveProgramRef = useRef(activeProgramId);
+  useEffect(() => {
+    if (presetProgramId) setActiveProgramId(presetProgramId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (lastActiveProgramRef.current === activeProgramId) return;
+    lastActiveProgramRef.current = activeProgramId;
+    if (activeProgramId && String(activeProgramId) !== String(programId)) {
+      pickProgram(String(activeProgramId));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProgramId]);
 
   const refreshEditStudent = async (studentId) => {
     const refreshed = (await getEnrollmentBySession(sessionId)) || [];

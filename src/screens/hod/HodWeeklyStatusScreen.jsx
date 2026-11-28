@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { getWeeklyContentShared } from "../../api/teacherApi";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 import { isTopicFullyCovered } from "../../utils/weeklyProgressHelpers";
+import { pickContentTypeStatus } from "../../utils/uploadAllocationHelpers";
 
 function getTopicCoverageDetails(topic) {
   const children = topic.children ?? [];
@@ -87,6 +88,9 @@ export default function HodWeeklyStatusScreen() {
     }));
   };
 
+  const weeklyStatus = pickContentTypeStatus(data?.contentStatuses ?? data?.ContentStatuses, "WeeklyContent");
+  const weeklyPending = String(weeklyStatus).toLowerCase() === "pendingreview";
+
   return (
     <div className="relative min-h-full bg-page pb-24">
       <div className="border-b border-gray-200 bg-white px-4 py-3.5 sm:px-6 lg:px-8">
@@ -102,6 +106,29 @@ export default function HodWeeklyStatusScreen() {
           </div>
         </div>
       </div>
+
+      {weeklyPending && (
+        <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm sm:mx-6 lg:mx-8">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl select-none">⏳</span>
+            <div>
+              <p className="text-sm font-bold text-amber-900">
+                Weekly content is submitted and awaiting your approval
+              </p>
+              <p className="text-xs text-amber-800">
+                The teacher has uploaded this weekly outline. Review topics below and approve them in the Approvals queue.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate("/hod/clo-approvals")}
+            className="app-btn-primary rounded-xl px-4 py-2 text-xs font-bold shadow-sm"
+          >
+            Review & Approve →
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex justify-center py-20">

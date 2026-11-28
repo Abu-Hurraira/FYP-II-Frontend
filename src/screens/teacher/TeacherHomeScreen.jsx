@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getTeacherCoursesPage } from "../../api/teacherApi";
+import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import DashboardWelcomeBanner from "../../components/DashboardWelcomeBanner.jsx";
 import { showAlert } from "../../utils/dialogs";
@@ -100,6 +101,7 @@ export default function TeacherHomeScreen() {
       ? Number(teacherUserIdParam) || user?.userId
       : user?.userId;
 
+  const { selectedProgramId, loading: programsLoading } = useHodProgram();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -120,6 +122,9 @@ export default function TeacherHomeScreen() {
         return;
       }
 
+      // Wait for the active program to resolve so another program's courses never load.
+      if (programsLoading) return;
+
       const requestId = ++requestIdRef.current;
 
       if (replace) {
@@ -136,6 +141,7 @@ export default function TeacherHomeScreen() {
           teacherUserId,
           page: nextPage,
           pageSize: PAGE_SIZE,
+          programId: selectedProgramId,
         });
 
         if (requestId !== requestIdRef.current) return;
@@ -163,7 +169,7 @@ export default function TeacherHomeScreen() {
         }
       }
     },
-    [teacherUserId]
+    [teacherUserId, selectedProgramId, programsLoading]
   );
 
   useEffect(() => {

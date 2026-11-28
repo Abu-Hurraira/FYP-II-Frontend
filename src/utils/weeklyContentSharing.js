@@ -62,6 +62,11 @@ export function offeredCourseIdFromRecord(record) {
   return Number(record?.offeredCourseId ?? record?.OfferedCourseId);
 }
 
+export function programIdFromRecord(record) {
+  const id = record?.programId ?? record?.ProgramId;
+  return id != null && id !== "" && Number(id) > 0 ? Number(id) : null;
+}
+
 export function courseIdFromRecord(record) {
   const id = record?.courseId ?? record?.CourseId;
   return id != null && id !== "" ? Number(id) : null;
@@ -83,10 +88,13 @@ export function findSameSubjectPeers(offeredList, offeredCourseId) {
 
   const courseId = courseIdFromRecord(current);
   const courseTitle = courseTitleKey(current);
+  const programId = programIdFromRecord(current);
 
   return list.filter((oc) => {
     const ocId = offeredCourseIdFromRecord(oc);
     if (ocId === Number(offeredCourseId)) return false;
+    // Program isolation: never borrow content from another program's section.
+    if (programId != null && programIdFromRecord(oc) !== programId) return false;
     if (courseId != null) {
       return courseIdFromRecord(oc) === courseId;
     }
@@ -119,10 +127,13 @@ export function findTeacherSiblingSections(courses, offeredCourseId) {
 
   const courseId = Number(current.courseId) || 0;
   const title = String(current.courseTitle || "").trim().toLowerCase();
+  const programId = programIdFromRecord(current);
 
   return list
     .filter((c) => {
       if (Number(c.offeredCourseId) === Number(offeredCourseId)) return false;
+      // Program isolation: a sibling section must belong to the same program.
+      if (programId != null && programIdFromRecord(c) !== programId) return false;
       if (courseId && Number(c.courseId) === courseId) return true;
       return Boolean(title && String(c.courseTitle || "").trim().toLowerCase() === title);
     })

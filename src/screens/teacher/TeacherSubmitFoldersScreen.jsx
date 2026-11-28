@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { enrichCoursesWithFolderReview, getAllTeacherCourses } from "../../api/teacherApi";
+import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
@@ -17,6 +18,7 @@ export default function TeacherSubmitFoldersScreen() {
     fromQuery != null && fromQuery !== "" ? Number(fromQuery) || user?.userId : user?.userId;
 
   const navigate = useNavigate();
+  const { selectedProgramId, loading: programsLoading } = useHodProgram();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,9 +27,12 @@ export default function TeacherSubmitFoldersScreen() {
       setLoading(false);
       return;
     }
+    if (programsLoading) return;
 
     try {
-      const result = await getAllTeacherCourses(teacherUserId);
+      setLoading(true);
+      setCourses([]);
+      const result = await getAllTeacherCourses(teacherUserId, selectedProgramId);
       const enriched = await enrichCoursesWithFolderReview(result);
       setCourses(enriched);
     } catch (error) {
@@ -35,7 +40,7 @@ export default function TeacherSubmitFoldersScreen() {
     } finally {
       setLoading(false);
     }
-  }, [teacherUserId]);
+  }, [teacherUserId, selectedProgramId, programsLoading]);
 
   useEffect(() => {
     loadCourses();

@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { getAttendanceSheet, importAttendanceSheet, updateAttendanceSheet } from "../../api/attendanceApi";
 import { getTeacherCoursesPage } from "../../api/teacherApi";
+import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { getGraderTasksMine } from "../../api/graderTasksApi";
 import AppSelect from "../../components/AppSelect.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
@@ -82,15 +83,26 @@ export default function TeacherAttendanceScreen() {
             }))
         );
       } else {
-        const data = await getTeacherCoursesPage({ teacherUserId, page: 1, pageSize: 48 });
-        setCourses(data?.items || []);
+        if (programsLoading) return;
+        const data = await getTeacherCoursesPage({
+          teacherUserId,
+          page: 1,
+          pageSize: 48,
+          programId: selectedProgramId,
+        });
+        const items = data?.items || [];
+        setCourses(items);
+        // Drop a course selected under the previously active program.
+        setOfferedCourseId((prev) =>
+          prev && items.some((c) => String(c.offeredCourseId ?? c.OfferedCourseId) === String(prev)) ? prev : ""
+        );
       }
     } catch (error) {
       showAlert("Error", error.message);
     } finally {
       setLoading(false);
     }
-  }, [teacherUserId, isGraderWorkspace]);
+  }, [teacherUserId, isGraderWorkspace, selectedProgramId, programsLoading]);
 
   useEffect(() => {
     loadCourses();

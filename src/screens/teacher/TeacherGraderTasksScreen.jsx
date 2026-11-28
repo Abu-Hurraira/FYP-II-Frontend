@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { getTeacherGraderTasks, saveGraderTasks } from "../../api/graderTasksApi";
+import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { deleteGraderAllocation } from "../../api/graderAllocationsApi";
 import { getAuthUserId } from "../../utils/helpers";
 import { showAlert, showConfirm } from "../../utils/dialogs";
@@ -52,20 +53,26 @@ export default function TeacherGraderTasksScreen() {
 
   const lastSingleLoadedId = useRef(null);
 
+  const { selectedProgramId, loading: programsLoading } = useHodProgram();
+
   const load = useCallback(async () => {
     if (!teacherUserId) {
       setLoading(false);
       return;
     }
+    if (programsLoading) return;
     try {
       setLoading(true);
-      setPage(await getTeacherGraderTasks(teacherUserId));
+      // Reset course selection so courses of the previous program are not kept.
+      setSelectedCourseIds(new Set());
+      lastSingleLoadedId.current = null;
+      setPage(await getTeacherGraderTasks(teacherUserId, selectedProgramId));
     } catch (error) {
       showAlert("Error", error.message);
     } finally {
       setLoading(false);
     }
-  }, [teacherUserId]);
+  }, [teacherUserId, selectedProgramId, programsLoading]);
 
   useEffect(() => {
     load();
@@ -250,6 +257,7 @@ export default function TeacherGraderTasksScreen() {
             teacherUserId,
             graderAllocationId: grader.graderAllocationId,
             offeredCourseId: course.offeredCourseId,
+            programId: selectedProgramId || null,
             tasks,
           });
         }

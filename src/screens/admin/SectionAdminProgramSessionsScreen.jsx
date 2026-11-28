@@ -42,14 +42,20 @@ export default function SectionAdminProgramSessionsScreen() {
     (async () => {
       const pid = Number(programId);
       if (!pid) return;
+      // Only trust navigation state when it describes this program (avoids stale header/data).
+      const stateProgram = normalizeProgram(location.state?.program);
+      const knownProgram =
+        stateProgram && Number(stateProgram.programId) === pid ? stateProgram : null;
+      setProgram(knownProgram);
+      setSessions([]);
       try {
         setLoading(true);
         const [sessionData, programData] = await Promise.all([
           getSessionsByProgram(pid),
-          program ? Promise.resolve(null) : getPrograms().catch(() => []),
+          knownProgram ? Promise.resolve(null) : getPrograms().catch(() => []),
         ]);
         if (!mounted) return;
-        if (!program && Array.isArray(programData)) {
+        if (!knownProgram && Array.isArray(programData)) {
           const found = programData
             .map(normalizeProgram)
             .find((p) => Number(p?.programId) === pid);

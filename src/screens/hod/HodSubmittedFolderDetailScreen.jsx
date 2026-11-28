@@ -107,13 +107,33 @@ export default function HodSubmittedFolderDetailScreen() {
               }
               className="flex w-full min-h-[48px] items-center rounded-2xl border border-gray-100 bg-white shadow-card px-4 py-3 text-left shadow-sm transition hover:bg-brand-muted/40"
             >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-gray-900">
-                  {folderDisplayName(folder)}
-                </p>
-                <p className="mt-0.5 text-xs text-gray-500">{pick(folder, "fileCount", "FileCount", 0)} file(s)</p>
-              </div>
-              <span className="shrink-0 text-xl text-gray-300">›</span>
+              {(() => {
+                const count = pick(folder, "fileCount", "FileCount", 0);
+                return (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900">
+                        {folderDisplayName(folder)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        {count} {count === 1 ? "file" : "files"}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          count > 0
+                            ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+                            : "border border-gray-200 bg-gray-50 text-gray-500"
+                        }`}
+                      >
+                        {count} {count === 1 ? "file" : "files"}
+                      </span>
+                      <span className="shrink-0 text-xl text-gray-300">›</span>
+                    </div>
+                  </>
+                );
+              })()}
             </button>
           ))}
         </div>

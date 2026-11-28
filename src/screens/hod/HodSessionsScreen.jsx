@@ -7,6 +7,7 @@ import {
   getSessionsByProgram,
   updateSession,
 } from "../../api/sessionsApi";
+import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
 import AddHeaderButton from "../../components/AddHeaderButton.jsx";
@@ -26,6 +27,7 @@ export default function HodSessionsScreen() {
   const { programId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const { programs } = useHodProgram();
   const program = location.state?.program;
 
   const [sessions, setSessions] = useState([]);
@@ -36,12 +38,14 @@ export default function HodSessionsScreen() {
   const [academicYear, setAcademicYear] = useState("");
 
   const targetProgramId = Number(programId || program?.programId);
+  const contextProgram = programs.find((p) => String(p.programId) === String(targetProgramId));
   const effectiveProgram =
     program && String(program.programId) === String(programId)
       ? program
-      : targetProgramId
-        ? { programId: targetProgramId, programName: program?.programName }
-        : null;
+      : contextProgram ||
+        (targetProgramId
+          ? { programId: targetProgramId, programName: program?.programName }
+          : null);
 
   const loadSessions = async () => {
     if (!effectiveProgram?.programId) return;
@@ -157,33 +161,62 @@ export default function HodSessionsScreen() {
           </div>
         ) : (
           <div className="space-y-2.5">
-            {sessions.map((item) => (
-              <div
-                key={item.sessionId ?? item.SessionId}
-                className="flex items-center gap-2 rounded-2xl border border-gray-100 bg-white p-4 shadow-card"
-              >
-                <button
-                  type="button"
-                  className="min-w-0 flex-1 text-left"
-                  onClick={() =>
-                    navigate(
-                      `/hod/program/${effectiveProgram.programId}/session/${item.sessionId ?? item.SessionId}`,
-                      { state: { program: effectiveProgram, session: item } }
-                    )
-                  }
+            {sessions.map((item) => {
+              const sid = item.sessionId ?? item.SessionId;
+              const count = item.sectionCount ?? item.SectionCount ?? 0;
+              return (
+                <div
+                  key={sid}
+                  className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-card transition hover:border-emerald-200 dark:border-[#1b2c2e] dark:bg-[#0c181a]"
                 >
-                  <p className="text-sm font-semibold text-gray-900">
-                    {item.sessionTitle || item.SessionTitle}
-                  </p>
-                  {(item.academicYear || item.AcademicYear) && (
-                    <p className="mt-0.5 text-xs text-gray-500">
-                      {item.academicYear || item.AcademicYear}
-                    </p>
-                  )}
-                </button>
-                <ListRowActions onEdit={() => openEdit(item)} onDelete={() => handleDelete(item)} />
-              </div>
-            ))}
+                  <button
+                    type="button"
+                    className="group min-w-0 flex-1 text-left"
+                    onClick={() =>
+                      navigate(
+                        `/hod/program/${effectiveProgram.programId}/session/${sid}`,
+                        { state: { program: effectiveProgram, session: item } }
+                      )
+                    }
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <p className="text-sm font-bold text-gray-900 transition group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-400">
+                        {item.sessionTitle || item.SessionTitle}
+                      </p>
+                    </div>
+                    {(item.academicYear || item.AcademicYear) && (
+                      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        Academic Year: {item.academicYear || item.AcademicYear}
+                      </p>
+                    )}
+                  </button>
+
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span
+                      title={`${count} ${count === 1 ? "Section" : "Sections"}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-800 shadow-xs dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    >
+                      <svg
+                        className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.2}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                        />
+                      </svg>
+                      {count} {count === 1 ? "Section" : "Sections"}
+                    </span>
+
+                    <ListRowActions onEdit={() => openEdit(item)} onDelete={() => handleDelete(item)} />
+                  </div>
+                </div>
+              );
+            })}
             {sessions.length === 0 && (
               <p className="py-6 text-center text-sm font-medium text-gray-500">No sessions yet.</p>
             )}

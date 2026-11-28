@@ -1,7 +1,10 @@
-import React, { useContext } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import React, { useCallback, useContext } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
+import { HodProgramProvider, useHodProgram } from "../context/HodProgramContext.jsx";
+import { getTeacherPrograms } from "../api/teacherApi";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
+import ProgramSwitcher from "../components/ProgramSwitcher.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
@@ -23,7 +26,51 @@ function SidebarIconAttendance() {
   );
 }
 
+function TeacherProgramSwitcher() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { programs, selectedProgramId, loading, setSelectedProgramId } = useHodProgram();
+
+  const handleChange = (e) => {
+    const nextId = Number(e.target.value);
+    if (!Number.isFinite(nextId) || nextId <= 0 || nextId === selectedProgramId) return;
+    setSelectedProgramId(nextId);
+    // A course page belongs to exactly one program — leave it when switching programs.
+    if (pathname.startsWith("/teacher/course/") || pathname.startsWith("/teacher/folder-upload")) {
+      navigate("/teacher", { replace: true });
+    }
+  };
+
+  return (
+    <ProgramSwitcher
+      programs={programs}
+      selectedProgramId={selectedProgramId}
+      loading={loading}
+      onChange={handleChange}
+    />
+  );
+}
+
 export default function TeacherLayout() {
+  const { user } = useContext(AuthContext);
+  const userId = user?.userId;
+  const loadPrograms = useCallback(
+    () => (userId ? getTeacherPrograms(userId) : Promise.resolve([])),
+    [userId]
+  );
+
+  return (
+    <HodProgramProvider
+      key={userId ?? "anonymous"}
+      storageKey={`teacherSelectedProgramId.${userId ?? "anonymous"}`}
+      loadPrograms={loadPrograms}
+    >
+      <TeacherLayoutInner />
+    </HodProgramProvider>
+  );
+}
+
+function TeacherLayoutInner() {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const { sidebarOpen, openSidebar, closeSidebar } = useSidebarDrawer();
@@ -114,6 +161,7 @@ export default function TeacherLayout() {
           roleFallback="Teacher"
           profilePath="/teacher/profile"
           notificationsPath="/teacher/notifications"
+          leading={<TeacherProgramSwitcher />}
           onMenuClick={openSidebar}
         />
         <Outlet />

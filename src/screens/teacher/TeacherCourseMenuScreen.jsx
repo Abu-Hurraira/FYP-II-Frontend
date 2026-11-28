@@ -56,6 +56,38 @@ export default function TeacherCourseMenuScreen() {
   const courseTitleQs = encodeURIComponent(course?.courseTitle || "");
   const teacherQs = `teacherUserId=${teacherUserId ?? ""}&courseTitle=${courseTitleQs}`;
 
+  const getProgressInfo = (typeName) => {
+    const list = course?.assessmentProgress || [];
+    const item = list.find((p) => String(p.typeName).toLowerCase() === typeName.toLowerCase());
+    if (!item) return null;
+    return {
+      badge: `${item.completedCount}/${item.totalCount}`,
+      isComplete: item.completedCount >= item.totalCount && item.totalCount > 0,
+    };
+  };
+
+  const assignmentProgress = getProgressInfo("Assignment");
+  const quizProgress = getProgressInfo("Quiz");
+  const midProgress = getProgressInfo("Mid");
+  const finalProgress = getProgressInfo("Final");
+  const cloRaw = course?.cloProgress || getProgressInfo("CLO") || getProgressInfo("CLOs");
+  const cloCount =
+    course?.cloProgress?.totalCount != null
+      ? course.cloProgress.totalCount
+      : cloRaw?.totalCount != null
+        ? cloRaw.totalCount
+        : cloRaw?.badge
+          ? String(cloRaw.badge).includes("/")
+            ? String(cloRaw.badge).split("/")[1]
+            : cloRaw.badge
+          : null;
+  const cloProgress = cloRaw
+    ? {
+        badge: cloCount != null ? String(cloCount) : null,
+        isComplete: Boolean(cloRaw.isComplete),
+      }
+    : null;
+
   const items = [
     {
       title: "Weekly Content",
@@ -70,6 +102,8 @@ export default function TeacherCourseMenuScreen() {
     },
     {
       title: "Assignments",
+      badge: assignmentProgress?.badge,
+      isComplete: assignmentProgress?.isComplete,
       icon: (
         <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -81,6 +115,8 @@ export default function TeacherCourseMenuScreen() {
     },
     {
       title: "Quizzes",
+      badge: quizProgress?.badge,
+      isComplete: quizProgress?.isComplete,
       icon: (
         <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
@@ -92,6 +128,8 @@ export default function TeacherCourseMenuScreen() {
     },
     {
       title: "Mid Term Exams",
+      badge: midProgress?.badge,
+      isComplete: midProgress?.isComplete,
       icon: (
         <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h3m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -107,6 +145,8 @@ export default function TeacherCourseMenuScreen() {
     },
     {
       title: "Final Term Exams",
+      badge: finalProgress?.badge,
+      isComplete: finalProgress?.isComplete,
       icon: (
         <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
@@ -166,6 +206,8 @@ export default function TeacherCourseMenuScreen() {
     },
     {
       title: "CLOs",
+      badge: cloProgress?.badge,
+      isComplete: cloProgress?.isComplete,
       icon: (
         <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -248,6 +290,17 @@ export default function TeacherCourseMenuScreen() {
                   </span>
                 ) : null}
               </span>
+              {item.badge ? (
+                <span
+                  className={`mr-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-black shadow-xs ${
+                    item.isComplete
+                      ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      : "border border-gray-200 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              ) : null}
               <span className="text-2xl font-bold text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-600 dark:text-gray-600 dark:group-hover:text-emerald-400">
                 ›
               </span>

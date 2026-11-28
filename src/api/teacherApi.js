@@ -90,6 +90,7 @@ function normalizeTeacherCourseCard(raw) {
     offeredCourseId: raw.offeredCourseId ?? raw.OfferedCourseId,
     courseId: raw.courseId ?? raw.CourseId,
     programCourseId: raw.programCourseId ?? raw.ProgramCourseId ?? 0,
+    programId: raw.programId ?? raw.ProgramId ?? null,
     courseTitle: raw.courseTitle ?? raw.CourseTitle ?? "",
     courseCode: raw.courseCode ?? raw.CourseCode ?? "",
     programCode: raw.programCode ?? raw.ProgramCode ?? "",
@@ -106,18 +107,30 @@ function normalizeTeacherCourseCard(raw) {
   };
 }
 
-export async function getTeacherCourses(teacherUserId) {
-  const raw = await request(`/TeacherDashboard/${teacherUserId}/courses`);
+/** Programs this teacher is assigned to (has offered courses in). Used by the program switcher. */
+export async function getTeacherPrograms(teacherUserId) {
+  return asList(await request(`/TeacherDashboard/${teacherUserId}/programs`));
+}
+
+function programQuery(programId) {
+  const id = Number(programId);
+  return Number.isFinite(id) && id > 0 ? `programId=${id}` : "";
+}
+
+export async function getTeacherCourses(teacherUserId, programId) {
+  const qs = programQuery(programId);
+  const raw = await request(`/TeacherDashboard/${teacherUserId}/courses${qs ? `?${qs}` : ""}`);
   const list = Array.isArray(raw) ? raw : raw?.items ?? raw?.Items ?? [];
   return list.map(normalizeTeacherCourseCard);
 }
 
 /** Paginated teacher home list with folder status and weekly progress included. */
-export async function getTeacherCoursesPage({ teacherUserId, page = 1, pageSize = 12 } = {}) {
+export async function getTeacherCoursesPage({ teacherUserId, page = 1, pageSize = 12, programId } = {}) {
   const params = new URLSearchParams({
     page: String(Math.max(1, page)),
     pageSize: String(Math.min(Math.max(pageSize, 1), 48)),
   });
+  if (programQuery(programId)) params.set("programId", String(Number(programId)));
   const data = await request(`/TeacherDashboard/${teacherUserId}/courses?${params.toString()}`);
 
   if (Array.isArray(data)) {
@@ -158,9 +171,9 @@ export function mergeTeacherCourses(...lists) {
   );
 }
 
-export async function getAllTeacherCourses(teacherUserId) {
+export async function getAllTeacherCourses(teacherUserId, programId) {
   try {
-    return mergeTeacherCourses(await getTeacherCourses(teacherUserId));
+    return mergeTeacherCourses(await getTeacherCourses(teacherUserId, programId));
   } catch {
     const submission = await getTeacherSubmissionCourses(teacherUserId).catch(() => []);
     return mergeTeacherCourses(Array.isArray(submission) ? submission : []);
@@ -200,6 +213,18 @@ export async function getCourseMenu(offeredCourseId, teacherUserId) {
         permissions.canManageCloTaskMapping ?? permissions.CanManageCloTaskMapping
       ),
     },
+    assessmentProgress: (raw.assessmentProgress ?? raw.AssessmentProgress ?? []).map((p) => ({
+      typeName: p.typeName ?? p.TypeName ?? "",
+      completedCount: Number(p.completedCount ?? p.CompletedCount) || 0,
+      totalCount: Number(p.totalCount ?? p.TotalCount) || 0,
+    })),
+    cloProgress: (raw.cloProgress ?? raw.CloProgress) ? {
+      totalCount: Number((raw.cloProgress ?? raw.CloProgress)?.totalCount ?? (raw.cloProgress ?? raw.CloProgress)?.TotalCount) || 0,
+      completedCount: Number((raw.cloProgress ?? raw.CloProgress)?.completedCount ?? (raw.cloProgress ?? raw.CloProgress)?.CompletedCount) || 0,
+      approvedCount: Number((raw.cloProgress ?? raw.CloProgress)?.approvedCount ?? (raw.cloProgress ?? raw.CloProgress)?.ApprovedCount) || 0,
+      badge: (raw.cloProgress ?? raw.CloProgress)?.badge ?? (raw.cloProgress ?? raw.CloProgress)?.Badge ?? "",
+      isComplete: Boolean((raw.cloProgress ?? raw.CloProgress)?.isComplete ?? (raw.cloProgress ?? raw.CloProgress)?.IsComplete),
+    } : null,
   };
 }
 

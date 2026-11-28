@@ -89,3 +89,10 @@ export async function getStudentPloResults(offeredCourseId, teacherUserId) {
     )}`
   );
 }
+
+export async function getStudentProgramPloSummary(programId, studentId) {
+  return await request(
+    `/CloAttainment/program/${encodeURIComponent(programId)}/student/${encodeURIComponent(studentId)}/plo-summary`
+  );
+}
+

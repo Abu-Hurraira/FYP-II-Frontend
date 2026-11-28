@@ -354,93 +354,120 @@ export default function TeacherCourseResultsScreen() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-8 pt-4 sm:px-6">
+      <div className="w-full space-y-6 px-4 pb-8 pt-4 sm:px-6 lg:px-8">
         {loading && !readiness ? (
           <div className="flex min-h-[40vh] items-center justify-center">
             <div className="h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-brand" />
           </div>
         ) : (
           <>
-            <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
-              <h2 className="text-lg font-black text-gray-900 dark:text-white">Fixed marking scheme</h2>
-              <p className="mt-1 text-xs font-medium text-gray-500">
-                Totals come from credit hours. Map Lab and Homework marks before generating.
-              </p>
-              {(fixed?.profileLabel ?? fixed?.ProfileLabel) ? (
-                <p className="mt-2 text-sm font-extrabold text-emerald-800 dark:text-emerald-400">{fixed.profileLabel ?? fixed.ProfileLabel}</p>
-              ) : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[
-                  ["HW", fixed?.homeworkMarks ?? fixed?.HomeworkMarks],
-                  ["Mid", fixed?.midMarks ?? fixed?.MidMarks],
-                  ...(hasLab ? [["Lab", fixed?.labMarks ?? fixed?.LabMarks]] : []),
-                  ["Final", fixed?.finalMarks ?? fixed?.FinalMarks],
-                  ["Total", fixed?.totalMarks ?? fixed?.TotalMarks],
-                ].map(([label, value]) => (
-                  <div key={label} className={`min-w-[72px] rounded-xl border px-3 py-2 text-center ${label === "Total" ? "border-emerald-900 bg-emerald-900 text-white" : "border-emerald-200 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/30"}`}>
-                    <div className={`text-[11px] font-black ${label === "Total" ? "text-white/80" : "text-gray-500 dark:text-gray-400"}`}>{label}</div>
-                    <div className={`text-base font-black ${label === "Total" ? "text-white" : "text-emerald-900 dark:text-emerald-300"}`}>{formatMark(value)}</div>
-                  </div>
-                ))}
-              </div>
-              <p className={`mt-3 text-sm font-bold ${(readiness?.homeworkSchemeComplete ?? readiness?.HomeworkSchemeComplete) ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
-                Homework map {(readiness?.homeworkSchemeComplete ?? readiness?.HomeworkSchemeComplete) ? "ready" : "incomplete"}
-                {!(readiness?.homeworkSchemeComplete ?? readiness?.HomeworkSchemeComplete) ? (
-                  <button type="button" className="ml-2 underline" onClick={() => navigate(`/teacher/course/${offeredCourseId}/homework-marks?${qs}`)}>
-                    Open mapping
-                  </button>
-                ) : null}
-              </p>
-              {hasLab ? (
-                <p className={`text-sm font-bold ${(readiness?.labSchemeComplete ?? readiness?.LabSchemeComplete) ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
-                  Lab map {(readiness?.labSchemeComplete ?? readiness?.LabSchemeComplete) ? "ready" : "incomplete"}
-                  {!(readiness?.labSchemeComplete ?? readiness?.LabSchemeComplete) ? (
-                    <button type="button" className="ml-2 underline" onClick={() => navigate(`/teacher/course/${offeredCourseId}/lab-marks?${qs}`)}>
-                      Open mapping
-                    </button>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {/* Fixed marking scheme */}
+              <div className="flex flex-col justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
+                <div>
+                  <h2 className="text-lg font-black text-gray-900 dark:text-white">Fixed marking scheme</h2>
+                  <p className="mt-1 text-xs font-medium text-gray-500">
+                    Totals come from credit hours. Map Lab and Homework marks before generating.
+                  </p>
+                  {(fixed?.profileLabel ?? fixed?.ProfileLabel) ? (
+                    <p className="mt-2 text-sm font-extrabold text-emerald-800 dark:text-emerald-400">{fixed.profileLabel ?? fixed.ProfileLabel}</p>
                   ) : null}
-                </p>
-              ) : null}
-              <p className={`mt-1 text-sm font-bold ${studentCount > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
-                Enrolled students: {studentCount}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
-              <h2 className="text-lg font-black text-gray-900 dark:text-white">Best-of</h2>
-              <p className="mt-1 text-xs font-medium text-gray-500">How many best assignments and quizzes to keep.</p>
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-gray-300">
-                  Best assignments
-                  <input className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-bold placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#071113] dark:text-white" placeholder="e.g. 3" value={assignmentBestOf} onChange={(e) => setAssignmentBestOf(e.target.value.replace(/[^0-9]/g, ""))} />
-                </label>
-                <label className="text-xs font-extrabold text-gray-700 dark:text-gray-300">
-                  Best quizzes
-                  <input className="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-bold placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#071113] dark:text-white" placeholder="e.g. 3" value={quizBestOf} onChange={(e) => setQuizBestOf(e.target.value.replace(/[^0-9]/g, ""))} />
-                </label>
-              </div>
-              <button type="button" disabled={busy} onClick={handleSaveBestOf} className="mt-3 w-full rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-sm font-extrabold text-emerald-800 disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-                {saving ? "Saving…" : "Save best-of"}
-              </button>
-            </div>
-
-            <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
-              <h2 className="text-lg font-black text-gray-900 dark:text-white">Readiness</h2>
-              {requiredGroups.map((group) => (
-                <div key={group.assessmentTypeName ?? group.AssessmentTypeName} className="border-b border-gray-100 py-2 dark:border-[#1b2c2e]">
-                  <div className="flex justify-between text-sm font-extrabold dark:text-white">
-                    <span>{group.assessmentTypeName ?? group.AssessmentTypeName}</span>
-                    <span className={(group.isComplete ?? group.IsComplete) ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
-                      {group.completedCount ?? group.CompletedCount}/{group.requiredCount ?? group.RequiredCount} setup complete
-                    </span>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {[
+                      ["HW", fixed?.homeworkMarks ?? fixed?.HomeworkMarks],
+                      ["Mid", fixed?.midMarks ?? fixed?.MidMarks],
+                      ...(hasLab ? [["Lab", fixed?.labMarks ?? fixed?.LabMarks]] : []),
+                      ["Final", fixed?.finalMarks ?? fixed?.FinalMarks],
+                      ["Total", fixed?.totalMarks ?? fixed?.TotalMarks],
+                    ].map(([label, value]) => (
+                      <div key={label} className={`min-w-[72px] rounded-xl border px-3 py-2 text-center ${label === "Total" ? "border-emerald-900 bg-emerald-900 text-white" : "border-emerald-200 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/30"}`}>
+                        <div className={`text-[11px] font-black ${label === "Total" ? "text-white/80" : "text-gray-500 dark:text-gray-400"}`}>{label}</div>
+                        <div className={`text-base font-black ${label === "Total" ? "text-white" : "text-emerald-900 dark:text-emerald-300"}`}>{formatMark(value)}</div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))}
+                <div className="mt-4 border-t border-gray-100 pt-3 dark:border-[#1b2c2e]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className={`text-sm font-bold ${(readiness?.homeworkSchemeComplete ?? readiness?.HomeworkSchemeComplete) ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
+                      Homework map {(readiness?.homeworkSchemeComplete ?? readiness?.HomeworkSchemeComplete) ? "ready" : "incomplete"}
+                      {!(readiness?.homeworkSchemeComplete ?? readiness?.HomeworkSchemeComplete) ? (
+                        <button type="button" className="ml-2 underline" onClick={() => navigate(`/teacher/course/${offeredCourseId}/homework-marks?${qs}`)}>
+                          Open mapping
+                        </button>
+                      ) : null}
+                    </p>
+                    {hasLab ? (
+                      <p className={`text-sm font-bold ${(readiness?.labSchemeComplete ?? readiness?.LabSchemeComplete) ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
+                        Lab map {(readiness?.labSchemeComplete ?? readiness?.LabSchemeComplete) ? "ready" : "incomplete"}
+                        {!(readiness?.labSchemeComplete ?? readiness?.LabSchemeComplete) ? (
+                          <button type="button" className="ml-2 underline" onClick={() => navigate(`/teacher/course/${offeredCourseId}/lab-marks?${qs}`)}>
+                            Open mapping
+                          </button>
+                        ) : null}
+                      </p>
+                    ) : null}
+                    <p className={`text-sm font-bold ${studentCount > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
+                      Enrolled students: {studentCount}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Best-of card */}
+              <div className="flex flex-col justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
+                <div>
+                  <h2 className="text-lg font-black text-gray-900 dark:text-white">Best-of</h2>
+                  <p className="mt-1 text-xs font-medium text-gray-500">How many best assignments and quizzes to keep.</p>
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <label className="text-xs font-extrabold text-gray-700 dark:text-gray-300">
+                      Best assignments
+                      <input className="mt-1.5 w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm font-bold placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#071113] dark:text-white" placeholder="e.g. 3" value={assignmentBestOf} onChange={(e) => setAssignmentBestOf(e.target.value.replace(/[^0-9]/g, ""))} />
+                    </label>
+                    <label className="text-xs font-extrabold text-gray-700 dark:text-gray-300">
+                      Best quizzes
+                      <input className="mt-1.5 w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm font-bold placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#071113] dark:text-white" placeholder="e.g. 3" value={quizBestOf} onChange={(e) => setQuizBestOf(e.target.value.replace(/[^0-9]/g, ""))} />
+                    </label>
+                  </div>
+                </div>
+                <div className="mt-4 pt-3">
+                  <button type="button" disabled={busy} onClick={handleSaveBestOf} className="w-full rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-sm font-extrabold text-emerald-800 hover:bg-emerald-100 transition-colors disabled:opacity-50 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    {saving ? "Saving…" : "Save best-of"}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Readiness */}
+            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
+              <h2 className="text-lg font-black text-gray-900 dark:text-white">Readiness</h2>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {requiredGroups.map((group) => {
+                  const isDone = Boolean(group.isComplete ?? group.IsComplete);
+                  return (
+                    <div
+                      key={group.assessmentTypeName ?? group.AssessmentTypeName}
+                      className={`rounded-xl border p-3.5 ${
+                        isDone
+                          ? "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/40 dark:bg-emerald-950/20"
+                          : "border-amber-200 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20"
+                      }`}
+                    >
+                      <span className="text-xs font-extrabold text-gray-600 dark:text-gray-300">
+                        {group.assessmentTypeName ?? group.AssessmentTypeName}
+                      </span>
+                      <p className={`mt-1 text-sm font-black ${isDone ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
+                        {group.completedCount ?? group.CompletedCount}/{group.requiredCount ?? group.RequiredCount} setup complete
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
               {blockers.map((item) => (
-                <p key={item} className="mt-2 text-sm font-bold text-red-700 dark:text-red-400">{item}</p>
+                <p key={item} className="mt-3 text-sm font-bold text-red-700 dark:text-red-400">{item}</p>
               ))}
               {warnings.map((item) => (
-                <p key={item} className="mt-2 text-sm font-bold text-amber-700 dark:text-amber-400">{item}</p>
+                <p key={item} className="mt-3 text-sm font-bold text-amber-700 dark:text-amber-400">{item}</p>
               ))}
             </div>
 
@@ -448,7 +475,7 @@ export default function TeacherCourseResultsScreen() {
               type="button"
               disabled={!canGenerate || busy}
               onClick={handleGenerate}
-              className="w-full rounded-2xl bg-[#15803d] py-3 text-sm font-extrabold text-white hover:bg-emerald-700 transition-colors shadow-md disabled:opacity-50"
+              className="w-full rounded-2xl bg-[#15803d] py-3.5 text-sm font-extrabold text-white hover:bg-emerald-700 transition-colors shadow-md disabled:opacity-50"
             >
               {generating ? "Generating Result & Award List PDF..." : "Generate Result"}
             </button>
