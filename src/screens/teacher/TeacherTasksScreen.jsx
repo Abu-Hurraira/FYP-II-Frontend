@@ -8,11 +8,16 @@ import { showAlert } from "../../utils/dialogs";
 
 /** Same task names as the HOD Allocation page. */
 const TASKS = [
-  { key: "clos", label: "CLOs", hint: "CLOs, CLO-PLO map and Task-CLO map" },
-  { key: "mid", label: "Mid", hint: "Mid term exam paper" },
-  { key: "final", label: "Final", hint: "Final term exam paper" },
-  { key: "folderContents", label: "Folder Contents", hint: "Weekly content and folder contents" },
+  { key: "clos", doneKey: "closDone", label: "CLOs", hint: "CLOs, CLO-PLO map and Task-CLO map", doneHint: "approved by HOD" },
+  { key: "mid", doneKey: "midDone", label: "Mid", hint: "Mid term exam paper", doneHint: "paper approved by HOD" },
+  { key: "final", doneKey: "finalDone", label: "Final", hint: "Final term exam paper", doneHint: "paper approved by HOD" },
+  { key: "folderContents", doneKey: "folderContentsDone", label: "Folder Contents", hint: "Weekly content and folder contents", doneHint: "approved by HOD" },
 ];
+
+const PENDING_BADGE =
+  "rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-bold text-gray-600 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-gray-300";
+const DONE_BADGE =
+  "rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/50 dark:text-emerald-300";
 
 export default function TeacherTasksScreen() {
   const { user } = useContext(AuthContext);
@@ -82,6 +87,7 @@ export default function TeacherTasksScreen() {
           <div className="space-y-3">
             {courses.map((course) => {
               const assigned = TASKS.filter((task) => course[task.key]);
+              const doneCount = assigned.filter((task) => course[task.doneKey]).length;
               return (
                 <div
                   key={course.courseId}
@@ -96,20 +102,23 @@ export default function TeacherTasksScreen() {
                       </p>
                     </div>
                     <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-black text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/50 dark:text-emerald-300">
-                      {assigned.length} task{assigned.length === 1 ? "" : "s"}
+                      {doneCount}/{assigned.length} done
                     </span>
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {assigned.map((task) => (
-                      <span
-                        key={task.key}
-                        title={task.hint}
-                        className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800 dark:border-blue-800/40 dark:bg-blue-950/50 dark:text-blue-200"
-                      >
-                        {task.label}
-                      </span>
-                    ))}
+                    {assigned.map((task) => {
+                      const done = Boolean(course[task.doneKey]);
+                      return (
+                        <span
+                          key={task.key}
+                          title={done ? `${task.hint} — ${task.doneHint}` : `${task.hint} — not completed yet`}
+                          className={done ? DONE_BADGE : PENDING_BADGE}
+                        >
+                          {done ? `✓ ${task.label}` : task.label}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
               );

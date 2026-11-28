@@ -124,6 +124,7 @@ export default function NotificationsScreen({
   title = "Notifications",
   emptyText = "No notifications yet.",
   cloApprovalPath = null,
+  folderReviewPath = null,
 }) {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -186,6 +187,11 @@ export default function NotificationsScreen({
     const notificationTitle = String(
       notification.notificationTitle || notification.title || ""
     ).toLowerCase();
+
+    if (folderReviewPath && type === "coursefoldersubmitted") {
+      navigate(folderReviewPath);
+      return;
+    }
 
     if (
       cloApprovalPath &&

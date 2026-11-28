@@ -739,6 +739,67 @@ export async function downloadTeacherFile(fileId, offeredCourseId, fallbackFileN
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Download an HOD-approved course folder (all sub-folders and files) as a ZIP.
+ * Chrome / Edge: opens a "Save as" dialog so the user picks any location on the PC.
+ * Other browsers: normal download.
+ */
+export async function downloadApprovedFolderZip(offeredCourseId, teacherUserId, fallbackName = "Course Folder.zip") {
+  const suggestedName = String(fallbackName).replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").trim() || "Course Folder.zip";
+
+  // Ask where to save first (must happen right after the click, before any await on the network).
+  let fileHandle = null;
+  if (typeof window !== "undefined" && typeof window.showSaveFilePicker === "function") {
+    try {
+      fileHandle = await window.showSaveFilePicker({
+        suggestedName,
+        types: [{ description: "ZIP archive", accept: { "application/zip": [".zip"] } }],
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") return false; // user cancelled
+      fileHandle = null;
+    }
+  }
+
+  const token = getAuthToken();
+  const response = await fetch(
+    `${API_BASE_URL}/TeacherSubmission/offered-course/${offeredCourseId}/download-zip?teacherUserId=${encodeURIComponent(teacherUserId ?? "")}`,
+    { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+  );
+  if (!response.ok) {
+    let message = "Could not download the folder.";
+    try {
+      const data = await response.json();
+      message = data?.message || message;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+
+  if (fileHandle) {
+    const writable = await fileHandle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return true;
+  }
+
+  const disposition = response.headers.get("content-disposition") || "";
+  const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const basicName = disposition.match(/filename=\"?([^\";]+)\"?/i)?.[1];
+  const fileName = encodedName ? decodeURIComponent(encodedName) : basicName || suggestedName;
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+  return true;
+}
+
 export async function getFolderFiles(directoryId, offeredCourseId) {
   const query =
     offeredCourseId != null && offeredCourseId !== ""

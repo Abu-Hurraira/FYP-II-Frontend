@@ -58,6 +58,10 @@ export async function getTeacherAllocatedTasks(teacherUserId, programId) {
     mid: Boolean(c.mid ?? c.Mid),
     final: Boolean(c.final ?? c.Final),
     folderContents: Boolean(c.folderContents ?? c.FolderContents),
+    closDone: Boolean(c.closDone ?? c.ClosDone),
+    midDone: Boolean(c.midDone ?? c.MidDone),
+    finalDone: Boolean(c.finalDone ?? c.FinalDone),
+    folderContentsDone: Boolean(c.folderContentsDone ?? c.FolderContentsDone),
   }));
 }
 

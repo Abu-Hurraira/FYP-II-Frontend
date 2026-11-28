@@ -1,6 +1,6 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { enrichCoursesWithFolderReview, getAllTeacherCourses } from "../../api/teacherApi";
+import { downloadApprovedFolderZip, enrichCoursesWithFolderReview, getAllTeacherCourses } from "../../api/teacherApi";
 import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
@@ -21,6 +21,25 @@ export default function TeacherSubmitFoldersScreen() {
   const { selectedProgramId, loading: programsLoading } = useHodProgram();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  const handleDownload = async (event, item) => {
+    event.stopPropagation();
+    if (downloadingId) return;
+    try {
+      setDownloadingId(item.offeredCourseId);
+      const programCode = item.programCode ? ` (${item.programCode})` : "";
+      await downloadApprovedFolderZip(
+        item.offeredCourseId,
+        teacherUserId,
+        `${item.courseTitle} - ${item.sectionName}${programCode} Course Folder.zip`
+      );
+    } catch (error) {
+      showAlert("Download failed", error.message);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const loadCourses = useCallback(async () => {
     if (!teacherUserId) {
@@ -72,17 +91,24 @@ export default function TeacherSubmitFoldersScreen() {
           <div className="flex flex-col gap-2.5 pt-2">
             {courses.map((item) => {
               const status = teacherFolderSubmissionStatus(item);
+              const openFolder = () =>
+                navigate(
+                  `/teacher/course/${item.offeredCourseId}/folder?teacherUserId=${teacherUserId ?? ""}`,
+                  { state: { folderStatus: status } }
+                );
               return (
-              <button
+              <div
                 key={item.offeredCourseId}
-                type="button"
-                onClick={() =>
-                  navigate(
-                    `/teacher/course/${item.offeredCourseId}/folder?teacherUserId=${teacherUserId ?? ""}`,
-                    { state: { folderStatus: status } }
-                  )
-                }
-                className={`flex min-h-[48px] items-center rounded-2xl border px-4 py-3 text-left shadow-card shadow-sm transition ${
+                role="button"
+                tabIndex={0}
+                onClick={openFolder}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openFolder();
+                  }
+                }}
+                className={`flex min-h-[48px] cursor-pointer items-center rounded-2xl border px-4 py-3 text-left shadow-card shadow-sm transition ${
                   status === "Approved"
                     ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100/70"
                     : "border-gray-100 bg-white hover:bg-brand-muted/40"
@@ -98,8 +124,26 @@ export default function TeacherSubmitFoldersScreen() {
                     {status}
                   </span>
                 </div>
+                {status === "Approved" ? (
+                  <button
+                    type="button"
+                    onClick={(e) => handleDownload(e, item)}
+                    disabled={downloadingId === item.offeredCourseId}
+                    title="Download approved folder (ZIP)"
+                    aria-label={`Download ${item.courseTitle} ${item.sectionName} folder`}
+                    className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-300 bg-white text-emerald-700 transition hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+                  >
+                    {downloadingId === item.offeredCourseId ? (
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-300 border-t-transparent" />
+                    ) : (
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                      </svg>
+                    )}
+                  </button>
+                ) : null}
                 <span className="shrink-0 text-xl text-gray-300">›</span>
-              </button>
+              </div>
             );
             })}
             {courses.length === 0 && (
