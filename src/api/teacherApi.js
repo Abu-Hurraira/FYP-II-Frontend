@@ -171,11 +171,18 @@ export function mergeTeacherCourses(...lists) {
   );
 }
 
+/** Fallback course list (Submit folders endpoint), scoped to the selected program. */
+async function getTeacherSubmissionCourses(teacherUserId, programId) {
+  const qs = programQuery(programId);
+  const raw = await request(`/TeacherSubmission/teacher/${teacherUserId}/courses${qs ? `?${qs}` : ""}`);
+  return (Array.isArray(raw) ? raw : []).map(normalizeTeacherCourseCard);
+}
+
 export async function getAllTeacherCourses(teacherUserId, programId) {
   try {
     return mergeTeacherCourses(await getTeacherCourses(teacherUserId, programId));
   } catch {
-    const submission = await getTeacherSubmissionCourses(teacherUserId).catch(() => []);
+    const submission = await getTeacherSubmissionCourses(teacherUserId, programId).catch(() => []);
     return mergeTeacherCourses(Array.isArray(submission) ? submission : []);
   }
 }

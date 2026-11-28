@@ -42,6 +42,25 @@ export async function getOfferedCourseUploadPermissions(offeredCourseId, teacher
   return normalizeOfferedCourseUploadPermissions(data);
 }
 
+/** Tasks the HOD allocated to this teacher, grouped by course (selected program only). */
+export async function getTeacherAllocatedTasks(teacherUserId, programId) {
+  const pid = Number(programId);
+  const qs = Number.isFinite(pid) && pid > 0 ? `?programId=${pid}` : "";
+  const data = await request(`/HodUploadAllocation/teacher/${teacherUserId}${qs}`);
+  const courses = data?.courses ?? data?.Courses ?? [];
+  return courses.map((c) => ({
+    courseId: c.courseId ?? c.CourseId,
+    courseTitle: c.courseTitle ?? c.CourseTitle ?? "",
+    courseCode: c.courseCode ?? c.CourseCode ?? "",
+    sections: c.sections ?? c.Sections ?? [],
+    allocatedSections: c.allocatedSections ?? c.AllocatedSections ?? [],
+    clos: Boolean(c.clos ?? c.Clos),
+    mid: Boolean(c.mid ?? c.Mid),
+    final: Boolean(c.final ?? c.Final),
+    folderContents: Boolean(c.folderContents ?? c.FolderContents),
+  }));
+}
+
 export async function saveHodUploadAllocation(config, hodUserId) {
   const allocations = config?.allocations ?? {};
   const payload = {

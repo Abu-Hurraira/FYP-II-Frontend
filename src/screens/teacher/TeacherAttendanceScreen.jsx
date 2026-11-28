@@ -54,6 +54,8 @@ export default function TeacherAttendanceScreen() {
       ? Number(routeTeacher) || getAuthUserId(user)
       : getAuthUserId(user);
   const routeCourse = searchParams.get("offeredCourseId");
+  // Grader layout has no program provider: the default context means "no program filter".
+  const { selectedProgramId, loading: programsLoading } = useHodProgram();
 
   const [courses, setCourses] = useState([]);
   const [offeredCourseId, setOfferedCourseId] = useState(routeCourse || "");

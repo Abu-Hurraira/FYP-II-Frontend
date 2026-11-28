@@ -1498,12 +1498,12 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                 if (!computedStatus) {
                   if (isEmpty) {
                     computedStatus = "Empty";
+                  } else if (!hasSolution || !hasSamples) {
+                    computedStatus = "Upload samples and solution";
                   } else if (!isSetupComplete) {
                     computedStatus = "Set up";
                   } else if (!hasMarks) {
                     computedStatus = "Ready to enter marks";
-                  } else if (!hasSolution || !hasSamples) {
-                    computedStatus = "Add sample and solutions";
                   } else {
                     computedStatus = "Complete";
                   }
@@ -1563,9 +1563,10 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                           <span className="border border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/50 dark:text-emerald-300 text-xs font-black px-3 py-1 rounded-full shadow-xs">
                             Complete
                           </span>
-                        ) : computedStatus === "Add sample and solutions" ? (
+                        ) : computedStatus === "Upload samples and solution" ||
+                          computedStatus === "Add sample and solutions" ? (
                           <span className="border border-purple-200 bg-purple-100 text-purple-800 dark:border-purple-800/40 dark:bg-purple-950/50 dark:text-purple-200 text-xs font-black px-3 py-1 rounded-full shadow-xs">
-                            Add sample and solutions
+                            Upload samples and solution
                           </span>
                         ) : computedStatus === "Ready to enter marks" ? (
                           <span className="border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-800/40 dark:bg-blue-950/50 dark:text-blue-200 text-xs font-black px-3 py-1 rounded-full shadow-xs">

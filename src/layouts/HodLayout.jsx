@@ -5,6 +5,7 @@ import { HodProgramProvider, useHodProgram } from "../context/HodProgramContext.
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import ProgramSwitcher from "../components/ProgramSwitcher.jsx";
+import WorkModeToggle from "../components/WorkModeToggle.jsx";
 import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClassFromActive } from "../styles/sidebarNav";
 import { useSidebarDrawer } from "../hooks/useSidebarDrawer";
@@ -222,7 +223,12 @@ function HodLayoutInner() {
           roleFallback="HOD"
           profilePath="/hod/profile"
           notificationsPath="/hod/notifications"
-          leading={<HodProgramSwitcher />}
+          leading={
+            <div className="flex min-w-0 items-center gap-2">
+              <HodProgramSwitcher />
+              <WorkModeToggle current="hod" />
+            </div>
+          }
           onMenuClick={openSidebar}
         />
         <Outlet />

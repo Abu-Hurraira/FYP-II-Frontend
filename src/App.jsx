@@ -9,6 +9,7 @@ import TeacherLayout from "./layouts/TeacherLayout.jsx";
 import AdminLayout from "./layouts/AdminLayout.jsx";
 import HodLayout from "./layouts/HodLayout.jsx";
 import GraderLayout from "./layouts/GraderLayout.jsx";
+import { getHodWorkMode } from "./components/WorkModeToggle.jsx";
 
 /* Lazy: screens load only when the route is visited */
 const TeacherHomeScreen = lazy(() => import("./screens/teacher/TeacherHomeScreen.jsx"));
@@ -32,6 +33,7 @@ const TeacherAttendanceScreen = lazy(() => import("./screens/teacher/TeacherAtte
 const TeacherGraderTasksScreen = lazy(() => import("./screens/teacher/TeacherGraderTasksScreen.jsx"));
 const TeacherFcarReportScreen = lazy(() => import("./screens/teacher/TeacherFcarReportScreen.jsx"));
 const TeacherMappingsScreen = lazy(() => import("./screens/teacher/TeacherMappingsScreen.jsx"));
+const TeacherTasksScreen = lazy(() => import("./screens/teacher/TeacherTasksScreen.jsx"));
 const RedirectToCourseMappings = lazy(() => import("./screens/teacher/RedirectToCourseMappings.jsx"));
 
 const ProfileScreen = lazy(() => import("./screens/common/ProfileScreen.jsx"));
@@ -121,7 +123,9 @@ function RoleHomeRedirect() {
   if (!user) return <Navigate to="/login" replace />;
   const role = normalizeRole(user);
   if (role === "admin" || role === "sectionadmin") return <Navigate to="/admin" replace />;
-  if (role === "hod") return <Navigate to="/hod" replace />;
+  // HOD also teaches: open the mode they last chose (HOD by default).
+  if (role === "hod")
+    return <Navigate to={getHodWorkMode(user) === "teacher" ? "/teacher" : "/hod"} replace />;
   if (role === "teacher" || role === "faculty")
     return <Navigate to="/teacher" replace />;
   if (role === "grader") return <Navigate to="/grader" replace />;
@@ -156,7 +160,7 @@ const App = () => {
       <Route
         path="/teacher"
         element={
-          <RequireAuth roles={["teacher", "faculty"]}>
+          <RequireAuth roles={["teacher", "faculty", "hod"]}>
             <TeacherLayout />
           </RequireAuth>
         }
@@ -167,6 +171,7 @@ const App = () => {
         <Route path="submit-folders" element={<LazyPage><TeacherSubmitFoldersScreen /></LazyPage>} />
         <Route path="attendance" element={<LazyPage><TeacherAttendanceScreen /></LazyPage>} />
         <Route path="graders" element={<LazyPage><TeacherGraderTasksScreen /></LazyPage>} />
+        <Route path="tasks" element={<LazyPage><TeacherTasksScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/menu" element={<LazyPage><TeacherCourseMenuScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/weekly-content" element={<LazyPage><WeeklyContentScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/clos" element={<LazyPage><TeacherClosScreen /></LazyPage>} />

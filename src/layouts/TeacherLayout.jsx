@@ -5,6 +5,7 @@ import { HodProgramProvider, useHodProgram } from "../context/HodProgramContext.
 import { getTeacherPrograms } from "../api/teacherApi";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
 import ProgramSwitcher from "../components/ProgramSwitcher.jsx";
+import WorkModeToggle from "../components/WorkModeToggle.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
@@ -128,6 +129,10 @@ function TeacherLayoutInner() {
             <span className="text-lg leading-none">✓</span>
             My Graders
           </NavLink>
+          <NavLink to="/teacher/tasks" className={sidebarNavClass}>
+            <SidebarIconAttendance />
+            View Tasks
+          </NavLink>
 
           <div className="my-3 border-t border-white/10" />
 
@@ -161,7 +166,12 @@ function TeacherLayoutInner() {
           roleFallback="Teacher"
           profilePath="/teacher/profile"
           notificationsPath="/teacher/notifications"
-          leading={<TeacherProgramSwitcher />}
+          leading={
+            <div className="flex min-w-0 items-center gap-2">
+              <TeacherProgramSwitcher />
+              <WorkModeToggle current="teacher" />
+            </div>
+          }
           onMenuClick={openSidebar}
         />
         <Outlet />

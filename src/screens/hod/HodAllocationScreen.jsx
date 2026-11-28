@@ -1,9 +1,8 @@
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getHodUploadAllocation, saveHodUploadAllocation } from "../../api/hodUploadAllocationApi";
 import { getOfferedCourses } from "../../api/offeredCoursesApi";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useHodProgram } from "../../context/HodProgramContext.jsx";
-import { UPLOAD_ALLOCATION_TYPES, EMPTY_UPLOAD_ALLOCATION_ROW } from "../../constants/uploadAllocationTypes";
 import theme from "../../styles/theme";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
@@ -12,7 +11,68 @@ import {
   countVisibleTicks,
   normalizeAllocationRow,
   rowHasAnyPermission,
+  rowsEqual,
 } from "../../utils/hodUploadAllocationStorage";
+
+/**
+ * Table columns. "CLOs" covers CLOs + CLO-PLO Map + Task-CLO Map (always set together).
+ * Each column lists the allocation flags it controls.
+ */
+const ALLOCATION_COLUMNS = [
+  { key: "clos", label: "CLOs", flags: ["clos", "cloPloMapping", "cloTaskMapping"] },
+  { key: "mid", label: "Mid", flags: ["mid"] },
+  { key: "final", label: "Final", flags: ["final"] },
+  { key: "folderTemplate", label: "Folder Contents", flags: ["folderTemplate"] },
+];
+
+function columnChecked(row, column) {
+  return column.flags.some((flag) => Boolean(row?.[flag]));
+}
+
+/** One row per teacher per course (all of that teacher's sections of the course). */
+function groupKeyOf(course) {
+  return `${course.courseId ?? course.courseCode}:${course.teacherUserId}`;
+}
+
+function buildTeacherCourseGroups(offeredCourses) {
+  const map = new Map();
+  for (const course of offeredCourses) {
+    const key = groupKeyOf(course);
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        courseId: course.courseId,
+        courseTitle: course.courseTitle,
+        courseCode: course.courseCode,
+        teacherUserId: course.teacherUserId,
+        teacherName: course.teacherName,
+        members: [],
+      });
+    }
+    map.get(key).members.push(course);
+  }
+  return [...map.values()].sort((a, b) => {
+    const courseCmp = String(a.courseTitle).localeCompare(String(b.courseTitle));
+    if (courseCmp !== 0) return courseCmp;
+    return String(a.teacherName).localeCompare(String(b.teacherName));
+  });
+}
+
+/** A teacher-course row is ticked when any of its sections holds that permission. */
+function buildGroupRows(groups, offeredCourseRows) {
+  const result = {};
+  for (const group of groups) {
+    const merged = normalizeAllocationRow(null);
+    for (const course of group.members) {
+      const row = normalizeAllocationRow(offeredCourseRows[String(course.offeredCourseId)]);
+      for (const flag of Object.keys(merged)) {
+        merged[flag] = merged[flag] || row[flag];
+      }
+    }
+    result[group.key] = merged;
+  }
+  return result;
+}
 
 function normalizeOfferedCourse(raw) {
   return {
@@ -61,6 +121,26 @@ export default function HodAllocationScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const groups = useMemo(() => buildTeacherCourseGroups(offeredCourses), [offeredCourses]);
+  const groupRows = useMemo(() => buildGroupRows(groups, rows), [groups, rows]);
+  const savedGroupRows = useMemo(() => buildGroupRows(groups, savedRows), [groups, savedRows]);
+  const [draftGroupRows, setDraftGroupRows] = useState({});
+
+  // Reset the editable rows whenever saved data / program changes.
+  useEffect(() => {
+    setDraftGroupRows(groupRows);
+  }, [groupRows]);
+
+  const visibleGroups = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return groups;
+    return groups.filter((group) =>
+      [group.teacherName, group.courseTitle, group.courseCode]
+        .some((value) => String(value || "").toLowerCase().includes(term))
+    );
+  }, [groups, search]);
 
   const loadData = useCallback(async () => {
     try {
@@ -103,53 +183,58 @@ export default function HodAllocationScreen() {
   }, [selectedProgramId]);
 
   useEffect(() => {
+    setSearch("");
     loadData();
   }, [loadData]);
 
-  const togglePermission = (offeredCourseId, permissionKey) => {
-    const key = String(offeredCourseId);
-    setRows((prev) => {
-      const current = normalizeAllocationRow(prev[key]);
-      const nextVal = !current[permissionKey];
-      const updated = {
-        ...current,
-        [permissionKey]: nextVal,
-      };
+  const togglePermission = (group, column) => {
+    setDraftGroupRows((prev) => {
+      const current = normalizeAllocationRow(prev[group.key]);
+      const nextVal = !columnChecked(current, column);
+      const next = { ...prev };
+      const updated = { ...current };
+      for (const flag of column.flags) updated[flag] = nextVal;
+      next[group.key] = updated;
 
-      // When CLOs is ticked, automatically check CLO-PLO Map and Task-CLO Map as well
-      if (permissionKey === "clos" && nextVal) {
-        updated.cloPloMapping = true;
-        updated.cloTaskMapping = true;
+      // One teacher per permission per course: giving it to this teacher
+      // takes it away from every other teacher of the same course.
+      if (nextVal) {
+        for (const other of groups) {
+          if (other.key === group.key || String(other.courseId) !== String(group.courseId)) continue;
+          const otherRow = { ...normalizeAllocationRow(next[other.key]) };
+          for (const flag of column.flags) otherRow[flag] = false;
+          next[other.key] = otherRow;
+        }
       }
-      return {
-        ...prev,
-        [key]: updated,
-      };
+      return next;
     });
   };
 
-  const isSavedChecked = (offeredCourseId, permissionKey) => {
+  const isSavedChecked = (group, column) => {
     if (!configured) return false;
-    const saved = normalizeAllocationRow(savedRows[String(offeredCourseId)]);
-    return Boolean(saved[permissionKey]);
+    return columnChecked(savedGroupRows[group.key], column);
   };
 
   const handleSave = async () => {
     try {
       setSaving(true);
-      const hasManual = offeredCourses.some((course) =>
-        rowHasAnyPermission(rows[String(course.offeredCourseId)])
-      );
-      const programAllocations = hasManual
-        ? Object.fromEntries(
-            offeredCourses
-              .map((course) => {
-                const id = String(course.offeredCourseId);
-                return [id, normalizeAllocationRow(rows[id])];
-              })
-              .filter(([id]) => id && id !== "undefined")
-          )
-        : buildSectionAAllocations(offeredCourses);
+      const hasManual = groups.some((group) => rowHasAnyPermission(draftGroupRows[group.key]));
+      let programAllocations;
+      if (hasManual) {
+        programAllocations = {};
+        for (const group of groups) {
+          const draft = normalizeAllocationRow(draftGroupRows[group.key]);
+          const changed = !rowsEqual(draft, savedGroupRows[group.key]);
+          for (const course of group.members) {
+            const id = String(course.offeredCourseId);
+            if (!id || id === "undefined") continue;
+            // Untouched rows keep exactly what was saved (e.g. the first-time Section A allocation).
+            programAllocations[id] = changed ? { ...draft } : normalizeAllocationRow(savedRows[id]);
+          }
+        }
+      } else {
+        programAllocations = buildSectionAAllocations(offeredCourses);
+      }
       // Keep other programs' allocations so save does not wipe them.
       const allocations = { ...otherProgramAllocations, ...programAllocations };
       const allocatedCount = countVisibleTicks(offeredCourses, programAllocations);
@@ -171,7 +256,7 @@ export default function HodAllocationScreen() {
       showAlert(
         "Saved",
         hasManual
-          ? `Allocation saved for ${allocatedCount} section${allocatedCount === 1 ? "" : "s"} in this program.`
+          ? `Allocation saved for this program (${allocatedCount} section${allocatedCount === 1 ? "" : "s"} with permissions).`
           : `The first A section of each course was allocated (${allocatedCount} section${allocatedCount === 1 ? "" : "s"}).`
       );
     } catch (error) {
@@ -269,50 +354,65 @@ export default function HodAllocationScreen() {
             No offered courses found. Add courses in a session first.
           </p>
         ) : (
+          <>
+          <div className="mb-3">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search teacher or course…"
+              className="min-h-[40px] w-full max-w-md rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white"
+              aria-label="Search teacher or course"
+            />
+          </div>
           <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-card">
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 <tr>
                   <th className="px-3 py-3">Course</th>
-                  <th className="px-3 py-3">Section</th>
                   <th className="px-3 py-3">Teacher</th>
-                  {UPLOAD_ALLOCATION_TYPES.map((type) => (
-                    <th key={type.key} className="px-3 py-3 text-center">
-                      {type.label}
+                  {ALLOCATION_COLUMNS.map((column) => (
+                    <th key={column.key} className="px-3 py-3 text-center">
+                      {column.label}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {offeredCourses.map((course) => {
-                  const key = String(course.offeredCourseId);
-                  const row = normalizeAllocationRow(rows[key] ?? EMPTY_UPLOAD_ALLOCATION_ROW);
+                {visibleGroups.length === 0 ? (
+                  <tr>
+                    <td colSpan={2 + ALLOCATION_COLUMNS.length} className="px-3 py-10 text-center text-sm text-gray-500">
+                      No teacher or course matches “{search}”.
+                    </td>
+                  </tr>
+                ) : null}
+                {visibleGroups.map((group) => {
+                  const row = normalizeAllocationRow(draftGroupRows[group.key]);
 
                   return (
-                    <tr key={course.offeredCourseId} className="hover:bg-brand-muted/40/80">
+                    <tr key={group.key} className="hover:bg-brand-muted/40/80">
                       <td className="px-3 py-3 align-middle">
-                        <p className="font-semibold text-gray-900">{course.courseTitle}</p>
-                        {course.courseCode ? (
-                          <p className="text-xs text-gray-500">{course.courseCode}</p>
+                        <p className="font-semibold text-gray-900">{group.courseTitle}</p>
+                        {group.courseCode ? (
+                          <p className="text-xs text-gray-500">{group.courseCode}</p>
                         ) : null}
                       </td>
-                      <td className="px-3 py-3 align-middle text-gray-700">{course.sectionName || "—"}</td>
-                      <td className="px-3 py-3 align-middle text-gray-700">{course.teacherName || "—"}</td>
-                      {UPLOAD_ALLOCATION_TYPES.map((type) => {
-                        const checked = row[type.key];
-                        const saved = isSavedChecked(course.offeredCourseId, type.key);
+                      <td className="px-3 py-3 align-middle text-gray-700">{group.teacherName || "—"}</td>
+                      {ALLOCATION_COLUMNS.map((column) => {
+                        const checked = columnChecked(row, column);
+                        const saved = isSavedChecked(group, column);
                         return (
-                          <td key={type.key} className="px-3 py-3 text-center align-middle">
+                          <td key={column.key} className="px-3 py-3 text-center align-middle">
                             <input
                               type="checkbox"
                               checked={checked}
-                              onChange={() => togglePermission(course.offeredCourseId, type.key)}
+                              onChange={() => togglePermission(group, column)}
                               className={`h-4 w-4 cursor-pointer rounded border-gray-300 focus:ring-blue-500 ${
                                 saved && checked
                                   ? "accent-blue-600 ring-2 ring-blue-300"
                                   : "accent-brand"
                               }`}
-                              aria-label={`${type.label} for ${course.teacherName}`}
+                              aria-label={`${column.label} for ${group.teacherName}`}
                             />
                           </td>
                         );
@@ -323,6 +423,7 @@ export default function HodAllocationScreen() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>
