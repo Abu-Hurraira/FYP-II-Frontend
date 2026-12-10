@@ -4,6 +4,7 @@ import { getTeacherCoursesPage } from "../../api/teacherApi";
 import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import DashboardWelcomeBanner from "../../components/DashboardWelcomeBanner.jsx";
+import CourseTasksModal from "../../components/CourseTasksModal.jsx";
 import { showAlert } from "../../utils/dialogs";
 import {
   teacherFolderStatusBadgeClass,
@@ -33,15 +34,17 @@ function CourseCardSkeleton() {
   );
 }
 
-function CourseCard({ course, onOpen }) {
+function CourseCard({ course, onOpen, onShowTasks }) {
   const pct = Math.round(course.weeklyProgressPercentage || 0);
   const status = teacherFolderSubmissionStatus(course);
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
-      className="app-card flex w-full flex-col p-4 text-left"
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
+      className="app-card flex w-full cursor-pointer flex-col p-4 text-left"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-4">
@@ -57,6 +60,20 @@ function CourseCard({ course, onOpen }) {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
+          <button
+            type="button"
+            title="View tasks for this course"
+            aria-label={`View tasks for ${course.courseTitle} ${course.sectionName}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onShowTasks();
+            }}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-800 transition hover:border-gray-900 hover:bg-gray-50 dark:border-gray-600 dark:bg-transparent dark:text-gray-100"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </button>
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${teacherFolderStatusBadgeClass(status)}`}>
             {status}
           </span>
@@ -86,11 +103,12 @@ function CourseCard({ course, onOpen }) {
       ) : (
         <p className="mt-4 text-sm text-gray-500">Weekly content not uploaded yet</p>
       )}
-    </button>
+    </div>
   );
 }
 
 export default function TeacherHomeScreen() {
+  const [tasksCourse, setTasksCourse] = useState(null);
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -218,6 +236,7 @@ export default function TeacherHomeScreen() {
                       `/teacher/course/${course.offeredCourseId}/menu?teacherUserId=${teacherUserId ?? ""}`
                     )
                   }
+                  onShowTasks={() => setTasksCourse(course)}
                 />
               ))}
 
@@ -244,6 +263,9 @@ export default function TeacherHomeScreen() {
           )}
         </div>
       </div>
+      {tasksCourse && (
+        <CourseTasksModal course={tasksCourse} teacherUserId={teacherUserId} onClose={() => setTasksCourse(null)} />
+      )}
     </div>
   );
 }

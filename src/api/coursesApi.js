@@ -29,9 +29,11 @@ export const deleteCourse = async (courseId) => {
   });
 };
 
-export const importCoursesFromExcel = async (file) => {
+export const importCoursesFromExcel = async (file, programId) => {
   const formData = new FormData();
   appendFormFile(formData, "file", file, "courses.xlsx");
+  // With a program, the server also links courses that already exist to that program's catalog.
+  if (programId) formData.append("programId", String(programId));
 
   return await request("/Courses/import", {
     method: "POST",

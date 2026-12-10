@@ -124,12 +124,13 @@ export default function TeacherSubmitFoldersScreen() {
                     {status}
                   </span>
                 </div>
-                {status === "Approved" ? (
+                {/* Always available: downloads the folder as it is right now. */}
+                {(
                   <button
                     type="button"
                     onClick={(e) => handleDownload(e, item)}
                     disabled={downloadingId === item.offeredCourseId}
-                    title="Download approved folder (ZIP)"
+                    title="Download folder with its current contents (ZIP)"
                     aria-label={`Download ${item.courseTitle} ${item.sectionName} folder`}
                     className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-300 bg-white text-emerald-700 transition hover:bg-emerald-600 hover:text-white disabled:opacity-60"
                   >
@@ -141,7 +142,7 @@ export default function TeacherSubmitFoldersScreen() {
                       </svg>
                     )}
                   </button>
-                ) : null}
+                )}
                 <span className="shrink-0 text-xl text-gray-300">›</span>
               </div>
             );

@@ -1,9 +1,8 @@
-import React, { useContext, useEffect } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import React, { useContext } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
-import { HodProgramProvider, useHodProgram } from "../context/HodProgramContext.jsx";
+import { HodProgramProvider } from "../context/HodProgramContext.jsx";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
-import ProgramSwitcher from "../components/ProgramSwitcher.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
@@ -55,56 +54,6 @@ function SidebarIconUserCheck() {
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
     </svg>
-  );
-}
-
-/** Admin routes whose data belongs to one program (sessions, sections, students). */
-function isProgramScopedAdminPath(pathname) {
-  return (
-    pathname.startsWith("/admin/programs") ||
-    pathname.startsWith("/admin/program/") ||
-    pathname.startsWith("/admin/session/") ||
-    pathname.startsWith("/admin/students")
-  );
-}
-
-function AdminProgramSwitcher() {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const { programs, selectedProgramId, loading, setSelectedProgramId } = useHodProgram();
-
-  // Keep context in sync when browsing /admin/program/:programId routes
-  useEffect(() => {
-    const match = pathname.match(/^\/admin\/program\/(\d+)/);
-    if (!match) return;
-    const id = Number(match[1]);
-    if (Number.isFinite(id) && id > 0 && id !== selectedProgramId) {
-      setSelectedProgramId(id);
-    }
-  }, [pathname, selectedProgramId, setSelectedProgramId]);
-
-  const handleChange = (e) => {
-    const nextId = Number(e.target.value);
-    if (!Number.isFinite(nextId) || nextId <= 0 || nextId === selectedProgramId) return;
-    const nextProgram = programs.find((p) => p.programId === nextId);
-    setSelectedProgramId(nextId);
-
-    // Sessions / sections / students of the previous program must not stay on screen.
-    if (isProgramScopedAdminPath(pathname)) {
-      navigate(`/admin/program/${nextId}/sessions`, {
-        replace: true,
-        state: { program: nextProgram },
-      });
-    }
-  };
-
-  return (
-    <ProgramSwitcher
-      programs={programs}
-      selectedProgramId={selectedProgramId}
-      loading={loading}
-      onChange={handleChange}
-    />
   );
 }
 
@@ -207,7 +156,6 @@ function AdminLayoutInner() {
         <LoggedInUserBar
           roleFallback="Administrator"
           profilePath="/admin/profile"
-          leading={<AdminProgramSwitcher />}
           onMenuClick={openSidebar}
         />
         <Outlet />

@@ -1,4 +1,6 @@
 import { GRADER_ROLE_ID } from "./constants";
+import { API_BASE_URL, getAuthToken } from "../api/apiClient";
+import { isWordFile } from "./importFile";
 
 export { GRADER_ROLE_ID };
 
@@ -176,9 +178,32 @@ export function matchStudentFromImportRow(row, studentsByArid, studentsByEmail) 
   return null;
 }
 
+/** Word (.docx) files are converted by the server into an .xlsx of the document's table. */
+async function readImportBuffer(file) {
+  if (!isWordFile(file?.name)) return file.arrayBuffer();
+  const formData = new FormData();
+  formData.append("file", file, file.name);
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE_URL}/ImportFiles/to-excel`, {
+    method: "POST",
+    body: formData,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!res.ok) {
+    let message = "The Word file could not be read.";
+    try {
+      message = (await res.json())?.message || message;
+    } catch {
+      // keep the default message
+    }
+    throw new Error(message);
+  }
+  return res.arrayBuffer();
+}
+
 export async function parseExcelRows(file) {
   const XLSX = await import("xlsx");
-  const buffer = await file.arrayBuffer();
+  const buffer = await readImportBuffer(file);
   const workbook = XLSX.read(buffer, { type: "array" });
   const sheetName = workbook.SheetNames[0];
   if (!sheetName) return [];

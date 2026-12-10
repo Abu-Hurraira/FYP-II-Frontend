@@ -20,6 +20,8 @@ import AddHeaderButton from "../../components/AddHeaderButton.jsx";
 import GraderBadge from "../../components/GraderBadge.jsx";
 import ListRowActions from "../../components/ListRowActions.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
+import { ARID_FORMAT_HINT, ARID_PLACEHOLDER, normalizeAridNumber } from "../../utils/arid";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 function pickPositiveId(...values) {
   for (const value of values) {
@@ -135,10 +137,15 @@ const SectionAdminStudentsScreen = () => {
       showAlert("Validation Error", "ARID / Registration number is required.");
       return;
     }
+    const standardArid = normalizeAridNumber(aridNo);
+    if (!standardArid) {
+      showAlert("Validation Error", ARID_FORMAT_HINT);
+      return;
+    }
     const payload = {
       sectionId,
       fullName: fullName.trim(),
-      aridNo: aridNo.trim(),
+      aridNo: standardArid,
       email: email.trim() || null,
     };
     try {
@@ -200,8 +207,8 @@ const SectionAdminStudentsScreen = () => {
   const pickFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.name?.toLowerCase().endsWith(".xlsx")) {
-      showAlert("Invalid File", "Please select a .xlsx file.");
+    if (!isImportFile(file.name)) {
+      showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) file.");
       return;
     }
     setSelectedFile(file);
@@ -398,8 +405,8 @@ Errors: ${result.errorCount ?? errors.length ?? 0}${errorPreview}${warningPrevie
             </div>
 
             <label className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-gray-100 px-3 text-sm text-gray-700 dark:bg-[#122427] dark:text-gray-300">
-              <input type="file" accept=".xlsx" className="hidden" onChange={pickFile} />
-              {selectedFile ? selectedFile.name : "Select .xlsx file"}
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickFile} />
+              {selectedFile ? selectedFile.name : "Select Excel or Word file"}
             </label>
             <button
               type="button"
@@ -454,7 +461,7 @@ Errors: ${result.errorCount ?? errors.length ?? 0}${errorPreview}${warningPrevie
               ID / Registration <span className="text-red-600">*</span>
               <input
                 className="mt-1 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-normal text-gray-900 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white"
-                placeholder="e.g. 23-Arid-0000"
+                placeholder={ARID_PLACEHOLDER}
                 value={aridNo}
                 onChange={(e) => setAridNo(e.target.value)}
               />

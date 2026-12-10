@@ -169,7 +169,8 @@ body {
 
 /* Sidebar links: white outline like Logout on hover / selected */
 .app-sidebar .app-sidebar-nav a.app-nav-item,
-.app-sidebar a.app-nav-item {
+.app-sidebar a.app-nav-item,
+.app-sidebar button.app-nav-item {
   display: flex !important;
   align-items: center;
   gap: 0.75rem;
@@ -190,7 +191,9 @@ body {
 .app-sidebar .app-sidebar-nav a.app-nav-item:hover,
 .app-sidebar .app-sidebar-nav a.app-nav-item:focus,
 .app-sidebar .app-sidebar-nav a.app-nav-item:focus-visible,
-.app-sidebar a.app-nav-item:hover {
+.app-sidebar a.app-nav-item:hover,
+.app-sidebar button.app-nav-item:hover:not(:disabled),
+.app-sidebar button.app-nav-item:focus-visible {
   background-color: rgba(255, 255, 255, 0.12) !important;
   color: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.35) !important;
@@ -531,7 +534,7 @@ select:focus {
   color: var(--text-muted);
 }
 
-.app-select--program-switcher .app-select__trigger {
+.app-select__trigger.app-select--program-switcher {
   min-height: 2.25rem !important;
   border: 0 !important;
   background: transparent !important;
@@ -542,12 +545,20 @@ select:focus {
   font-size: 0.8125rem !important;
 }
 
-.app-select--program-switcher .app-select__trigger:hover:not(:disabled),
-.app-select--program-switcher .app-select__trigger:focus,
-.app-select--program-switcher .app-select__trigger:focus-visible {
+.app-select__trigger.app-select--program-switcher:hover:not(:disabled),
+.app-select__trigger.app-select--program-switcher:focus,
+.app-select__trigger.app-select--program-switcher:focus-visible {
   border: 0 !important;
   outline: none !important;
   box-shadow: none !important;
+}
+
+@media (max-width: 639px) {
+  .app-select__trigger.app-select--program-switcher {
+    border-radius: 0.75rem !important;
+    padding: 0.35rem 0.55rem !important;
+    gap: 0.3rem;
+  }
 }
 
 .app-select__menu {

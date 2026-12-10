@@ -205,6 +205,15 @@ export default function TeacherFolderUploadScreen() {
     }
   };
 
+  // Hooks must run on every render, so this stays above the early return below.
+  const samplesFiles = useMemo(() => {
+    if (!samplesMode) return [];
+    return files.filter((f) => {
+      const cat = String(f.fileCategory ?? f.FileCategory ?? "").toLowerCase();
+      return cat.includes("samples pack") || cat.includes("sample");
+    });
+  }, [samplesMode, files]);
+
   if (!folder) {
     return (
       <div className="min-h-full bg-page">
@@ -287,14 +296,6 @@ export default function TeacherFolderUploadScreen() {
   const displayCategories = samplesMode
     ? categories.filter((c) => String(c).toLowerCase().includes("samples pack"))
     : categories;
-
-  const samplesFiles = useMemo(() => {
-    if (!samplesMode) return [];
-    return files.filter((f) => {
-      const cat = String(f.fileCategory ?? f.FileCategory ?? "").toLowerCase();
-      return cat.includes("samples pack") || cat.includes("sample");
-    });
-  }, [samplesMode, files]);
 
   const renderFileRow = (file) => {
     const fileId = file.fileId ?? file.FileId;

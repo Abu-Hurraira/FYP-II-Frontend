@@ -200,8 +200,10 @@ export default function TeacherCloResultsScreen() {
                           {contributions.map((c) => (
                             <li key={c.assessmentTypeName ?? c.AssessmentTypeName}>
                               {c.assessmentTypeName ?? c.AssessmentTypeName}: share{" "}
-                              {Number(c.designSharePercent ?? c.DesignSharePercent ?? 0)}% · local{" "}
-                              {c.localAttainmentPercent ?? c.LocalAttainmentPercent ?? "–"}%
+                              {Math.round(Number(c.designSharePercent ?? c.DesignSharePercent ?? 0))}% · local{" "}
+                              {(c.localAttainmentPercent ?? c.LocalAttainmentPercent) != null
+                                ? Math.round(Number(c.localAttainmentPercent ?? c.LocalAttainmentPercent))
+                                : "–"}%
                             </li>
                           ))}
                         </ul>

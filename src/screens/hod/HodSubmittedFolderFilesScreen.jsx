@@ -175,7 +175,7 @@ export default function HodSubmittedFolderFilesScreen() {
                       className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white shadow-card p-4 shadow-sm"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-gray-900">{file.fileName ?? file.FileName}</p>
+                        <p className="break-all text-sm font-semibold text-gray-900">{file.fileName ?? file.FileName}</p>
                         {file.remarks ?? file.Remarks ? (
                           <p className="mt-1 text-xs text-gray-500">{file.remarks ?? file.Remarks}</p>
                         ) : null}

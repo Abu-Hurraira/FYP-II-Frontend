@@ -24,6 +24,7 @@ export function normalizeAuthUser(user) {
     roleName: user.roleName ?? user.RoleName ?? user.role ?? "",
     rank: user.rank ?? user.Rank ?? null,
     aridNo: user.aridNo ?? user.AridNo ?? null,
+    linkedRoles: user.linkedRoles ?? user.LinkedRoles ?? [],
   };
 }
 

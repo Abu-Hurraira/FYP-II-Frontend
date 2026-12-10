@@ -31,6 +31,7 @@ function normalizeNotification(raw) {
     relatedId: raw.relatedId ?? raw.RelatedId ?? null,
     isRead: Boolean(raw.isRead ?? raw.IsRead),
     createdAt: raw.createdAt ?? raw.CreatedAt ?? null,
+    currentStatus: raw.currentStatus ?? raw.CurrentStatus ?? null,
   };
 }
 

@@ -9,6 +9,7 @@ import ListRowActions from "../../components/ListRowActions.jsx";
 import AppSelect from "../../components/AppSelect.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import { ROLE_IDS } from "../../utils/constants";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 const FACULTY_ROLES = [
   { roleId: ROLE_IDS.TEACHER, label: "Teacher" },
@@ -172,8 +173,8 @@ const FacultyScreen = () => {
   const pickExcelFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.name?.toLowerCase().endsWith(".xlsx")) {
-      showAlert("Invalid File", "Please select a .xlsx Excel file.");
+    if (!isImportFile(file.name)) {
+      showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) file.");
       return;
     }
     setSelectedFile(file);
@@ -313,8 +314,8 @@ const FacultyScreen = () => {
               </button>
             </div>
             <label className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-gray-100 px-3 text-sm text-gray-600 dark:bg-[#122427] dark:text-gray-300">
-              <input type="file" accept=".xlsx" className="hidden" onChange={pickExcelFile} />
-              {selectedFile ? selectedFile.name : "Select .xlsx file"}
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickExcelFile} />
+              {selectedFile ? selectedFile.name : "Select Excel or Word file"}
             </label>
             <button
               type="button"

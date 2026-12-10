@@ -40,6 +40,8 @@ export default function AppSelect({
   id,
   name,
   emptyLabel = "No options available",
+  menuMinWidth = 0,
+  renderValue,
 }) {
   const [open, setOpen] = useState(false);
   const [menuPos, setMenuPos] = useState(null);
@@ -63,7 +65,8 @@ export default function AppSelect({
     const available = openUp ? spaceAbove - 8 : spaceBelow - 8;
     const height = Math.max(80, Math.min(maxHeight, available));
 
-    const menuWidth = Math.min(rect.width, window.innerWidth - 16);
+    // The menu may be wider than a squeezed trigger (e.g. the top bar on phones).
+    const menuWidth = Math.min(Math.max(rect.width, menuMinWidth), window.innerWidth - 16);
     const leftPos = Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8));
 
     setMenuPos({
@@ -148,6 +151,7 @@ export default function AppSelect({
                       role="option"
                       aria-selected={selected}
                       disabled={opt.disabled}
+                      title={typeof opt.label === "string" ? opt.label : undefined}
                       className={`app-select__option ${selected ? "is-selected" : ""}`}
                       onClick={() => selectValue(opt.value)}
                     >
@@ -179,7 +183,7 @@ export default function AppSelect({
         }}
       >
         <span className="app-select__value min-w-0 flex-1 truncate text-left">
-          {current?.label ?? "Select"}
+          {current ? (renderValue ? renderValue(current) : current.label) : "Select"}
         </span>
         <svg
           className={`app-select__chevron h-3.5 w-3.5 shrink-0 transition ${open ? "rotate-180" : ""}`}

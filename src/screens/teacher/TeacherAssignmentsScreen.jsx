@@ -986,16 +986,8 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     for (let i = 0; i < questionsDraft.length; i++) {
       const q = questionsDraft[i];
       const parts = q.parts || [];
-      if (!String(q.questionText || "").trim()) {
-        showAlert("Validation Error", `Question text is required for ${q.questionNo}.`);
-        return;
-      }
       const gradeable = parts.length > 0 ? parts : [q];
       for (const item of gradeable) {
-        if (!String(item.questionText || "").trim()) {
-          showAlert("Validation Error", `Question text is required for ${item.questionNo}.`);
-          return;
-        }
         if (!Number(item.marks) || Number(item.marks) <= 0) {
           showAlert("Validation Error", `Enter marks greater than 0 for ${item.questionNo}.`);
           return;
@@ -1319,6 +1311,11 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     filesForAssessment.find(
       (f) => (f.filePurpose ?? f.FilePurpose ?? "").toLowerCase() === purpose.toLowerCase()
     );
+  const questionPaperFile = fileByPurpose(
+    "Question Paper",
+    selectedAssessmentDetail?.questionPaperFile,
+    selectedAssessmentDetail?.QuestionPaperFile
+  );
   const solutionFile = fileByPurpose(
     "Solution",
     selectedAssessmentDetail?.solutionFile,
@@ -1340,7 +1337,16 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     selectedAssessmentDetail?.WorstSampleFile
   );
 
-  const renderUploadCard = (title, purpose, file) => (
+  // Solution / sample uploads unlock only after the questions are saved.
+  const hasSavedQuestions =
+    (selectedAssessmentDetail?.questions ?? selectedAssessmentDetail?.Questions ?? []).length > 0;
+
+  const renderUploadCard = (title, purpose, file) => {
+    // The question paper can come first; solution/samples need saved questions.
+    // A Mid/Final paper under HOD review stays as submitted.
+    const canUpload =
+      purpose === "Question Paper" ? !(isExamHodFlow && isExamPending) : hasSavedQuestions;
+    return (
     <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a] flex items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -1352,14 +1358,28 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
           ) : null}
         </div>
         <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5 truncate">
-          {file ? file.fileName ?? file.FileName : "No file uploaded yet"}
+          {file
+            ? file.fileName ?? file.FileName
+            : canUpload
+              ? "No file uploaded yet"
+              : purpose === "Question Paper"
+                ? "Locked while the HOD reviews this paper"
+                : "Save the questions first to upload"}
         </p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          onClick={() => openUpload(purpose)}
-          className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-black text-xs px-4 py-2 rounded-xl shadow-sm transition"
+          onClick={() => canUpload && openUpload(purpose)}
+          disabled={!canUpload}
+          title={
+            canUpload
+              ? `Upload ${title.toLowerCase()}`
+              : purpose === "Question Paper"
+                ? "Locked while the HOD reviews this paper"
+                : "Save the questions first"
+          }
+          className="bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-black text-xs px-4 py-2 rounded-xl shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#7c3aed]"
         >
           Upload
         </button>
@@ -1382,7 +1402,8 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
         </button>
       </div>
     </div>
-  );
+    );
+  };
 
   return (
     <div className="relative min-h-full bg-page pb-12">
@@ -1645,6 +1666,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
               <>
                 {!isGraderWorkspace && (
                   <>
+                    {renderUploadCard("Question Paper", "Question Paper", questionPaperFile)}
                     {renderUploadCard(cfg.solutionLabel || "Solution", "Solution", solutionFile)}
                     {renderUploadCard("Best Sample", "Best Sample", bestSampleFile)}
                     {renderUploadCard("Average Sample", "Average Sample", averageSampleFile)}
@@ -1795,7 +1817,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                 {q.questionNo}
                               </span>
                               <p className="truncate text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-300">
-                                {q.questionText ? q.questionText : <span className="italic text-gray-400">No question text entered</span>}
+                                {q.questionText ? q.questionText : <span className="italic text-gray-400">See question paper</span>}
                               </p>
                             </div>
 
@@ -1855,7 +1877,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                   value={q.questionText}
                                   disabled={!canEditPaper}
                                   onChange={(e) => handleQuestionChange(idx, "questionText", e.target.value)}
-                                  placeholder="Enter question text..."
+                                  placeholder="Question text (optional if you upload the question paper)"
                                   className="w-full rounded-xl border border-gray-200 bg-white p-2.5 text-xs sm:text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white"
                                 />
                               </div>
@@ -2043,7 +2065,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                           onChange={(e) =>
                                             handlePartChange(idx, pIdx, "questionText", e.target.value)
                                           }
-                                          placeholder={`Enter ${part.questionNo} text...`}
+                                          placeholder={`${part.questionNo} text (optional)`}
                                           className="w-full rounded-xl border border-gray-200 bg-white p-2.5 text-xs sm:text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white"
                                         />
                                         <div className="flex items-center gap-3">

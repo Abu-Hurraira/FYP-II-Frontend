@@ -24,6 +24,7 @@ import { showAlert, showConfirm } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 import { canManageClosFromPermissions, filterClosForViewer, getCloApprovalStatus, pickContentTypeStatus, pickHodFeedback } from "../../utils/uploadAllocationHelpers";
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 const CLO_MAX_COUNT = 20;
 
@@ -297,8 +298,8 @@ export default function TeacherClosScreen() {
   const pickFile = (e) => {
     const f = e.target.files?.[0];
     if (f) {
-      if (!f.name?.toLowerCase().endsWith(".xlsx")) {
-        showAlert("Invalid File", "Please select a .xlsx file.");
+      if (!isImportFile(f.name)) {
+        showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) file.");
         return;
       }
       setSelectedFile(f);
@@ -555,7 +556,7 @@ export default function TeacherClosScreen() {
               Imported rows are saved as drafts. Use Upload to send them for HOD approval.
             </p>
             <label className="flex h-11 min-h-[44px] cursor-pointer items-center rounded-lg bg-gray-100 dark:bg-white/5 border border-transparent dark:border-white/10 px-3 font-bold text-gray-600 dark:text-gray-300">
-              <input type="file" accept=".xlsx" className="hidden" onChange={pickFile} />
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickFile} />
               {selectedFile ? selectedFile.name : "Browse"}
             </label>
             <button

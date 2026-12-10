@@ -34,6 +34,11 @@ function getNotificationIntent(item) {
     return "rejected";
   }
 
+  // A "submitted for review" notice follows the submission's current status once reviewed.
+  const currentStatus = String(item.currentStatus || "").toLowerCase();
+  if (currentStatus === "approved") return "approved";
+  if (/reject|returned|revision/.test(currentStatus)) return "rejected";
+
   const isPendingReview = /submitted for review|awaits\s+(?:hod\s+)?approval|awaiting\s+approval|pending\s+(?:hod\s+)?approval|pending\s+review/.test(
     text
   );

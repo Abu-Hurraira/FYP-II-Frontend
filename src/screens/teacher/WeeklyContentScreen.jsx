@@ -30,6 +30,7 @@ import {
   pickHodFeedback,
 } from "../../utils/uploadAllocationHelpers";
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 /** Leaf topics use their own flag; parents are covered only when every nested sub-topic is covered. */
 function isTopicFullyCovered(topic) {
@@ -643,8 +644,8 @@ export default function WeeklyContentScreen() {
     const f = e.target.files?.[0];
     if (!f) return;
     const name = f.name?.toLowerCase() || "";
-    if (!name.endsWith(".xlsx")) {
-      showAlert("Invalid File", "Please select a .xlsx Excel file.");
+    if (!isImportFile(name)) {
+      showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) file.");
       e.target.value = "";
       return;
     }
@@ -703,7 +704,7 @@ export default function WeeklyContentScreen() {
 
   const handleUploadFile = async () => {
     if (!selectedFile) {
-      showAlert("File", "Please select a .xlsx Excel file.");
+      showAlert("File", "Please select an Excel (.xlsx) or Word (.docx) file.");
       return;
     }
     if (!teacherUserId) {
@@ -759,7 +760,7 @@ export default function WeeklyContentScreen() {
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             {canUploadWeeklyContent && (
               <AddHeaderButton label="Add Content" onClick={() => setActionModal(true)} />
             )}
@@ -1313,13 +1314,13 @@ export default function WeeklyContentScreen() {
             </div>
             <label className="text-sm font-bold text-gray-700 dark:text-gray-300">Upload weekly content Excel</label>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Excel (.xlsx) with WeekNo and TopicPath columns. Existing topics stay; new ones are added.
+              Excel (.xlsx) or Word (.docx) table with WeekNo and TopicPath columns. Existing topics stay; new ones are added.
             </p>
             <label className="mt-2 flex min-h-[44px] cursor-pointer items-center justify-between rounded-md bg-gray-100 dark:bg-white/5 border border-transparent dark:border-white/10 px-3 py-3">
               <span className="truncate text-gray-600 dark:text-gray-300">
-                {selectedFile?.name || "Select .xlsx file"}
+                {selectedFile?.name || "Select Excel or Word file"}
               </span>
-              <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={pickFile} />
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickFile} />
               <span className="text-gray-500 dark:text-gray-400">⇧</span>
             </label>
             <button

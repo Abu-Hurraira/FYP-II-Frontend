@@ -10,6 +10,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 import theme from "../../styles/theme";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 const STATUS_OPTIONS = [
   { value: "", label: "—" },
@@ -168,8 +169,8 @@ export default function TeacherAttendanceScreen() {
   const pickFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.name?.toLowerCase().endsWith(".xlsx")) {
-      showAlert("Invalid File", "Please select a .xlsx attendance sheet.");
+    if (!isImportFile(file.name)) {
+      showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) attendance sheet.");
       e.target.value = "";
       return;
     }
@@ -182,7 +183,7 @@ export default function TeacherAttendanceScreen() {
       return;
     }
     if (!selectedFile) {
-      showAlert("No File", "Please select a .xlsx file.");
+      showAlert("No File", "Please select an Excel (.xlsx) or Word (.docx) file.");
       return;
     }
     try {
@@ -289,8 +290,8 @@ export default function TeacherAttendanceScreen() {
 
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="block min-w-0 flex-1 cursor-pointer rounded-lg bg-gray-100 px-3 py-3 text-sm font-semibold text-gray-600 dark:bg-[#122427] dark:text-gray-300">
-              <input type="file" accept=".xlsx" className="hidden" onChange={pickFile} />
-              {selectedFile?.name || "Choose .xlsx attendance sheet"}
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickFile} />
+              {selectedFile?.name || "Choose Excel or Word attendance sheet"}
             </label>
             <button
               type="button"

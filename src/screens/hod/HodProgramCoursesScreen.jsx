@@ -13,6 +13,7 @@ import HodMintHeader from "../../components/HodMintHeader.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import theme from "../../styles/theme";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 function courseIdOf(row) {
   return Number(row?.courseId ?? row?.CourseId);
@@ -185,8 +186,8 @@ export default function HodProgramCoursesScreen() {
   const pickFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.name?.toLowerCase().endsWith(".xlsx")) {
-      showAlert("Invalid File", "Please select a .xlsx file.");
+    if (!isImportFile(file.name)) {
+      showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) file.");
       return;
     }
     setSelectedFile(file);
@@ -199,20 +200,16 @@ export default function HodProgramCoursesScreen() {
     }
     try {
       setUploading(true);
-      const result = await importCoursesFromExcel(selectedFile);
-      const inserted = result.insertedCourses || result.InsertedCourses || [];
-      let linkedCount = 0;
-      for (const course of inserted) {
-        const id = courseIdOf(course);
-        if (!id) continue;
-        const ok = await linkCourse(id);
-        if (ok) linkedCount += 1;
-      }
+      const result = await importCoursesFromExcel(selectedFile, program.programId);
+      const linkedCount = result.linkedCount ?? result.LinkedCount ?? 0;
+      const matched = result.matchedCount ?? result.MatchedCount ?? 0;
+      const errors = result.errors || result.Errors || [];
       showAlert(
         "Import Completed",
-        `Inserted: ${result.insertedCount ?? inserted.length ?? 0}
+        `New courses created: ${result.insertedCount ?? 0}
+Already existed (reused): ${matched}
 Linked to this program: ${linkedCount}
-Skipped: ${result.skippedCount ?? 0}`
+Skipped: ${result.skippedCount ?? 0}${errors.length ? `\nErrors: ${errors.length}\n${errors.slice(0, 5).join("\n")}` : ""}`
       );
       setUploadVisible(false);
       setActionVisible(false);
@@ -581,7 +578,7 @@ Skipped: ${result.skippedCount ?? 0}`
           >
             <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">Upload catalog file</h2>
             <label className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-gray-100 px-3 font-bold text-gray-600 dark:bg-[#122427] dark:text-gray-300">
-              <input type="file" accept=".xlsx" className="hidden" onChange={pickFile} />
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickFile} />
               {selectedFile ? selectedFile.name : "Browse"}
             </label>
             <button

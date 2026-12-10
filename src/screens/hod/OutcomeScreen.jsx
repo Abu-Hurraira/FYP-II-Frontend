@@ -13,6 +13,7 @@ import {
   isOldOutcome,
 } from "../../utils/outcomeArchivedView";
 import { listOutcomeCatalogVersions, applyOutcomeCatalog } from "../../api/outcomeCatalogApi";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 const PLO_MAX_COUNT = 12;
 
@@ -288,8 +289,8 @@ const OutcomeScreen = ({
   const pickFile = (e) => {
     const f = e.target.files?.[0];
     if (f) {
-      if (!f.name?.toLowerCase().endsWith(".xlsx")) {
-        showAlert("Invalid File", "Please select a .xlsx file.");
+      if (!isImportFile(f.name)) {
+        showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) file.");
         return;
       }
       setSelectedFile(f);
@@ -465,7 +466,7 @@ const OutcomeScreen = ({
           <div className="max-h-[calc(100dvh-1.5rem)] sm:max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 shadow-xl dark:bg-[#0c181a] dark:text-white" onClick={(e) => e.stopPropagation()} role="presentation">
             <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">Upload New {type}s file</h2>
             <label className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-gray-100 px-3 font-bold text-gray-600 dark:bg-[#122427] dark:text-gray-300">
-              <input type="file" accept=".xlsx" className="hidden" onChange={pickFile} />
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickFile} />
               {selectedFile ? selectedFile.name : "Browse"}
             </label>
             <button

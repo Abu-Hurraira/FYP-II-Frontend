@@ -16,6 +16,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import AddHeaderButton from "../../components/AddHeaderButton.jsx";
 import ListRowActions from "../../components/ListRowActions.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 export default function HodOfferedCoursesScreen() {
   const { user } = useContext(AuthContext);
@@ -88,8 +89,8 @@ export default function HodOfferedCoursesScreen() {
   const pickExcelFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.name?.toLowerCase().endsWith(".xlsx")) {
-      showAlert("Invalid File", "Please select a .xlsx Excel file.");
+    if (!isImportFile(file.name)) {
+      showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) file.");
       return;
     }
     setSelectedFile(file);
@@ -294,7 +295,7 @@ Errors: ${result.errorCount || 0}${errorPreview}`
           <div className="max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 shadow-xl dark:bg-[#0c181a] dark:text-white" onClick={(e) => e.stopPropagation()} role="presentation">
             <h2 className="mb-4 text-center text-lg font-semibold text-gray-900 dark:text-white">Upload Offered Courses File</h2>
             <label className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-gray-100 px-3 text-sm text-gray-700 dark:bg-[#122427] dark:text-gray-300">
-              <input type="file" accept=".xlsx" className="hidden" onChange={pickExcelFile} />
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickExcelFile} />
               {selectedFile ? selectedFile.name : "Browse"}
             </label>
             <button type="button" disabled={uploading} onClick={handleUpload} className="mt-4 min-h-[44px] w-full rounded-xl py-3 font-black text-white disabled:opacity-60" style={{ backgroundColor: theme.colors.primaryDark }}>

@@ -33,6 +33,7 @@ import {
 import { showAlert, showConfirm } from "../../utils/dialogs";
 
 import { GRADER_ROLE_ID } from "../../utils/constants";
+import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 function facultyRowsForTeacherPicker(facultyList) {
   return (facultyList || []).filter((u) => {
@@ -451,8 +452,8 @@ const GraderAllocationsScreen = () => {
   const pickGraderImportFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.name?.toLowerCase().endsWith(".xlsx")) {
-      showAlert("Invalid File", "Please select a .xlsx Excel file.");
+    if (!isImportFile(file.name)) {
+      showAlert("Invalid File", "Please select an Excel (.xlsx) or Word (.docx) file.");
       return;
     }
     setGraderImportFile(file);
@@ -694,7 +695,7 @@ const GraderAllocationsScreen = () => {
                   style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--border)", color: "var(--text)" }}
                   value={graderSearch}
                   onChange={(e) => setGraderSearch(e.target.value)}
-                  placeholder="e.g. aliislam@gmail.com or 23-ARID-0123"
+                  placeholder="e.g. aliislam@gmail.com or 2023-Arid-0123"
                 />
                 <div
                   className="mt-2 max-h-48 overflow-y-auto rounded-lg border"
@@ -861,13 +862,13 @@ const GraderAllocationsScreen = () => {
                 ))}
               </AppSelect>
 
-              <label className="text-sm font-extrabold" style={{ color: "var(--text)" }}>Search by ARID (XX-ARID-XXXX)</label>
+              <label className="text-sm font-extrabold" style={{ color: "var(--text)" }}>Search by ARID (YYYY-Arid-NNNN)</label>
               <input
                 className="w-full rounded-lg border px-3 py-2"
                 style={{ backgroundColor: "var(--surface-2)", borderColor: "var(--border)", color: "var(--text)" }}
                 value={aridSearch}
                 onChange={(e) => setAridSearch(e.target.value)}
-                placeholder="e.g. 24-ARID-1234"
+                placeholder="e.g. 2024-Arid-1234"
               />
             </div>
 
@@ -957,9 +958,9 @@ const GraderAllocationsScreen = () => {
           <div className="max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 shadow-xl dark:bg-[#0c181a] dark:text-white" onClick={(e) => e.stopPropagation()} role="presentation">
             <div className="mb-4 flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Add grader (Excel)</h2>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Add grader (Excel or Word)</h2>
                 <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                  Upload a .xlsx file with student ARIDs from the selected program. Each valid row creates a grader user.
+                  Upload an Excel or Word file with student ARIDs from the selected program. Each valid row creates a grader user.
                 </p>
               </div>
               <button type="button" onClick={() => setGraderImportModalVisible(false)} className="text-2xl text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
@@ -1008,8 +1009,8 @@ const GraderAllocationsScreen = () => {
             </AppSelect>
 
             <label className="flex h-12 cursor-pointer items-center rounded-lg bg-gray-100 px-3 text-gray-600">
-              <input type="file" accept=".xlsx" className="hidden" onChange={pickGraderImportFile} />
-              {graderImportFile ? graderImportFile.name : "Select .xlsx file (ARID or email column)"}
+              <input type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={pickGraderImportFile} />
+              {graderImportFile ? graderImportFile.name : "Select Excel or Word file (ARID or email column)"}
             </label>
             <button
               type="button"

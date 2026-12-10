@@ -10,7 +10,6 @@ import {
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
-import { exportAwardListPdf } from "../../utils/exportAwardListPdf";
 import { calculateGradeAndQPoint, numberToWords } from "../../utils/gradeHelpers";
 import { getStudentPloResults } from "../../api/cloAttainmentApi";
 
@@ -216,7 +215,10 @@ export default function TeacherCourseResultsScreen() {
       return;
     }
     const filename = `Award_List_${courseCode || "Course"}_${sectionName || "Section"}.pdf`;
-    exportAwardListPdf("award-list-document", filename);
+    // PDF libraries (~550 KB) load only when a PDF is actually exported.
+    import("../../utils/exportAwardListPdf")
+      .then(({ exportAwardListPdf }) => exportAwardListPdf("award-list-document", filename))
+      .catch((error) => showAlert("PDF export failed", error?.message || "Could not create the PDF."));
   };
 
   const handleSaveBestOf = async () => {
@@ -583,13 +585,16 @@ export default function TeacherCourseResultsScreen() {
                           const ploFail = ploFailMap[row.studentId];
                           const failedByPlo = Boolean(ploFail?.failed);
                           const failCodes = ploFail?.codes ?? [];
-                          const failBg = failedByPlo ? "bg-red-100" : "";
-                          const inputBg = failedByPlo
+                          // Grade D or F (or a failed PLO) marks the whole row red.
+                          const lowGrade = ["D", "F"].includes(String(grade).toUpperCase());
+                          const redRow = failedByPlo || lowGrade;
+                          const failBg = redRow ? "bg-red-100" : "";
+                          const inputBg = redRow
                             ? "bg-red-50"
                             : "bg-amber-50/50";
 
                           return (
-                            <tr key={row.studentId || idx} className={`border-t border-black ${failedByPlo ? "bg-red-100" : "hover:bg-gray-50"}`}>
+                            <tr key={row.studentId || idx} className={`border-t border-black ${redRow ? "bg-red-100" : "hover:bg-gray-50"}`}>
                               <td className={`border border-black px-1.5 py-1 font-bold ${failBg}`}>{idx + 1}</td>
                               <td className={`border border-black px-2 py-1 font-mono font-semibold whitespace-nowrap ${failBg}`}>{row.aridNo}</td>
                               <td className={`border border-black px-2 py-1 text-left font-bold uppercase ${failBg}`}>
@@ -642,7 +647,7 @@ export default function TeacherCourseResultsScreen() {
                               </td>
 
                               {/* Auto-Calculated Theory Total */}
-                              <td className={`border border-black px-1.5 py-1 font-bold ${failedByPlo ? "bg-red-100" : "bg-gray-50"}`}>
+                              <td className={`border border-black px-1.5 py-1 font-bold ${redRow ? "bg-red-100" : "bg-gray-50"}`}>
                                 {theoryTotal % 1 === 0 ? theoryTotal.toFixed(0) : theoryTotal.toFixed(2)}
                               </td>
 
@@ -664,7 +669,7 @@ export default function TeacherCourseResultsScreen() {
                               </td>
 
                               {/* Auto-Calculated Grand Total */}
-                              <td className={`border border-black px-1.5 py-1 font-black ${failedByPlo ? "bg-red-100 text-red-950" : "bg-emerald-50 text-emerald-950"}`}>
+                              <td className={`border border-black px-1.5 py-1 font-black ${redRow ? "bg-red-100 text-red-950" : "bg-emerald-50 text-emerald-950"}`}>
                                 {grandTotal % 1 === 0 ? grandTotal.toFixed(0) : grandTotal.toFixed(2)}
                               </td>
 
@@ -674,7 +679,7 @@ export default function TeacherCourseResultsScreen() {
                               </td>
 
                               {/* Auto-Calculated Grade */}
-                              <td className={`border border-black px-1.5 py-1 font-black text-center ${failedByPlo ? "text-red-800 bg-red-100" : grade === "F" ? "text-red-700 bg-red-100" : "bg-emerald-100 text-emerald-900"}`}>
+                              <td className={`border border-black px-1.5 py-1 font-black text-center ${redRow ? "text-red-700 bg-red-200" : "bg-emerald-100 text-emerald-900"}`}>
                                 {grade}
                               </td>
 

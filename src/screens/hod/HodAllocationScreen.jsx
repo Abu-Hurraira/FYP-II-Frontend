@@ -9,6 +9,7 @@ import { showAlert, showConfirm } from "../../utils/dialogs";
 import {
   buildSectionAAllocations,
   countVisibleTicks,
+  isSectionA,
   normalizeAllocationRow,
   rowHasAnyPermission,
   rowsEqual,
@@ -56,6 +57,15 @@ function buildTeacherCourseGroups(offeredCourses) {
     if (courseCmp !== 0) return courseCmp;
     return String(a.teacherName).localeCompare(String(b.teacherName));
   });
+}
+
+/** The single section of a teacher-course row that receives the permissions. */
+function pickPermissionSection(members, savedRows) {
+  const holder = members.find((course) =>
+    rowHasAnyPermission(normalizeAllocationRow(savedRows[String(course.offeredCourseId)]))
+  );
+  if (holder) return holder;
+  return members.find((course) => isSectionA(course.sectionName)) ?? members[0];
 }
 
 /** A teacher-course row is ticked when any of its sections holds that permission. */
@@ -225,11 +235,18 @@ export default function HodAllocationScreen() {
         for (const group of groups) {
           const draft = normalizeAllocationRow(draftGroupRows[group.key]);
           const changed = !rowsEqual(draft, savedGroupRows[group.key]);
+          // Permission is for ONE section only: the section that already holds it,
+          // otherwise the teacher's A section, otherwise their first section.
+          const primary = changed ? pickPermissionSection(group.members, savedRows) : null;
           for (const course of group.members) {
             const id = String(course.offeredCourseId);
             if (!id || id === "undefined") continue;
             // Untouched rows keep exactly what was saved (e.g. the first-time Section A allocation).
-            programAllocations[id] = changed ? { ...draft } : normalizeAllocationRow(savedRows[id]);
+            programAllocations[id] = !changed
+              ? normalizeAllocationRow(savedRows[id])
+              : course === primary
+                ? { ...draft }
+                : normalizeAllocationRow(null);
           }
         }
       } else {

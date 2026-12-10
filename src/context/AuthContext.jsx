@@ -6,6 +6,7 @@ import {
   setUnauthorizedHandler,
 } from "../api/apiClient";
 import { normalizeAuthUser } from "../utils/helpers";
+import { switchUserRole } from "../api/authApi";
 
 const STORAGE_KEY = "user";
 
@@ -37,6 +38,13 @@ export const AuthProvider = ({ children }) => {
       console.error("Failed to clear user", e);
     }
     clearAuthToken();
+  };
+
+  /** Student <-> Grader of the same person: swaps the session to the linked account. */
+  const switchRole = async (role) => {
+    const response = await switchUserRole(role);
+    await login(response?.user || response?.User, response?.token || response?.Token);
+    return response;
   };
 
   const updateStoredUser = async (userData) => {
@@ -77,7 +85,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout, updateStoredUser }}>
+    <AuthContext.Provider value={{ user, isLoading, login, logout, updateStoredUser, switchRole }}>
       {children}
     </AuthContext.Provider>
   );

@@ -50,6 +50,7 @@ function getTopicCoverageDetails(topic) {
 
 export default function HodWeeklyStatusScreen() {
   const { offeredCourseId: oc } = useParams();
+  const navigate = useNavigate();
   const offeredCourseId = Number(oc);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);

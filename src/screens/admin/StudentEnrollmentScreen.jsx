@@ -20,6 +20,8 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import AddHeaderButton from "../../components/AddHeaderButton.jsx";
 import theme from "../../styles/theme";
 import { showAlert, showConfirm } from "../../utils/dialogs";
+import { ARID_FORMAT_HINT, ARID_PLACEHOLDER, normalizeAridNumber } from "../../utils/arid";
+import { IMPORT_ACCEPT } from "../../utils/importFile";
 
 const NEW_STUDENT_VALUE = "__new__";
 
@@ -297,6 +299,10 @@ export default function StudentEnrollmentScreen() {
       showAlert("Required", "Enter student name and ARID / Reg no.");
       return;
     }
+    if (!pickedExistingStudent && !normalizeAridNumber(form.aridNo)) {
+      showAlert("Invalid ARID", ARID_FORMAT_HINT);
+      return;
+    }
     if (pickedAlreadyEnrolled) {
       showAlert("Already enrolled", "This student is already enrolled in the selected course.");
       return;
@@ -314,7 +320,7 @@ export default function StudentEnrollmentScreen() {
           sectionId: Number(form.sectionId),
           offeredCourseId: Number(form.offeredCourseId),
           fullName: form.fullName.trim(),
-          aridNo: form.aridNo.trim(),
+          aridNo: normalizeAridNumber(form.aridNo),
           email: form.email.trim() || null,
         });
       }
@@ -346,12 +352,16 @@ export default function StudentEnrollmentScreen() {
       showAlert("Required", "Name, ARID, and section are required.");
       return;
     }
+    if (!normalizeAridNumber(editForm.aridNo)) {
+      showAlert("Invalid ARID", ARID_FORMAT_HINT);
+      return;
+    }
     try {
       setSaving(true);
       const result = await updateStudent(editStudent.studentId ?? editStudent.StudentId, {
         sectionId: Number(editForm.sectionId),
         fullName: editForm.fullName.trim(),
-        aridNo: editForm.aridNo.trim(),
+        aridNo: normalizeAridNumber(editForm.aridNo),
         email: editForm.email.trim() || null,
       });
       showAlert("Updated", result.message || "Student updated.");
@@ -432,7 +442,7 @@ export default function StudentEnrollmentScreen() {
       return;
     }
     if (!selectedFile) {
-      showAlert("Required", "Choose an Excel (.xlsx) file.");
+      showAlert("Required", "Choose an Excel (.xlsx) or Word (.docx) file.");
       return;
     }
     try {
@@ -524,11 +534,11 @@ export default function StudentEnrollmentScreen() {
           <label className="mt-3 flex h-11 cursor-pointer items-center rounded-lg bg-gray-100 px-3 text-sm">
             <input
               type="file"
-              accept=".xlsx"
+              accept={IMPORT_ACCEPT}
               className="hidden"
               onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
             />
-            {selectedFile ? selectedFile.name : "Select .xlsx file"}
+            {selectedFile ? selectedFile.name : "Select Excel or Word file"}
           </label>
           <button
             type="button"
@@ -656,7 +666,7 @@ export default function StudentEnrollmentScreen() {
             ) : isNewStudent ? (
               <>
                 <input className="mb-3 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white" placeholder="e.g. Ali Khan" value={form.fullName} onChange={(e) => setForm((prev) => ({ ...prev, fullName: e.target.value }))} />
-                <input className="mb-3 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white" placeholder="e.g. 23-Arid-0000" value={form.aridNo} onChange={(e) => setForm((prev) => ({ ...prev, aridNo: e.target.value }))} />
+                <input className="mb-3 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white" placeholder={ARID_PLACEHOLDER} value={form.aridNo} onChange={(e) => setForm((prev) => ({ ...prev, aridNo: e.target.value }))} />
                 <input className="mb-4 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white" placeholder="e.g. ali@biit.edu.pk (optional)" value={form.email} onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))} />
               </>
             ) : (
@@ -677,7 +687,7 @@ export default function StudentEnrollmentScreen() {
           <div className="max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 shadow-xl dark:bg-[#0c181a] dark:text-white" onClick={(e) => e.stopPropagation()} role="presentation">
             <h2 className="mb-4 text-center text-lg font-semibold text-gray-900 dark:text-white">Student enrollments</h2>
             <input className="mb-3 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white" placeholder="e.g. Ali Khan" value={editForm.fullName} onChange={(e) => setEditForm((prev) => ({ ...prev, fullName: e.target.value }))} />
-            <input className="mb-3 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white" placeholder="e.g. 23-Arid-0000" value={editForm.aridNo} onChange={(e) => setEditForm((prev) => ({ ...prev, aridNo: e.target.value }))} />
+            <input className="mb-3 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white" placeholder={ARID_PLACEHOLDER} value={editForm.aridNo} onChange={(e) => setEditForm((prev) => ({ ...prev, aridNo: e.target.value }))} />
             <input className="mb-3 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white" placeholder="e.g. ali@biit.edu.pk (optional)" value={editForm.email} onChange={(e) => setEditForm((prev) => ({ ...prev, email: e.target.value }))} />
             <label className="mb-3 block text-xs font-extrabold text-gray-600 dark:text-gray-300">
               Section

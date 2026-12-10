@@ -46,7 +46,7 @@ const LoginScreen = () => {
     event?.preventDefault?.();
 
     if (!email.trim() || !password.trim()) {
-      showAlert("Missing Information", "Email and password are required.");
+      showAlert("Missing Information", "Email (or ARID number) and password are required.");
       return;
     }
 
@@ -74,7 +74,7 @@ const LoginScreen = () => {
       {/* LEFT PANEL: Showcase with wireframe arcs & typography    */}
       {/* ========================================================= */}
       <aside
-        className="relative flex w-full shrink-0 flex-col justify-between overflow-hidden p-8 sm:p-12 lg:w-[50%] xl:w-[52%] 2xl:w-[54%]"
+        className="relative flex w-full shrink-0 flex-col justify-between overflow-hidden px-6 py-5 sm:p-8 lg:p-12 lg:w-[50%] xl:w-[52%] 2xl:w-[54%]"
         style={{
           background: "radial-gradient(circle at 20% 25%, #168042 0%, #126333 45%, #0b3d1f 85%, #072613 100%)",
         }}
@@ -103,7 +103,7 @@ const LoginScreen = () => {
             <img
               src={logoUrl}
               alt="BIIT Logo"
-              className="h-16 w-16 object-contain sm:h-20 sm:w-20 md:h-24 md:w-24 drop-shadow-md"
+              className="h-12 w-12 object-contain sm:h-16 sm:w-16 lg:h-24 lg:w-24 drop-shadow-md"
             />
           </div>
 
@@ -113,21 +113,21 @@ const LoginScreen = () => {
         </div>
 
         {/* Main Content Area - Shifted higher up */}
-        <div className="relative z-10 mt-6 mb-auto py-2 sm:mt-10 lg:mt-8">
+        <div className="relative z-10 mt-3 mb-auto sm:mt-5 lg:mt-8 lg:py-2 [@media(max-width:1023px)_and_(max-height:620px)]:hidden">
           {/* Bold Large Title */}
-          <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl xl:text-[3.25rem] xl:leading-[1.12]">
+          <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-4xl xl:text-[3.25rem] xl:leading-[1.12]">
             Teacher Folder
             <br />
             Management System
           </h1>
 
           {/* Subtitle from user reference */}
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-emerald-100/90 sm:text-base">
+          <p className="mt-4 hidden max-w-md text-sm leading-relaxed text-emerald-100/90 sm:text-base lg:block">
             Organize, manage and access your folders securely and efficiently.
           </p>
 
           {/* Feature List from user reference */}
-          <div className="mt-6 space-y-3.5 sm:mt-7 sm:space-y-4">
+          <div className="mt-6 hidden space-y-3.5 sm:mt-7 sm:space-y-4 lg:block">
             {/* 1. Organized Folders */}
             <div className="flex items-center gap-3.5 sm:gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-400/25 bg-emerald-950/60 text-white shadow-sm sm:h-11 sm:w-11">
@@ -199,7 +199,7 @@ const LoginScreen = () => {
         </div>
 
         {/* Footer Copyright */}
-        <div className="relative z-10 pt-4">
+        <div className="relative z-10 hidden pt-4 lg:block">
           <p className="text-xs font-medium text-white/60">
             © 2026 Teacher Folder Management System • BIIT. All rights reserved.
           </p>
@@ -209,17 +209,17 @@ const LoginScreen = () => {
       {/* ========================================================= */}
       {/* RIGHT PANEL: Clean Modern Login Form                      */}
       {/* ========================================================= */}
-      <main className="relative flex w-full flex-1 flex-col justify-between overflow-y-auto bg-white px-6 py-8 sm:px-12 sm:py-10 lg:w-[50%] xl:w-[48%] 2xl:w-[46%] dark:bg-[#071113]">
+      <main className="relative flex w-full flex-1 flex-col justify-between overflow-y-auto bg-white px-6 py-5 sm:px-12 sm:py-8 lg:py-10 lg:w-[50%] xl:w-[48%] 2xl:w-[46%] dark:bg-[#071113]">
         {/* Top Header Row with ThemeToggle (removed redundant logo/title as requested) */}
-        <div className="flex items-center justify-end pb-2 sm:pb-4">
+        <div className="hidden items-center justify-end pb-4 lg:flex">
           <div className="hidden lg:block">
             <ThemeToggle variant="login" />
           </div>
         </div>
 
         {/* Centered Login Card */}
-        <div className="my-auto w-full max-w-[420px] self-center py-4">
-          <div className="mb-8">
+        <div className="my-auto w-full max-w-[420px] self-center py-1 lg:py-4">
+          <div className="mb-5 lg:mb-8">
             <h2 className="text-2xl font-black tracking-tight text-gray-900 sm:text-3xl dark:text-white">
               Welcome Back!
             </h2>
@@ -228,26 +228,26 @@ const LoginScreen = () => {
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form onSubmit={handleLogin} className="space-y-4 lg:space-y-5">
             {/* Email Field */}
             <div>
               <label
                 htmlFor="login-email"
                 className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300"
               >
-                Email Address
+                Email or ARID Number
               </label>
               <div className="relative">
                 <input
                   id="login-email"
-                  type="email"
-                  inputMode="email"
+                  type="text"
+                  autoComplete="username"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@biit.edu.pk"
+                  placeholder="Email, or ARID no. for students (2024-Arid-0101)"
                   className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3.5 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#15803d] focus:bg-white focus:ring-4 focus:ring-[#15803d]/10 dark:border-gray-800 dark:bg-[#0c181a] dark:text-white dark:placeholder:text-gray-500 dark:focus:border-[#34d399] dark:focus:ring-[#34d399]/15"
                 />
               </div>
@@ -338,7 +338,7 @@ const LoginScreen = () => {
         </div>
 
         {/* Bottom subtle copyright on right side for balance */}
-        <div className="pt-6 text-center text-[11px] text-gray-400 dark:text-gray-600">
+        <div className="pt-4 text-center text-[11px] text-gray-400 lg:pt-6 dark:text-gray-600 [@media(max-width:1023px)_and_(max-height:620px)]:hidden">
           Version 1.0.0
         </div>
       </main>

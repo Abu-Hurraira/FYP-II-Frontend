@@ -90,6 +90,13 @@ export async function getStudentPloResults(offeredCourseId, teacherUserId) {
   );
 }
 
+/** Student × PLO matrix: program PLO %, per-course PLO %, CLO breakdown and improvement suggestions. */
+export async function getStudentPloMatrix(programId, studentId) {
+  return await request(
+    `/CloAttainment/program/${encodeURIComponent(programId)}/student/${encodeURIComponent(studentId)}/plo-matrix`
+  );
+}
+
 export async function getStudentProgramPloSummary(programId, studentId) {
   return await request(
     `/CloAttainment/program/${encodeURIComponent(programId)}/student/${encodeURIComponent(studentId)}/plo-summary`

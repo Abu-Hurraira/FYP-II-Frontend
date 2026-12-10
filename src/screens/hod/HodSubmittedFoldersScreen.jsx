@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getHodSubmittedFolders } from "../../api/hodApi";
+import { downloadApprovedFolderZip } from "../../api/teacherApi";
 import { approveSubmittedFolder, rejectSubmittedFolder, unlockSubmittedFolder } from "../../api/hodFolderReviewApi";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useHodProgram } from "../../context/HodProgramContext.jsx";
@@ -21,6 +22,24 @@ export default function HodSubmittedFoldersScreen() {
   const [folders, setFolders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  const handleDownload = async (item) => {
+    if (downloadingId) return;
+    try {
+      setDownloadingId(item.offeredCourseId);
+      const program = item.programCode || item.programName;
+      await downloadApprovedFolderZip(
+        item.offeredCourseId,
+        hodUserId,
+        `${item.courseTitle} - ${item.sectionName}${program ? ` (${program})` : ""} - ${item.teacherName || "Teacher"} Course Folder.zip`
+      );
+    } catch (error) {
+      showAlert("Download failed", error.message);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
 
@@ -207,6 +226,22 @@ export default function HodSubmittedFoldersScreen() {
                         Unlock
                       </button>
                     )}
+                    <button
+                      type="button"
+                      disabled={downloadingId === item.offeredCourseId}
+                      onClick={() => handleDownload(item)}
+                      title="Download this folder with its current contents (ZIP)"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                    >
+                      {downloadingId === item.offeredCourseId ? (
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-300 border-t-transparent" />
+                      ) : (
+                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                        </svg>
+                      )}
+                      Download
+                    </button>
                     <button
                       type="button"
                       disabled={busy}

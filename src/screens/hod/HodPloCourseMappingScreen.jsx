@@ -475,12 +475,12 @@ export default function HodPloCourseMappingScreen() {
 
       {mappingModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6"
           onClick={closeMappingModal}
           role="presentation"
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:max-h-[85vh] sm:p-6"
             onClick={(e) => e.stopPropagation()}
             role="presentation"
           >

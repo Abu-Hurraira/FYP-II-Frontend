@@ -180,7 +180,7 @@ export default function HodProgramsScreen() {
             {search ? "No programs match your search." : "No programs yet."}
           </p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {visiblePrograms.map((item) => {
               const id = item.programId ?? item.ProgramId;
               const name = item.programName || item.ProgramName;
@@ -198,26 +198,26 @@ export default function HodProgramsScreen() {
                       openProgram(item);
                     }
                   }}
-                  className="cursor-pointer rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition hover:border-emerald-200"
+                  className="cursor-pointer rounded-xl border border-gray-100 bg-white px-4 py-2.5 shadow-sm transition hover:border-gray-300 hover:bg-gray-50/60"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
-                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-transparent dark:text-white">
+                        <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422A12.083 12.083 0 0112 20.5a12.083 12.083 0 01-6.16-1.922L12 14z" />
                         </svg>
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-lg font-bold text-gray-900">{name}</h2>
+                          <h2 className="text-base font-bold text-gray-900">{name}</h2>
                           {code ? (
                             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                               {code}
                             </span>
                           ) : null}
                         </div>
-                        <p className="mt-2 text-sm text-gray-500">
+                        <p className="mt-0.5 text-xs text-gray-500">
                           {code ? `Program Code: ${code}` : "Program"}
                           <span className="mx-2 text-gray-300">·</span>
                           Sessions: {sessions}
@@ -231,7 +231,7 @@ export default function HodProgramsScreen() {
                           event.stopPropagation();
                           openEdit(item);
                         }}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
                         aria-label="Edit program"
                       >
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -244,7 +244,7 @@ export default function HodProgramsScreen() {
                           event.stopPropagation();
                           handleDelete(item);
                         }}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-red-200 text-red-500 hover:bg-red-50"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 text-red-500 hover:bg-red-50"
                         aria-label="Delete program"
                       >
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

@@ -65,6 +65,12 @@ export async function getTeacherAllocatedTasks(teacherUserId, programId) {
   }));
 }
 
+/** Every task of one course section with whether it is complete (HOD tasks + course work). */
+export async function getCourseChecklist(offeredCourseId, teacherUserId) {
+  const qs = teacherUserId ? `?teacherUserId=${encodeURIComponent(teacherUserId)}` : "";
+  return await request(`/HodUploadAllocation/offered-course/${offeredCourseId}/checklist${qs}`, { timeoutMs: 60000 });
+}
+
 export async function saveHodUploadAllocation(config, hodUserId) {
   const allocations = config?.allocations ?? {};
   const payload = {

@@ -216,8 +216,19 @@ export default function HodCloApprovalsScreen() {
         getPendingCloApprovals().catch(() => []),
         hodUserId ? getHodContentReviewQueue(hodUserId).catch(() => []) : Promise.resolve([]),
       ]);
-      setGroups(cloData || []);
-      setReviewQueue(queueData || []);
+      const cloGroups = cloData || [];
+      // A CLO submission is already listed under "CLO Approvals"; do not list it twice.
+      const cloProgramCourseIds = new Set(cloGroups.map((g) => Number(g.programCourseId)));
+      setGroups(cloGroups);
+      setReviewQueue(
+        (queueData || []).filter(
+          (item) =>
+            !(
+              String(item.contentTypeCode || "").toLowerCase() === "clos" &&
+              cloProgramCourseIds.has(Number(item.programCourseId))
+            )
+        )
+      );
     } catch (error) {
       showAlert("Error", error.message);
     } finally {

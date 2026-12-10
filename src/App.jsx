@@ -9,6 +9,7 @@ import TeacherLayout from "./layouts/TeacherLayout.jsx";
 import AdminLayout from "./layouts/AdminLayout.jsx";
 import HodLayout from "./layouts/HodLayout.jsx";
 import GraderLayout from "./layouts/GraderLayout.jsx";
+import StudentLayout from "./layouts/StudentLayout.jsx";
 import { getHodWorkMode } from "./components/WorkModeToggle.jsx";
 
 /* Lazy: screens load only when the route is visited */
@@ -76,6 +77,10 @@ const GraderHomeScreen = lazy(() => import("./screens/grader/GraderHomeScreen.js
 const GraderCourseMenuScreen = lazy(() => import("./screens/grader/GraderCourseMenuScreen.jsx"));
 const GraderExamSamplesScreen = lazy(() => import("./screens/grader/GraderExamSamplesScreen.jsx"));
 const GraderExamMarksScreen = lazy(() => import("./screens/grader/GraderExamMarksScreen.jsx"));
+const StudentHomeScreen = lazy(() => import("./screens/student/StudentHomeScreen.jsx"));
+const StudentCourseScreen = lazy(() => import("./screens/student/StudentCourseScreen.jsx"));
+const StudentPloResultsScreen = lazy(() => import("./screens/student/StudentPloResultsScreen.jsx"));
+const StudentProfileScreen = lazy(() => import("./screens/student/StudentProfileScreen.jsx"));
 
 export const normalizeRole = (user) => {
   const rawRoleId =
@@ -114,6 +119,7 @@ export const normalizeRole = (user) => {
   if (normalized.includes("teacher")) return "teacher";
   if (normalized.includes("hod")) return "hod";
   if (normalized.includes("grader")) return "grader";
+  if (normalized.includes("student")) return "student";
   return normalized;
 };
 
@@ -129,6 +135,7 @@ function RoleHomeRedirect() {
   if (role === "teacher" || role === "faculty")
     return <Navigate to="/teacher" replace />;
   if (role === "grader") return <Navigate to="/grader" replace />;
+  if (role === "student") return <Navigate to="/student" replace />;
   return <Navigate to="/login" replace />;
 }
 
@@ -275,6 +282,22 @@ const App = () => {
         <Route path="course/:offeredCourseId/final-exams" element={<LazyPage><TeacherAssignmentsScreen key="grader-final" variant="Final" /></LazyPage>} />
         <Route path="course/:offeredCourseId/component-marks" element={<LazyPage><TeacherComponentMarksScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/assessments/:assessmentId/marks" element={<LazyPage><TeacherAssessmentMarksScreen /></LazyPage>} />
+      </Route>
+
+      <Route
+        path="/student"
+        element={
+          <RequireAuth roles={["student"]}>
+            <StudentLayout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<LazyPage><StudentHomeScreen /></LazyPage>} />
+        <Route path="course/:offeredCourseId" element={<LazyPage><StudentCourseScreen /></LazyPage>} />
+        <Route path="course/:offeredCourseId/:section" element={<LazyPage><StudentCourseScreen /></LazyPage>} />
+        <Route path="course/:offeredCourseId/:section/:assessmentId" element={<LazyPage><StudentCourseScreen /></LazyPage>} />
+        <Route path="plo-results" element={<LazyPage><StudentPloResultsScreen /></LazyPage>} />
+        <Route path="profile" element={<LazyPage><StudentProfileScreen /></LazyPage>} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
