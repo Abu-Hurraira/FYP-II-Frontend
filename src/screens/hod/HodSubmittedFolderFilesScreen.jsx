@@ -14,6 +14,22 @@ function formatDate(value) {
   return date.toLocaleString();
 }
 
+// Remarks can hold internal tags such as "AssessmentID=1228;Purpose=Question Paper;Staging=1".
+// Show only the readable parts: the purpose value and any plain note.
+function displayRemarks(value) {
+  const parts = String(value || "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const eq = part.indexOf("=");
+      if (eq < 0) return part;
+      return part.slice(0, eq).trim().toLowerCase() === "purpose" ? part.slice(eq + 1).trim() : "";
+    })
+    .filter(Boolean);
+  return parts.join(" · ");
+}
+
 export default function HodSubmittedFolderFilesScreen() {
   const { offeredCourseId, directoryId } = useParams();
   const location = useLocation();
@@ -176,8 +192,8 @@ export default function HodSubmittedFolderFilesScreen() {
                     >
                       <div className="min-w-0 flex-1">
                         <p className="break-all text-sm font-semibold text-gray-900">{file.fileName ?? file.FileName}</p>
-                        {file.remarks ?? file.Remarks ? (
-                          <p className="mt-1 text-xs text-gray-500">{file.remarks ?? file.Remarks}</p>
+                        {displayRemarks(file.remarks ?? file.Remarks) ? (
+                          <p className="mt-1 text-xs text-gray-500">{displayRemarks(file.remarks ?? file.Remarks)}</p>
                         ) : null}
                         {uploadedAt ? (
                           <p className="mt-1 text-xs text-gray-400">Uploaded: {uploadedAt}</p>

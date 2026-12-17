@@ -3,7 +3,7 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { getTeacherGraderTasks, saveGraderTasks } from "../../api/graderTasksApi";
 import { useHodProgram } from "../../context/HodProgramContext.jsx";
-import { deleteGraderAllocation } from "../../api/graderAllocationsApi";
+import { createTeacherGrader, deleteGraderAllocation } from "../../api/graderAllocationsApi";
 import { getAuthUserId } from "../../utils/helpers";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 
@@ -39,6 +39,105 @@ function draftFromCourse(course) {
   };
 }
 
+const EMPTY_GRADER_FORM = { graderType: "Student", fullName: "", aridNo: "", email: "", password: "" };
+const ARID_PATTERN = /^\s*\d{4}-arid-\d{4}\s*$/i;
+
+/** Manual "Create grader account" form: the account is allocated to the signed-in teacher. */
+function CreateGraderModal({ teacherUserId, onClose, onCreated }) {
+  const [form, setForm] = useState(EMPTY_GRADER_FORM);
+  const [saving, setSaving] = useState(false);
+  const isStudent = form.graderType === "Student";
+  const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const fullName = form.fullName.trim();
+    const email = form.email.trim();
+    const aridNo = form.aridNo.trim();
+    if (!fullName) return showAlert("Validation Error", "Full name is required.");
+    if (isStudent && !ARID_PATTERN.test(aridNo)) {
+      return showAlert("Validation Error", "Enter the student's ARID number, e.g. 2023-Arid-0184.");
+    }
+    if (!isStudent && aridNo && !ARID_PATTERN.test(aridNo)) {
+      return showAlert("Validation Error", "ARID number must look like 2023-Arid-0184, or leave it empty.");
+    }
+    if (!email || !email.includes("@")) return showAlert("Validation Error", "A valid email is required.");
+    if (form.password.trim().length < 6) return showAlert("Validation Error", "Password must be at least 6 characters.");
+    try {
+      setSaving(true);
+      const result = await createTeacherGrader({
+        teacherUserId,
+        fullName,
+        email,
+        password: form.password,
+        graderType: form.graderType,
+        aridNo: aridNo || null,
+      });
+      onCreated(result, { email, fullName });
+    } catch (error) {
+      showAlert("Error", error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const inputClass =
+    "mb-3 mt-1 min-h-[40px] w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white";
+  const labelClass = "text-sm font-extrabold text-gray-700 dark:text-gray-300";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs sm:p-4" onClick={onClose} role="presentation">
+      <form
+        onSubmit={submit}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-[#f8fafc] p-4 shadow-xl sm:max-h-[90vh] sm:p-6 dark:bg-[#0c181a] dark:text-white"
+      >
+        <div className="relative mb-4 text-center">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Create Grader Account</h2>
+          <p className="mt-0.5 text-xs text-gray-500">The grader is added to your graders and can sign in with this email and password.</p>
+          <button type="button" className="absolute right-0 top-0 text-3xl text-gray-500 hover:text-gray-800 dark:hover:text-gray-200" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
+
+        <p className={labelClass}>Grader is a</p>
+        <div className="mb-3 mt-1 grid grid-cols-2 gap-2">
+          {["Student", "Junior Lecturer"].map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setForm((prev) => ({ ...prev, graderType: type }))}
+              className={`min-h-[40px] rounded-lg border px-3 py-2 text-sm font-bold transition ${
+                form.graderType === type
+                  ? "border-emerald-600 bg-emerald-700 text-white"
+                  : "border-gray-200 bg-white text-gray-800 hover:bg-gray-50 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-gray-100"
+              }`}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+
+        <label className={labelClass}>Full Name</label>
+        <input className={inputClass} value={form.fullName} onChange={set("fullName")} placeholder="e.g. Ali Raza" autoFocus />
+
+        <label className={labelClass}>ARID No.{isStudent ? "" : " (optional)"}</label>
+        <input className={inputClass} value={form.aridNo} onChange={set("aridNo")} placeholder="e.g. 2023-Arid-0184" />
+
+        <label className={labelClass}>Email</label>
+        <input className={inputClass} type="email" value={form.email} onChange={set("email")} placeholder="e.g. ali.raza@biit.edu.pk" />
+
+        <label className={labelClass}>Password</label>
+        <input className={inputClass} type="password" value={form.password} onChange={set("password")} placeholder="At least 6 characters" autoComplete="new-password" />
+
+        <button type="submit" disabled={saving} className="app-btn-primary app-btn-primary-block min-h-[44px] w-full py-3 font-extrabold disabled:opacity-60">
+          {saving ? "Creating…" : "Create account"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
 export default function TeacherGraderTasksScreen() {
   const { user } = useContext(AuthContext);
   const teacherUserId = getAuthUserId(user);
@@ -50,6 +149,8 @@ export default function TeacherGraderTasksScreen() {
   const [newTask, setNewTask] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [createVisible, setCreateVisible] = useState(false);
+  const pendingSelectId = useRef(null);
 
   const lastSingleLoadedId = useRef(null);
 
@@ -84,6 +185,12 @@ export default function TeacherGraderTasksScreen() {
   useEffect(() => {
     if (graders.length === 0) {
       setSelectedAllocationIds(new Set());
+      return;
+    }
+    const wanted = pendingSelectId.current;
+    if (wanted && graders.some((g) => String(g.graderAllocationId) === wanted)) {
+      pendingSelectId.current = null;
+      setSelectedAllocationIds(new Set([wanted]));
       return;
     }
     setSelectedAllocationIds((prev) => {
@@ -209,6 +316,14 @@ export default function TeacherGraderTasksScreen() {
     setNewTask("");
   };
 
+  const handleGraderCreated = async (result, { email, fullName }) => {
+    setCreateVisible(false);
+    const id = result?.graderAllocationId ?? result?.GraderAllocationId;
+    if (id) pendingSelectId.current = String(id);
+    await load();
+    showAlert("Grader created", `${fullName} can now sign in with ${email}. Select courses and tasks below, then save.`);
+  };
+
   const handleRemoveAllocation = async () => {
     if (selectedGraders.length === 0) return;
     const isSingle = selectedGraders.length === 1;
@@ -283,10 +398,24 @@ export default function TeacherGraderTasksScreen() {
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold text-gray-900 dark:text-white">My Graders</h1>
           <p className="mt-0.5 text-xs text-gray-500">
-            Only graders allocated to you are listed. Select one or more graders and courses, then save their allowed tasks.
+            Create a grader account, or pick graders allocated to you. Select one or more graders and courses, then save their allowed tasks.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setCreateVisible(true)}
+          className="app-btn-primary shrink-0 px-4 py-2 text-sm font-extrabold"
+        >
+          + Create grader account
+        </button>
       </div>
+      {createVisible && (
+        <CreateGraderModal
+          teacherUserId={teacherUserId}
+          onClose={() => setCreateVisible(false)}
+          onCreated={handleGraderCreated}
+        />
+      )}
 
       <div className="w-full space-y-4 px-4 py-6 sm:px-6 lg:px-8">
         {loading ? (
@@ -295,8 +424,15 @@ export default function TeacherGraderTasksScreen() {
           </div>
         ) : graders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-12 text-center shadow-card dark:border-[#1b2c2e] dark:bg-[#0c181a]">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-200">No grader is allocated to you.</p>
-            <p className="mt-1 text-sm text-gray-500">Ask Admin or HOD to allocate a grader to your account.</p>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-200">You have no graders yet.</p>
+            <p className="mt-1 text-sm text-gray-500">Create an account for a student or junior lecturer, or ask Admin to allocate a grader to you.</p>
+            <button
+              type="button"
+              onClick={() => setCreateVisible(true)}
+              className="app-btn-primary mt-4 px-4 py-2 text-sm font-extrabold"
+            >
+              + Create grader account
+            </button>
           </div>
         ) : (
           <>

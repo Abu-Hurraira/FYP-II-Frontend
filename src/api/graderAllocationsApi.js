@@ -16,3 +16,10 @@ export const deleteGraderAllocation = async (allocationId) => {
     method: "DELETE",
   });
 };
+/** Teacher/HOD creates a grader account by hand; it is allocated to that teacher. */
+export const createTeacherGrader = async (payload) => {
+  return await request("/GraderAllocations/teacher-grader", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+};
