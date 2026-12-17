@@ -1,3 +1,7 @@
+/**
+ * Settings for each assessment type (Assignment, Quiz, Mid, Final): titles, required count, default marks,
+ * which fields are used.
+ */
 const CONFIG_BY_TYPE = {
   Assignment: {
     typeName: "Assignment",
@@ -118,6 +122,7 @@ const CONFIG_BY_TYPE = {
   },
 };
 
+/** Returns the settings for an assessment type (Assignment by default). */
 export function getAssessmentUiConfig(variant = "Assignment") {
   return CONFIG_BY_TYPE[variant] || CONFIG_BY_TYPE.Assignment;
 }

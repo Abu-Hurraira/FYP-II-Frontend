@@ -1,6 +1,8 @@
+/** Exports the on-screen award list table to a PDF file. */
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
+/** Takes a picture of the award list element (html2canvas) and saves it as a PDF (jsPDF). */
 export async function exportAwardListPdf(elementId, filename = "Award_List.pdf") {
   const element = typeof elementId === "string" ? document.getElementById(elementId) : elementId;
   if (!element) {

@@ -19,6 +19,7 @@ const PENDING_BADGE =
 const DONE_BADGE =
   "rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/50 dark:text-emerald-300";
 
+/** Page listing the tasks the HOD allocated to this teacher per course. */
 export default function TeacherTasksScreen() {
   const { user } = useContext(AuthContext);
   const teacherUserId = user?.userId;
@@ -30,6 +31,7 @@ export default function TeacherTasksScreen() {
     ? selectedProgram.programCode || selectedProgram.programName
     : "";
 
+  // Loads the teacher's allocated tasks for the selected program.
   const loadTasks = useCallback(async () => {
     if (!teacherUserId) {
       setLoading(false);
@@ -47,6 +49,7 @@ export default function TeacherTasksScreen() {
     }
   }, [teacherUserId, selectedProgramId, programsLoading]);
 
+  // Loads tasks when the page opens.
   useEffect(() => {
     loadTasks();
   }, [loadTasks]);

@@ -1,3 +1,7 @@
+/**
+ * Teacher page for CLO-PLO mapping: give each CLO a % on one PLO (each PLO total at most 100%), save and send
+ * to the HOD.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
@@ -15,6 +19,7 @@ import { canManageCloPloFromPermissions, pickContentTypeStatus, pickHodFeedback 
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
 import PercentInput from "../../components/PercentInput.jsx";
 
+/** Makes the CLO-PLO matrix from the server use the same field names. */
 function normalizeCloPloMatrix(raw) {
   if (!raw || typeof raw !== "object") return { plos: [], clos: [] };
   const plos = (raw.plos ?? raw.Plos ?? []).map((p) => ({
@@ -40,6 +45,7 @@ function normalizeCloPloMatrix(raw) {
   };
 }
 
+/** The CLO-PLO mapping page (can also be shown inside another page). */
 export default function TeacherCloPloMappingScreen({ embedded = false }) {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam } = useParams();
@@ -67,6 +73,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
   const isHod = user?.roleName === "HOD" || user?.role?.roleName === "HOD";
   const canManage = isHod || canManageCloPloFromPermissions(uploadPermissions);
 
+  // Loads the matrix, permissions and review status.
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
@@ -115,6 +122,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     loadData();
   }, [loadData]);
@@ -134,6 +142,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
     liveTotals[plo.ploId] = Math.round(sum * 100) / 100;
   });
 
+  // Changes one CLO-PLO cell.
   const handleCellChange = (cloId, ploId, rawVal) => {
     if (!canManage) return;
 
@@ -152,16 +161,19 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
     setHasChanges(true);
   };
 
+  // True when a CLO is mapped to more than one PLO.
   const cloHasMultiplePlos = (cloId) => {
     const row = matrixState[cloId] || {};
     return Object.values(row).filter((v) => Number(v) > 0).length > 1;
   };
 
+  // Number of PLOs a CLO is mapped to.
   const cloMappedPloCount = (cloId) => {
     const row = matrixState[cloId] || {};
     return Object.values(row).filter((v) => Number(v) > 0).length;
   };
 
+  // Checks (PLO totals at most 100%, one PLO per CLO), confirms and saves the changed cells.
   const handleSaveChanges = async () => {
     if (!canManage) {
       showAlert("Permission Denied", "Only teachers authorized by HOD can edit CLO-PLO mapping.");
@@ -234,6 +246,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
     }
   };
 
+  // Sends the CLO-PLO mapping for HOD review.
   const handleSubmitForReview = async () => {
     if (!canManage) {
       showAlert("Permission Denied", "Only teachers authorized by HOD can submit CLO-PLO mapping.");

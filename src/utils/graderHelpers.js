@@ -1,14 +1,20 @@
+/**
+ * Helpers that link grader accounts to students (by ARID number/email) and to teachers (allocations), plus
+ * grader import helpers.
+ */
 import { GRADER_ROLE_ID } from "./constants";
 import { API_BASE_URL, getAuthToken } from "../api/apiClient";
 import { isWordFile } from "./importFile";
 
 export { GRADER_ROLE_ID };
 
+/** ARID number in a standard form (trimmed, uppercase). */
 export function normalizeArid(value) {
   if (value == null || value === "") return "";
   return String(value).trim().toUpperCase();
 }
 
+/** Set of ARID numbers of all graders. */
 export function buildGraderAridSet(graders) {
   const set = new Set();
   for (const g of graders || []) {
@@ -18,10 +24,12 @@ export function buildGraderAridSet(graders) {
   return set;
 }
 
+/** True when the student is already a grader. */
 export function isStudentNominatedGrader(student, graderAridSet) {
   return graderAridSet.has(normalizeArid(student?.aridNo));
 }
 
+/** Finds the student record of a grader account (by ARID number, then email). */
 export function findStudentForGraderUser(grader, students) {
   const { byArid, byEmail } = buildStudentLookupMaps(students);
   const arid = normalizeArid(grader?.aridNo ?? grader?.AridNo);
@@ -33,14 +41,17 @@ export function findStudentForGraderUser(grader, students) {
   return null;
 }
 
+/** Only the graders that are linked to a student in the list. */
 export function filterGradersLinkedToStudents(graders, students) {
   return (graders || []).filter((grader) => findStudentForGraderUser(grader, students));
 }
 
+/** True when the grader account is linked to a registered student. */
 export function isGraderLinkedToRegisteredStudent(grader, students) {
   return !!findStudentForGraderUser(grader, students);
 }
 
+/** Finds the grader account of a student (by ARID number or email). */
 export function findGraderUserForStudent(student, graders) {
   const arid = normalizeArid(student?.aridNo);
   const email = String(student?.email || "").trim().toLowerCase();
@@ -53,6 +64,7 @@ export function findGraderUserForStudent(student, graders) {
   );
 }
 
+/** Finds the grader allocation (teacher link) of a student. */
 export function findGraderAllocationForStudent(student, graders, allocations) {
   const graderUser = findGraderUserForStudent(student, graders);
   if (!graderUser?.userId) return null;
@@ -64,11 +76,13 @@ export function findGraderAllocationForStudent(student, graders, allocations) {
   );
 }
 
+/** Name of the teacher in an allocation. */
 export function getAssignedTeacherName(allocation) {
   if (!allocation) return "";
   return String(allocation.teacherName ?? allocation.TeacherName ?? "").trim();
 }
 
+/** Finds the allocation of a grader account. */
 export function findAllocationForGraderUser(graderUserId, allocations) {
   return (
     (allocations || []).find(
@@ -77,10 +91,12 @@ export function findAllocationForGraderUser(graderUserId, allocations) {
   );
 }
 
+/** True when the grader is allocated to any teacher. */
 export function isGraderAssignedToTeacher(graderUserId, allocations) {
   return !!findAllocationForGraderUser(graderUserId, allocations);
 }
 
+/** Finds the allocation between a grader and a specific teacher. */
 export function findAllocationForGraderAndTeacher(graderUserId, teacherUserId, allocations) {
   return (
     (allocations || []).find(
@@ -91,11 +107,13 @@ export function findAllocationForGraderAndTeacher(graderUserId, teacherUserId, a
   );
 }
 
+/** True when the grader is allocated to this teacher. */
 export function isGraderAssignedToTeacherUser(graderUserId, teacherUserId, allocations) {
   if (!teacherUserId) return false;
   return !!findAllocationForGraderAndTeacher(graderUserId, teacherUserId, allocations);
 }
 
+/** All grader allocations of a teacher. */
 export function getGradersAssignedToTeacher(teacherUserId, allocations) {
   if (!teacherUserId) return [];
   return (allocations || []).filter(
@@ -103,6 +121,7 @@ export function getGradersAssignedToTeacher(teacherUserId, allocations) {
   );
 }
 
+/** True when the user's email (or name) matches the search text. */
 export function matchesEmailSearch(user, query) {
   const q = String(query || "").trim().toLowerCase();
   if (!q) return true;
@@ -111,6 +130,7 @@ export function matchesEmailSearch(user, query) {
   return email.includes(q) || name.includes(q);
 }
 
+/** True when the grader matches the search text. */
 export function matchesGraderSearch(grader, query) {
   const q = String(query || "").trim().toLowerCase();
   if (!q) return true;
@@ -127,6 +147,7 @@ export const GRADER_IMPORT_SAMPLE_ROWS = [
   { ARID: "24-ARID-0789", Email: "student@biit.edu.pk" },
 ];
 
+/** The grader's email: the student's email, or "<arid>@biit.edu.pk". */
 export function defaultGraderEmail(student) {
   const email = String(student?.email || "").trim();
   if (email) return email;
@@ -134,6 +155,7 @@ export function defaultGraderEmail(student) {
   return `${slug}@biit.edu.pk`;
 }
 
+/** Data for creating a grader account from a student (password = ARID number). */
 export function buildGraderUserPayload(student) {
   const aridNo = String(student.aridNo || "").trim();
   return {
@@ -146,6 +168,7 @@ export function buildGraderUserPayload(student) {
   };
 }
 
+/** Reads a value from an imported row by any of the possible column names (case-insensitive). */
 function pickRowValue(row, keys) {
   const entries = Object.entries(row || {});
   for (const key of keys) {
@@ -162,6 +185,7 @@ function pickRowValue(row, keys) {
   return "";
 }
 
+/** Finds the student for an imported row (by ARID number, then email). */
 export function matchStudentFromImportRow(row, studentsByArid, studentsByEmail) {
   const arid = normalizeArid(
     pickRowValue(row, ["arid", "aridno", "arid no", "arid number", "ardi", "ardi no", "ardi number", "roll", "roll no", "rollno"])
@@ -201,6 +225,7 @@ async function readImportBuffer(file) {
   return res.arrayBuffer();
 }
 
+/** Reads all rows of the first sheet of an uploaded Excel/Word file. */
 export async function parseExcelRows(file) {
   const XLSX = await import("xlsx");
   const buffer = await readImportBuffer(file);
@@ -210,6 +235,7 @@ export async function parseExcelRows(file) {
   return XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
 }
 
+/** Lookup maps of students by ARID number and by email. */
 export function buildStudentLookupMaps(students) {
   const byArid = new Map();
   const byEmail = new Map();

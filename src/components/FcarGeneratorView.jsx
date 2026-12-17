@@ -1,3 +1,7 @@
+/**
+ * FCAR report screen: shows course data from the server, lets the teacher fill the written parts, and
+ * generates the PDF.
+ */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   downloadFcarPdf,
@@ -13,6 +17,7 @@ const initialFields = {
   proposedActionsText: "None",
 };
 
+/** FCAR generator for one course section. */
 export default function FcarGeneratorView({
   offeredCourseId,
   teacherUserId,
@@ -25,6 +30,7 @@ export default function FcarGeneratorView({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Loads the FCAR report data from the server.
   const loadReport = useCallback(async () => {
     if (!offeredCourseId || !teacherUserId) {
       setError("A valid course and signed-in teacher are required.");
@@ -52,10 +58,12 @@ export default function FcarGeneratorView({
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads the report when the screen opens.
   useEffect(() => {
     loadReport();
   }, [loadReport]);
 
+  // Summary rows (grade distribution etc.) shown in the preview.
   const preview = useMemo(() => {
     if (!report) return [];
     const grade = report.gradeDistribution || {};
@@ -71,12 +79,15 @@ export default function FcarGeneratorView({
     ];
   }, [report]);
 
+  // Updates one text field the teacher is typing in.
   const updateField = (event) => {
     const { name, value } = event.target;
     setFields((current) => ({ ...current, [name]: value }));
     setNotice("");
   };
 
+  // Saves the teacher's input and downloads the FCAR PDF (catalog description and modifications are
+  // required).
   const handleGenerate = async () => {
     if (!fields.catalogDescription.trim() || !fields.courseModifications.trim()) {
       setError("Catalog description and course modifications are required.");
@@ -255,6 +266,7 @@ export default function FcarGeneratorView({
   );
 }
 
+/** Labelled text input used in the FCAR form. */
 function Field({ label, ...props }) {
   return (
     <label className="block">

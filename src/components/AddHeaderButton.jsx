@@ -1,3 +1,5 @@
+/** Green "+ Add ..." button used in page headers. */
+/** Header button with a label and click handler. */
 const AddHeaderButton = ({ label, onClick, className = "" }) => (
   <button
     type="button"

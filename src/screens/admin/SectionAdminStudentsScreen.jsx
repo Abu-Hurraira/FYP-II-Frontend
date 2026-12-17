@@ -1,3 +1,7 @@
+/**
+ * Page to manage the students of one section: list, add, edit, delete (also removes their grader account) and
+ * import from a file.
+ */
 import React, { useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import theme from "../../styles/theme";
@@ -23,6 +27,7 @@ import { showAlert, showConfirm } from "../../utils/dialogs";
 import { ARID_FORMAT_HINT, ARID_PLACEHOLDER, normalizeAridNumber } from "../../utils/arid";
 import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
+/** The first value that is a positive number (used to pick a section ID). */
 function pickPositiveId(...values) {
   for (const value of values) {
     const n = Number(value);
@@ -31,6 +36,7 @@ function pickPositiveId(...values) {
   return 0;
 }
 
+/** The section students page. */
 const SectionAdminStudentsScreen = () => {
   const { user, logout } = useContext(AuthContext);
   const location = useLocation();
@@ -58,6 +64,7 @@ const SectionAdminStudentsScreen = () => {
   const currentSessionId = pickPositiveId(section?.sessionId, section?.SessionId);
   const currentSectionName = section?.sectionName ?? section?.SectionName ?? "";
 
+  // Loads the students of the current section.
   const loadStudents = async () => {
     if (!currentSectionId) return;
     try {
@@ -78,6 +85,7 @@ const SectionAdminStudentsScreen = () => {
     }
   };
 
+  // Loads the other sections of the same session (for moving a student).
   const loadSessionSections = async () => {
     if (!currentSessionId) {
       setSessionSections(section ? [section] : []);
@@ -91,11 +99,13 @@ const SectionAdminStudentsScreen = () => {
     }
   };
 
+  // Loads students and sections when the page opens or the section changes.
   useEffect(() => {
     loadStudents();
     loadSessionSections();
   }, [currentSectionId, currentSessionId]);
 
+  // Clears the add/edit form.
   const resetForm = () => {
     setEditingStudent(null);
     setFullName("");
@@ -104,12 +114,14 @@ const SectionAdminStudentsScreen = () => {
     setFormSectionId(currentSectionId ? String(currentSectionId) : "");
   };
 
+  // Opens the form to add a student.
   const openAdd = () => {
     resetForm();
     setChoiceVisible(false);
     setFormVisible(true);
   };
 
+  // Opens the form filled with a student's details for editing.
   const openEdit = (item) => {
     setEditingStudent(item);
     setFullName(item.fullName ?? item.FullName ?? "");
@@ -123,6 +135,7 @@ const SectionAdminStudentsScreen = () => {
     setFormVisible(true);
   };
 
+  // Creates or updates the student (section required), then reloads the list.
   const saveStudent = async () => {
     const sectionId = pickPositiveId(formSectionId, currentSectionId);
     if (!sectionId) {
@@ -165,6 +178,7 @@ const SectionAdminStudentsScreen = () => {
     }
   };
 
+  // Deletes a student after confirmation; also removes their grader account and allocations if they had one.
   const removeStudent = async (student) => {
     const graderUser = findGraderUserForStudent(student, graders);
     const confirmMessage = graderUser
@@ -204,6 +218,7 @@ const SectionAdminStudentsScreen = () => {
     }
   };
 
+  // Keeps the chosen import file (only .xlsx or .docx).
   const pickFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -214,6 +229,7 @@ const SectionAdminStudentsScreen = () => {
     setSelectedFile(file);
   };
 
+  // Imports students from the chosen file into the section and reloads the list.
   const uploadStudents = async () => {
     if (!selectedFile) {
       showAlert("No File", "Please select a file first.");

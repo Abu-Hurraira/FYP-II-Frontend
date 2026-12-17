@@ -1,3 +1,4 @@
+/** Admin page for graders: nominate students as graders (manually or by file), and assign graders to teachers. */
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import theme from "../../styles/theme";
 import PageBackButton from "../../components/PageBackButton.jsx";
@@ -35,6 +36,7 @@ import { showAlert, showConfirm } from "../../utils/dialogs";
 import { GRADER_ROLE_ID } from "../../utils/constants";
 import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
+/** Faculty that can be picked as the teacher (teachers and HODs). */
 function facultyRowsForTeacherPicker(facultyList) {
   return (facultyList || []).filter((u) => {
     const rid = Number(u.roleId);
@@ -43,6 +45,7 @@ function facultyRowsForTeacherPicker(facultyList) {
   });
 }
 
+/** The grader allocations page. */
 const GraderAllocationsScreen = () => {
   const { user } = useContext(AuthContext);
 
@@ -72,8 +75,10 @@ const GraderAllocationsScreen = () => {
   const [graderImportFile, setGraderImportFile] = useState(null);
   const [graderImporting, setGraderImporting] = useState(false);
 
+  // Set of ARID numbers that already have grader accounts.
   const graderAridSet = useMemo(() => buildGraderAridSet(graders), [graders]);
 
+  // Removes grader accounts (and their allocations) that are no longer linked to any registered student.
   const cleanupOrphanGraderData = async (allGraders, students, allocationData) => {
     const linkedGraders = filterGradersLinkedToStudents(allGraders, students);
     const linkedIds = new Set(linkedGraders.map((grader) => Number(grader.userId)));
@@ -99,6 +104,7 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Keeps only allocations whose grader is still linked to a registered student.
   const filterValidAllocations = (allocationData, allGraders, students) => {
     return (allocationData || []).filter((item) => {
       const grader = (allGraders || []).find(
@@ -108,6 +114,7 @@ const GraderAllocationsScreen = () => {
     });
   };
 
+  // Loads allocations, faculty, graders and programs, then cleans up orphan graders.
   const loadData = async () => {
     try {
       setLoading(true);
@@ -139,10 +146,12 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Loads all data when the page opens.
   useEffect(() => {
     loadData();
   }, []);
 
+  // Loads the students of the chosen program (for nominating graders).
   const loadProgramStudents = async (programId) => {
     if (!programId) {
       setProgramStudents([]);
@@ -160,26 +169,31 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Loads the program's students when the "add grader" popup opens or the program changes.
   useEffect(() => {
     if (manualGraderModalVisible && selectedProgramId) {
       loadProgramStudents(selectedProgramId);
     }
   }, [manualGraderModalVisible, selectedProgramId]);
 
+  // Students filtered by the ARID search text.
   const filteredStudents = useMemo(() => {
     const query = normalizeArid(aridSearch);
     if (!query) return programStudents;
     return programStudents.filter((student) => normalizeArid(student.aridNo).includes(query));
   }, [programStudents, aridSearch]);
 
+  // Teachers filtered by the search text.
   const filteredTeachers = useMemo(() => {
     return teachers.filter((item) => matchesEmailSearch(item, teacherSearch));
   }, [teachers, teacherSearch]);
 
+  // Graders filtered by the search text.
   const filteredGraders = useMemo(() => {
     return graders.filter((item) => matchesGraderSearch(item, graderSearch));
   }, [graders, graderSearch]);
 
+  // Graders that can be assigned: linked to a registered student and not yet assigned.
   const selectableGradersForTeacher = useMemo(() => {
     return graders.filter(
       (grader) =>
@@ -188,19 +202,23 @@ const GraderAllocationsScreen = () => {
     );
   }, [graders, allocations, registeredStudents]);
 
+  // Assignable graders filtered by the search text.
   const filteredSelectableGraders = useMemo(() => {
     return selectableGradersForTeacher.filter((item) => matchesGraderSearch(item, graderSearch));
   }, [selectableGradersForTeacher, graderSearch]);
 
+  // Graders (in the filtered list) that already have a teacher.
   const assignedGradersVisible = useMemo(() => {
     return filteredGraders.filter((item) => isGraderAssignedToTeacher(item.userId, allocations));
   }, [filteredGraders, allocations]);
 
+  // Graders already assigned to the selected teacher.
   const assignedToSelectedTeacher = useMemo(() => {
     if (!selectedTeacher?.userId) return [];
     return getGradersAssignedToTeacher(selectedTeacher.userId, allocations);
   }, [selectedTeacher, allocations]);
 
+  // Reloads allocations, faculty and graders for the assign popup.
   const refreshAssignData = async () => {
     try {
       setAssignRefreshing(true);
@@ -233,6 +251,7 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Opens the "assign graders to teacher" popup (needs at least one program).
   const openAssignModal = async () => {
     if (programs.length === 0) {
       showAlert("No programs", "Create a program and add students in a section before assigning graders.");
@@ -260,6 +279,7 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Selects or unselects a grader in the assign popup (already-assigned graders cannot be picked).
   const toggleGraderSelection = (grader) => {
     const id = Number(grader.userId);
     if (isGraderAssignedToTeacher(id, allocations)) return;
@@ -272,11 +292,13 @@ const GraderAllocationsScreen = () => {
     });
   };
 
+  // Picks the teacher in the assign popup.
   const selectTeacher = (teacher) => {
     setSelectedTeacher(teacher);
     setGraderSearch("");
   };
 
+  // Assigns the selected graders to the selected teacher (with checks) and refreshes the lists.
   const saveAllocation = async () => {
     if (!selectedTeacher) {
       showAlert("Validation Error", "Please select a teacher.");
@@ -364,6 +386,7 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Asks for confirmation and removes one grader allocation.
   const removeAllocation = async (item) => {
     if (!(await showConfirm("Remove Allocation", "Remove this grader allocation?"))) return;
     try {
@@ -375,6 +398,7 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Closes the assign popup and clears its selections.
   const closeAssignModal = () => {
     setModalVisible(false);
     setSelectedTeacher(null);
@@ -383,18 +407,21 @@ const GraderAllocationsScreen = () => {
     setGraderSearch("");
   };
 
+  // Opens the popup to nominate students as graders.
   const openManualGraderModal = () => {
     setAridSearch("");
     setSelectedProgramId(programs[0]?.programId ? String(programs[0].programId) : "");
     setManualGraderModalVisible(true);
   };
 
+  // Opens the popup to import graders from a file.
   const openGraderImportModal = () => {
     setGraderImportFile(null);
     setImportProgramId(programs[0]?.programId ? String(programs[0].programId) : "");
     setGraderImportModalVisible(true);
   };
 
+  // Creates a grader account for a student (email from the student, password = ARID number).
   const nominateStudentAsGrader = async (student) => {
     const key = normalizeArid(student.aridNo);
     if (!key || isStudentNominatedGrader(student, graderAridSet)) return;
@@ -411,6 +438,7 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Removes a student's grader account (and its allocations) after confirmation.
   const unnominateStudentAsGrader = async (student) => {
     const key = normalizeArid(student.aridNo);
     const graderUser = findGraderUserForStudent(student, graders);
@@ -444,11 +472,13 @@ const GraderAllocationsScreen = () => {
     }
   };
 
+  // Nominates or un-nominates a student as a grader.
   const toggleStudentNomination = (student, nominated) => {
     if (nominated) unnominateStudentAsGrader(student);
     else nominateStudentAsGrader(student);
   };
 
+  // Keeps the chosen grader import file (only .xlsx or .docx).
   const pickGraderImportFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -460,6 +490,7 @@ const GraderAllocationsScreen = () => {
     e.target.value = "";
   };
 
+  // Imports graders from a file: matches each row to a student of the program and creates grader accounts.
   const submitGraderImport = async () => {
     if (!importProgramId) {
       showAlert("Validation Error", "Please select a program.");
@@ -534,6 +565,7 @@ const GraderAllocationsScreen = () => {
 
   const [listSearch, setListSearch] = useState("");
 
+  // Allocations filtered by the list search text.
   const filteredAllocations = useMemo(() => {
     const q = listSearch.trim().toLowerCase();
     if (!q) return allocations;

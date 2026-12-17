@@ -1,25 +1,31 @@
+/** API calls for user accounts (faculty, HOD, graders ...): list, by role, create, update, delete, import. */
 import request from "./apiClient";
 import { appendFormFile } from "../utils/appendFormFile";
 import { GRADER_ROLE_ID } from "../utils/constants";
 
+/** True when the user has the Grader role. */
 function isGraderUser(user) {
   const roleId = Number(user?.roleId ?? user?.RoleId);
   const roleName = String(user?.roleName ?? user?.RoleName ?? "").toLowerCase();
   return roleId === GRADER_ROLE_ID || roleName.includes("grader");
 }
 
+/** Get users (GET /Users). */
 export const getUsers = async () => {
   return await request("/Users");
 };
 
+/** Get faculty (GET /Users/faculty). */
 export const getFaculty = async () => {
   return await request("/Users/faculty");
 };
 
+/** Get users by role (GET /Users/by-role/{roleName}). */
 export const getUsersByRole = async (roleName) => {
   return await request(`/Users/by-role/${roleName}`);
 };
 
+/** Gets all grader accounts (by role, falling back to filtering the full user list). */
 export const getGraderUsers = async () => {
   try {
     const byRole = await getUsersByRole("Grader");
@@ -32,10 +38,12 @@ export const getGraderUsers = async () => {
   return (all || []).filter(isGraderUser);
 };
 
+/** Get users dropdown by role (GET /Users/dropdown/by-role/{roleName}). */
 export const getUsersDropdownByRole = async (roleName) => {
   return await request(`/Users/dropdown/by-role/${roleName}`);
 };
 
+/** Create user (POST /Users). */
 export const createUser = async (user) => {
   return await request("/Users", {
     method: "POST",
@@ -43,10 +51,12 @@ export const createUser = async (user) => {
   });
 };
 
+/** Get user by id (GET /Users/{userId}). */
 export const getUserById = async (userId) => {
   return await request(`/Users/${userId}`);
 };
 
+/** Update user (PUT /Users/{userId}). */
 export const updateUser = async (userId, user) => {
   return await request(`/Users/${userId}`, {
     method: "PUT",
@@ -67,12 +77,14 @@ export const updateProfile = async (userId, { fullName, email, roleId, rank, ari
   return await getUserById(userId);
 };
 
+/** Delete user (DELETE /Users/{userId}). */
 export const deleteUser = async (userId) => {
   return await request(`/Users/${userId}`, {
     method: "DELETE",
   });
 };
 
+/** Import faculty from excel (POST /Users/import-faculty). */
 export const importFacultyFromExcel = async (file) => {
   const formData = new FormData();
   appendFormFile(formData, "file", file, "faculty.xlsx");

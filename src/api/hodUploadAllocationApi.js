@@ -1,6 +1,8 @@
+/** API calls for the HOD upload allocation (which tasks each section must do). */
 import request from "./apiClient";
 import { normalizeAllocationConfig } from "../utils/hodUploadAllocationStorage";
 
+/** Get HOD upload allocation (GET /HodUploadAllocation). */
 export async function getHodUploadAllocation() {
   const data = await request("/HodUploadAllocation");
   return normalizeAllocationConfig(data);
@@ -33,6 +35,10 @@ export function normalizeOfferedCourseUploadPermissions(raw) {
   };
 }
 
+/**
+ * Gets the allocated tasks/permissions of one section (GET /HodUploadAllocation/offered-
+ * course/{offeredCourseId}).
+ */
 export async function getOfferedCourseUploadPermissions(offeredCourseId, teacherUserId) {
   const qs =
     teacherUserId != null && teacherUserId !== ""
@@ -71,6 +77,7 @@ export async function getCourseChecklist(offeredCourseId, teacherUserId) {
   return await request(`/HodUploadAllocation/offered-course/${offeredCourseId}/checklist${qs}`, { timeoutMs: 60000 });
 }
 
+/** Save HOD upload allocation (PUT /HodUploadAllocation). */
 export async function saveHodUploadAllocation(config, hodUserId) {
   const allocations = config?.allocations ?? {};
   const payload = {
@@ -97,6 +104,7 @@ export async function saveHodUploadAllocation(config, hodUserId) {
   return normalizeAllocationConfig(data ?? payload);
 }
 
+/** Clear HOD upload allocation (DELETE /HodUploadAllocation). */
 export async function clearHodUploadAllocation() {
   const data = await request("/HodUploadAllocation", {
     method: "DELETE",

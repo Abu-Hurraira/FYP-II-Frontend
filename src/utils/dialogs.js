@@ -13,10 +13,12 @@ let adapter = {
   },
 };
 
+/** Connects alert/confirm calls to the app's toast and confirm dialog (set by NotificationContext). */
 export function registerDialogAdapter(next) {
   adapter = { ...adapter, ...next };
 }
 
+/** Shows a message to the user (as a toast). */
 export function showAlert(title, message) {
   return adapter.showAlert(title, message);
 }

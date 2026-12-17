@@ -11,29 +11,34 @@ import React, { useMemo, useState } from "react";
  *   overall PLO % = average of the course PLO % values that have results.
  */
 
+/** Reads a percentage number (null when empty). */
 function pct(value) {
   if (value == null || value === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
 
+/** Formats a percentage like "75%" or "72.5%" (dash when empty). */
 function formatPct(value) {
   const n = pct(value);
   if (n == null) return "–";
   return `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 }
 
+/** Formats a number with at most one decimal (dash when empty). */
 function formatNum(value) {
   const n = pct(value);
   if (n == null) return "–";
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }
 
+/** Sort key from the number in a PLO code. */
 function ploSortKey(code = "") {
   const m = String(code).match(/(\d+)/);
   return m ? Number(m[1]) : Number.MAX_SAFE_INTEGER;
 }
 
+/** Cell background: red below the pass threshold, light green when selected. */
 function cellTone(value, threshold, { selected = false } = {}) {
   const n = pct(value);
   if (n == null) return selected ? "bg-emerald-50/40 dark:bg-emerald-950/10" : "";
@@ -41,6 +46,7 @@ function cellTone(value, threshold, { selected = false } = {}) {
   return selected ? "bg-emerald-50/60 dark:bg-emerald-950/20" : "";
 }
 
+/** Text colour: red below the threshold, green otherwise. */
 function valueTone(value, threshold) {
   const n = pct(value);
   if (n == null) return "text-gray-400 dark:text-gray-500";
@@ -63,18 +69,21 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
   const [selectedPloId, setSelectedPloId] = useState(null);
 
   const threshold = Number(matrix?.failThresholdPercent ?? 50) || 50;
+  // All PLOs sorted by number.
   const allPlos = useMemo(
     () => [...(matrix?.plos ?? [])].sort((a, b) => ploSortKey(a.ploCode) - ploSortKey(b.ploCode)),
     [matrix]
   );
   // PLOs this student is assessed on (mapped to at least one of their courses).
   const studentPlos = useMemo(() => allPlos.filter((p) => Number(p.mappedCourseCount) > 0), [allPlos]);
+  // PLOs not mapped to any course yet.
   const unmappedPlos = useMemo(() => allPlos.filter((p) => !(Number(p.mappedCourseCount) > 0)), [allPlos]);
   const courses = matrix?.courses ?? [];
 
   const selectedPlo = studentPlos.find((p) => String(p.ploId) === String(selectedPloId)) || null;
   const failedPlos = studentPlos.filter((p) => p.failed);
 
+  // The cell of a course for one PLO.
   const cellFor = (course, ploId) => (course.cells ?? []).find((c) => String(c.ploId) === String(ploId));
 
   // CLO breakdown of the selected PLO across the student's courses

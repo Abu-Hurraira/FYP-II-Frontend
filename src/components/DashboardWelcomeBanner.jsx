@@ -1,3 +1,4 @@
+/** Welcome banner at the top of dashboards ("Welcome, <first name>"). */
 import React from "react";
 import { useTheme } from "../context/ThemeContext.jsx";
 import welcomeArtLightUrl from "../../assets/dashboard-welcome-art.png";
@@ -5,6 +6,7 @@ import welcomeArtDarkUrl from "../../assets/dashboard-welcome-art-dark.png";
 
 const TITLE_TOKENS = new Set(["dr", "dr.", "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "miss", "prof", "prof."]);
 
+/** The first name from a full name. */
 function welcomeFirstName(name) {
   const parts = String(name || "there")
     .trim()

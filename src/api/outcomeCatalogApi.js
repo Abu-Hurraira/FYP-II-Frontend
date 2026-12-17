@@ -1,5 +1,7 @@
+/** API calls for saved PEO/PLO catalog versions (list, view, apply). */
 import request from "./apiClient";
 
+/** Returns the first of the given keys that has a value in the object. */
 function pick(obj, ...keys) {
   for (const key of keys) {
     if (obj?.[key] != null) return obj[key];
@@ -7,17 +9,20 @@ function pick(obj, ...keys) {
   return undefined;
 }
 
+/** List outcome catalog versions (GET /OutcomeCatalogVersions). */
 export async function listOutcomeCatalogVersions(outcomeType) {
   const type = String(outcomeType || "").toUpperCase();
   return await request(`/OutcomeCatalogVersions?outcomeType=${encodeURIComponent(type)}`);
 }
 
+/** Get outcome catalog version detail (GET /OutcomeCatalogVersions/{versionId}). */
 export async function getOutcomeCatalogVersionDetail(versionId, targetProgramId) {
   return await request(
     `/OutcomeCatalogVersions/${versionId}?targetProgramId=${encodeURIComponent(targetProgramId)}`
   );
 }
 
+/** Apply outcome catalog version (POST /OutcomeCatalogVersions/{versionId}/apply). */
 export async function applyOutcomeCatalogVersion(versionId, { targetProgramId, selectedItemIds }) {
   return await request(`/OutcomeCatalogVersions/${versionId}/apply`, {
     method: "POST",

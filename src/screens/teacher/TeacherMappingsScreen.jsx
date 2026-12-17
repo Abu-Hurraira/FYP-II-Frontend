@@ -1,3 +1,4 @@
+/** Teacher page with tabs for the course mappings (CLO-PLO, homework marks, and lab marks for lab courses). */
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { getCourseFixedScheme } from "../../api/courseResultsApi";
@@ -7,6 +8,7 @@ import TeacherCloPloMappingScreen from "./TeacherCloPloMappingScreen.jsx";
 import TeacherHomeworkMarksMappingScreen from "./TeacherHomeworkMarksMappingScreen.jsx";
 import TeacherLabMarksMappingScreen from "./TeacherLabMarksMappingScreen.jsx";
 
+/** The mappings page. */
 export default function TeacherMappingsScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam } = useParams();
@@ -20,6 +22,7 @@ export default function TeacherMappingsScreen() {
   const courseTitle = searchParams.get("courseTitle") || "";
   const [hasLab, setHasLab] = useState(false);
 
+  // Loads the fixed mark scheme (to know if the course has a lab).
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -37,6 +40,7 @@ export default function TeacherMappingsScreen() {
     };
   }, [offeredCourseId, teacherUserId]);
 
+  // Tabs to show (the lab tab only for courses with a lab).
   const sections = useMemo(
     () => [
       { id: "clo-plo", label: "CLO-PLO" },
@@ -49,6 +53,7 @@ export default function TeacherMappingsScreen() {
   const requested = searchParams.get("section") || "clo-plo";
   const active = sections.some((s) => s.id === requested) ? requested : "clo-plo";
 
+  // Switches to another tab (saved in the URL).
   const selectSection = (id) => {
     const next = new URLSearchParams(searchParams);
     next.set("section", id);

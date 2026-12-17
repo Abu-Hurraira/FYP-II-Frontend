@@ -25,6 +25,7 @@ const MAIN_TAB_PATHS = new Set([
   "/hod/submitted-folders",
 ]);
 
+/** True when the path is one of the main tab pages (where no back button is needed). */
 function isMainTabPath(pathname) {
   if (!pathname) return false;
   const p = pathname.replace(/\/+$/, "") || "/";

@@ -1,3 +1,5 @@
+/** Small "Grader" badge shown next to grader names. */
+/** The grader badge. */
 export default function GraderBadge() {
   return (
     <span

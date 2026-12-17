@@ -1,3 +1,4 @@
+/** Section admin page: the sessions of one program. */
 import React, { useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
@@ -7,6 +8,7 @@ import { getSessionsByProgram } from "../../api/sessionsApi";
 import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 
+/** Makes a program from the server use the same field names. */
 function normalizeProgram(raw) {
   if (!raw || typeof raw !== "object") return null;
   return {
@@ -17,6 +19,7 @@ function normalizeProgram(raw) {
   };
 }
 
+/** Makes a session from the server use the same field names. */
 function normalizeSession(raw) {
   if (!raw || typeof raw !== "object") return raw;
   return {
@@ -28,6 +31,7 @@ function normalizeSession(raw) {
   };
 }
 
+/** The program sessions page. */
 export default function SectionAdminProgramSessionsScreen() {
   const { user } = useContext(AuthContext);
   const { programId } = useParams();
@@ -37,6 +41,7 @@ export default function SectionAdminProgramSessionsScreen() {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Loads the program and its sessions when the page opens.
   useEffect(() => {
     let mounted = true;
     (async () => {

@@ -1,3 +1,4 @@
+/** HOD menu for one program: cards for courses, sessions, PEOs, PLOs and mappings with their counts. */
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
@@ -7,6 +8,7 @@ import { getSessionsByProgram } from "../../api/sessionsApi";
 import { getPLOsByProgram } from "../../api/plosApi";
 import { getPEOsByProgram } from "../../api/peosApi";
 
+/** Book icon. */
 function IconBook() {
   return (
     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -16,6 +18,7 @@ function IconBook() {
   );
 }
 
+/** Calendar icon. */
 function IconCalendar() {
   return (
     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -24,6 +27,7 @@ function IconCalendar() {
   );
 }
 
+/** Target icon. */
 function IconTarget() {
   return (
     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -34,6 +38,7 @@ function IconTarget() {
   );
 }
 
+/** People icon. */
 function IconPeople() {
   return (
     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -42,6 +47,7 @@ function IconPeople() {
   );
 }
 
+/** Link icon. */
 function IconLink() {
   return (
     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -89,6 +95,7 @@ const MENU = [
   },
 ];
 
+/** The program menu page. */
 export default function HodProgramMenuScreen() {
   const { programId } = useParams();
   const location = useLocation();
@@ -109,6 +116,7 @@ export default function HodProgramMenuScreen() {
   });
   const [loadingCounts, setLoadingCounts] = useState(true);
 
+  // Loads the program's courses, sessions, PLOs and PEOs to show their counts.
   useEffect(() => {
     let isMounted = true;
     if (!programId) return;

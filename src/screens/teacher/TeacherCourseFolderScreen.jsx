@@ -1,3 +1,7 @@
+/**
+ * Teacher page for the course folder: create it, see sections and progress, add custom folders, import course
+ * data and submit to the HOD.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -16,6 +20,7 @@ import theme from "../../styles/theme";
 import { folderDisplayName } from "../../utils/helpers";
 import { isSubmitFolderLocked, resolveTeacherFolderStatus } from "../../utils/weeklyProgressHelpers";
 
+/** The course folder page. */
 export default function TeacherCourseFolderScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: oc } = useParams();
@@ -34,6 +39,7 @@ export default function TeacherCourseFolderScreen() {
   const [creatingCustom, setCreatingCustom] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
+  // Loads the folder overview.
   const loadOverview = useCallback(async () => {
     try {
       const result = await getCourseFolderOverview(offeredCourseId);
@@ -45,10 +51,12 @@ export default function TeacherCourseFolderScreen() {
     }
   }, [offeredCourseId]);
 
+  // Loads the overview when the page opens.
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
 
+  // Creates the master course folder.
   const handleCreate = async () => {
     try {
       setLoading(true);
@@ -62,6 +70,7 @@ export default function TeacherCourseFolderScreen() {
     }
   };
 
+  // Checks required files, asks for confirmation and submits the folder to the HOD.
   const handleSubmit = async () => {
     try {
       const validation = await validateCourseFolder(offeredCourseId);
@@ -92,6 +101,7 @@ export default function TeacherCourseFolderScreen() {
     }
   };
 
+  // Creates a custom folder with the typed name.
   const handleCreateCustom = async () => {
     const name = customName.trim();
     if (!name) {
@@ -111,6 +121,8 @@ export default function TeacherCourseFolderScreen() {
     }
   };
 
+  // Imports course data (CLOs, mappings, weekly plan, papers, results ...) into the folder after
+  // confirmation.
   const handleImportMainData = async () => {
     if (
       !(await showConfirm(

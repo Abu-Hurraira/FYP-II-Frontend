@@ -1,5 +1,7 @@
+/** API calls for the program PEO x PLO mapping matrix. */
 import request from "./apiClient";
 
+/** Returns the first of the given keys that has a value in the object. */
 function pick(obj, ...keys) {
   for (const key of keys) {
     if (obj?.[key] != null) return obj[key];
@@ -25,10 +27,12 @@ export function matrixFromPeoPloApi(data) {
   return matrix;
 }
 
+/** Get PEO PLO matrix (GET /PEOPLEMappings/programs/{programId}/matrix). */
 export async function getPeoPloMatrix(programId) {
   return await request(`/PEOPLEMappings/programs/${programId}/matrix`);
 }
 
+/** Save PEO PLO matrix (PUT /PEOPLEMappings/programs/{programId}/matrix). */
 export async function savePeoPloMatrix(programId, { mappedByUserId, cells }) {
   return await request(`/PEOPLEMappings/programs/${programId}/matrix`, {
     method: "PUT",

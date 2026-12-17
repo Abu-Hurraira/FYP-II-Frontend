@@ -1,3 +1,7 @@
+/**
+ * Teacher page for final results (award list): best-of settings, check readiness, generate, edit marks, PDF
+ * export.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -13,6 +17,7 @@ import { showAlert } from "../../utils/dialogs";
 import { calculateGradeAndQPoint, numberToWords } from "../../utils/gradeHelpers";
 import { getStudentPloResults } from "../../api/cloAttainmentApi";
 
+/** Lookup of which students failed which PLOs. */
 function ploFailLookup(ploData) {
   const map = {};
   for (const row of ploData?.students ?? ploData?.Students ?? []) {
@@ -28,12 +33,14 @@ function ploFailLookup(ploData) {
   return map;
 }
 
+/** Mark with 2 decimals ("0.00" when invalid). */
 function formatMark(value) {
   const num = Number(value);
   if (!Number.isFinite(num)) return "0.00";
   return num.toFixed(2);
 }
 
+/** Best-of value as text (fallback when empty). */
 function toBestOfInput(value, fallback) {
   if (value == null || value === "") return String(fallback);
   const num = Number(value);
@@ -41,10 +48,12 @@ function toBestOfInput(value, fallback) {
   return String(Math.round(num));
 }
 
+/** Reads a list by its camelCase or PascalCase name. */
 function list(raw, camel, pascal) {
   return raw?.[camel] ?? raw?.[pascal] ?? [];
 }
 
+/** The course results page. */
 export default function TeacherCourseResultsScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam } = useParams();
@@ -100,6 +109,7 @@ export default function TeacherCourseResultsScreen() {
   const theoryMax = midMax + hwMax + finalMax;
   const totalMax = Number(fixed?.totalMarks ?? fixed?.TotalMarks ?? (theoryMax + (hasLab ? labMax : 0)));
 
+  // Prepares the editable rows (homework, mid, lab, final, totals) from the results.
   const syncEditableRows = (studentList) => {
     const initialized = studentList.map((row) => {
       const hw = Number(row.homeworkMarks ?? row.HomeworkMarks ?? 0);
@@ -133,6 +143,7 @@ export default function TeacherCourseResultsScreen() {
     setEditableRows(initialized);
   };
 
+  // Loads readiness, fixed scheme, results and PLO results.
   const load = useCallback(async () => {
     try {
       setLoading(true);
@@ -156,10 +167,12 @@ export default function TeacherCourseResultsScreen() {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     load();
   }, [load]);
 
+  // Changes one mark in a row (limited to that component's max) and recalculates the totals.
   const handleMarkChange = (index, field, rawValue) => {
     const updated = [...editableRows];
     const row = { ...updated[index] };
@@ -209,6 +222,7 @@ export default function TeacherCourseResultsScreen() {
     setEditableRows(updated);
   };
 
+  // Exports the award list as a PDF (the PDF library loads only when needed).
   const triggerPdfDownload = () => {
     if (!editableRows.length) {
       showAlert("No Data", "No student results available to export PDF.");
@@ -221,6 +235,7 @@ export default function TeacherCourseResultsScreen() {
       .catch((error) => showAlert("PDF export failed", error?.message || "Could not create the PDF."));
   };
 
+  // Saves the best-of settings (how many assignments/quizzes count).
   const handleSaveBestOf = async () => {
     try {
       setSaving(true);
@@ -240,6 +255,7 @@ export default function TeacherCourseResultsScreen() {
     }
   };
 
+  // Checks marks are within their max, then saves the lab marks as component marks.
   const handleSaveChanges = async () => {
     try {
       for (const r of editableRows) {
@@ -282,6 +298,7 @@ export default function TeacherCourseResultsScreen() {
     }
   };
 
+  // Generates the results and reloads.
   const handleGenerate = async () => {
     try {
       setGenerating(true);

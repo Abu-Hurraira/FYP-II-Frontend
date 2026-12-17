@@ -1,3 +1,7 @@
+/**
+ * Teacher menu for one course section: cards for CLOs, mappings, weekly content, assessments, marks, results,
+ * folder and FCAR.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getOfferedCourseUploadPermissions } from "../../api/hodUploadAllocationApi";
@@ -8,6 +12,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 import { canManageClosFromPermissions, canManageMidFromPermissions, canManageFinalFromPermissions } from "../../utils/uploadAllocationHelpers";
 
+/** The course menu page. */
 export default function TeacherCourseMenuScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam } = useParams();
@@ -29,6 +34,7 @@ export default function TeacherCourseMenuScreen() {
   const canManageMid = canManageMidFromPermissions(uploadPermissions);
   const canManageFinal = canManageFinalFromPermissions(uploadPermissions);
 
+  // Loads the course menu, permissions and the fixed mark scheme.
   const loadCourse = useCallback(async () => {
     try {
       const [data, permissions, scheme] = await Promise.all([
@@ -49,6 +55,7 @@ export default function TeacherCourseMenuScreen() {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     loadCourse();
   }, [loadCourse]);
@@ -56,6 +63,7 @@ export default function TeacherCourseMenuScreen() {
   const courseTitleQs = encodeURIComponent(course?.courseTitle || "");
   const teacherQs = `teacherUserId=${teacherUserId ?? ""}&courseTitle=${courseTitleQs}`;
 
+  // Progress (done / required) of one assessment type.
   const getProgressInfo = (typeName) => {
     const list = course?.assessmentProgress || [];
     const item = list.find((p) => String(p.typeName).toLowerCase() === typeName.toLowerCase());

@@ -1,3 +1,7 @@
+/**
+ * Page to enroll students in offered courses for a session: add a student to a course, edit a student and
+ * their courses, delete, and import enrollments.
+ */
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
@@ -25,6 +29,7 @@ import { IMPORT_ACCEPT } from "../../utils/importFile";
 
 const NEW_STUDENT_VALUE = "__new__";
 
+/** Empty "add enrollment" form. */
 const emptyForm = () => ({
   sectionId: "",
   offeredCourseId: "",
@@ -34,10 +39,12 @@ const emptyForm = () => ({
   email: "",
 });
 
+/** An ID as text ("" when empty). */
 function optionId(value) {
   return value == null || value === "" ? "" : String(value);
 }
 
+/** Label for an offered course: "CODE - Title (Section)". */
 function offeringLabel(item) {
   const code = item.courseCode ?? item.CourseCode ?? "";
   const title = item.courseTitle ?? item.CourseTitle ?? "Course";
@@ -46,28 +53,34 @@ function offeringLabel(item) {
   return [section, code ? `${title} (${code})` : title, teacher].filter(Boolean).join(" · ");
 }
 
+/** Student ID of a row as text. */
 function studentIdOf(row) {
   return optionId(row?.studentId ?? row?.StudentId);
 }
 
+/** Student name of a row. */
 function studentNameOf(row) {
   return String(row?.fullName ?? row?.FullName ?? "").trim();
 }
 
+/** ARID number of a row. */
 function studentAridOf(row) {
   return String(row?.aridNo ?? row?.AridNo ?? "").trim();
 }
 
+/** Email of a row. */
 function studentEmailOf(row) {
   return String(row?.email ?? row?.Email ?? "").trim();
 }
 
+/** Label for a student: "Name (ARID)". */
 function studentLabel(row) {
   const name = studentNameOf(row);
   const arid = studentAridOf(row);
   return arid ? `${name} (${arid})` : name || `Student ${studentIdOf(row)}`;
 }
 
+/** True when the student is already enrolled in this offered course. */
 function studentEnrolledInCourse(row, offeredCourseId) {
   if (!offeredCourseId) return false;
   const enrollments = row?.enrollments ?? row?.Enrollments ?? [];
@@ -76,6 +89,7 @@ function studentEnrolledInCourse(row, offeredCourseId) {
   );
 }
 
+/** The student enrollment page. */
 export default function StudentEnrollmentScreen() {
   const { user } = useContext(AuthContext);
   const location = useLocation();
@@ -105,6 +119,7 @@ export default function StudentEnrollmentScreen() {
   const [editForm, setEditForm] = useState({ fullName: "", aridNo: "", email: "", sectionId: "" });
   const [addCourseId, setAddCourseId] = useState("");
 
+  // Loads the programs when the page opens.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -123,6 +138,7 @@ export default function StudentEnrollmentScreen() {
     };
   }, []);
 
+  // Loads the sessions of a program (keeps the chosen session if still there).
   const loadSessions = async (pid, keepSessionId) => {
     if (!pid) {
       setSessions([]);
@@ -142,6 +158,7 @@ export default function StudentEnrollmentScreen() {
     }
   };
 
+  // Loads the sections, offered courses and enrollment rows of a session.
   const loadSessionData = async (sid) => {
     if (!sid) {
       setSections([]);
@@ -166,14 +183,17 @@ export default function StudentEnrollmentScreen() {
     }
   };
 
+  // Loads sessions when the program changes.
   useEffect(() => {
     if (programId) loadSessions(programId, sessionId);
   }, [programId]);
 
+  // Loads session data when the session changes.
   useEffect(() => {
     loadSessionData(sessionId);
   }, [sessionId]);
 
+  // Offered courses of the section chosen in the form.
   const offeringsForFormSection = useMemo(() => {
     const sid = addVisible ? form.sectionId : editForm.sectionId;
     if (!sid) return offerings;
@@ -185,6 +205,7 @@ export default function StudentEnrollmentScreen() {
     return offerings.filter((o) => String(o.sectionName ?? o.SectionName) === String(sectionName));
   }, [offerings, sections, form.sectionId, editForm.sectionId, addVisible]);
 
+  // Students of the section chosen in the add form.
   const studentsInFormSection = useMemo(() => {
     if (!form.sectionId) return [];
     return rows.filter((row) => String(row.sectionId ?? row.SectionId) === String(form.sectionId));
@@ -199,6 +220,7 @@ export default function StudentEnrollmentScreen() {
     Boolean(form.offeredCourseId) &&
     studentEnrolledInCourse(pickedExistingStudent, form.offeredCourseId);
 
+  // Changes the program and clears the session data.
   const pickProgram = (value) => {
     setProgramId(value);
     setSessionId("");
@@ -211,10 +233,12 @@ export default function StudentEnrollmentScreen() {
 
   // Keep the top-bar active program and this screen's program in step.
   const lastActiveProgramRef = useRef(activeProgramId);
+  // Uses the program passed from the previous page (if any).
   useEffect(() => {
     if (presetProgramId) setActiveProgramId(presetProgramId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Follows the program chosen in the top program switcher.
   useEffect(() => {
     if (lastActiveProgramRef.current === activeProgramId) return;
     lastActiveProgramRef.current = activeProgramId;
@@ -224,6 +248,7 @@ export default function StudentEnrollmentScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeProgramId]);
 
+  // Reloads enrollments and refreshes the student being edited.
   const refreshEditStudent = async (studentId) => {
     const refreshed = (await getEnrollmentBySession(sessionId)) || [];
     setRows(refreshed);
@@ -232,6 +257,7 @@ export default function StudentEnrollmentScreen() {
     return next;
   };
 
+  // Opens the "add enrollment" form (a program and session must be chosen).
   const openAdd = () => {
     if (!sessionId) {
       showAlert("Required", "Select a program and session first.");
@@ -248,6 +274,7 @@ export default function StudentEnrollmentScreen() {
     setAddVisible(true);
   };
 
+  // Picks the section in the add form (clears the rest).
   const pickSection = (sectionId) => {
     setForm({
       ...emptyForm(),
@@ -255,10 +282,12 @@ export default function StudentEnrollmentScreen() {
     });
   };
 
+  // Picks the offered course in the add form.
   const pickOfferedCourse = (offeredCourseId) => {
     setForm((prev) => ({ ...prev, offeredCourseId }));
   };
 
+  // Picks an existing student, or switches the form to "new student".
   const pickExistingOrNewStudent = (value) => {
     if (value === NEW_STUDENT_VALUE) {
       setForm((prev) => ({
@@ -286,6 +315,7 @@ export default function StudentEnrollmentScreen() {
     }));
   };
 
+  // Enrolls an existing student in the course, or creates a new student and enrolls them; then reloads.
   const saveAdd = async () => {
     if (!form.sectionId || !form.offeredCourseId) {
       showAlert("Required", "Choose a section and offered course.");
@@ -334,6 +364,7 @@ export default function StudentEnrollmentScreen() {
     }
   };
 
+  // Opens the edit popup for a student.
   const openEdit = (row) => {
     setEditStudent(row);
     setEditForm({
@@ -346,6 +377,7 @@ export default function StudentEnrollmentScreen() {
     setEditVisible(true);
   };
 
+  // Saves the edited student details (name, ARID number and section are required).
   const saveEdit = async () => {
     if (!editStudent) return;
     if (!editForm.fullName.trim() || !editForm.aridNo.trim() || !editForm.sectionId) {
@@ -383,6 +415,7 @@ export default function StudentEnrollmentScreen() {
     }
   };
 
+  // Adds another course enrollment to the student being edited.
   const handleAddEnrollment = async () => {
     if (!editStudent || !addCourseId) {
       showAlert("Required", "Choose an offered course to add.");
@@ -401,6 +434,7 @@ export default function StudentEnrollmentScreen() {
     }
   };
 
+  // Removes one course enrollment after confirmation.
   const handleRemoveEnrollment = async (link) => {
     if (!editStudent) return;
     const code = link.courseCode ?? link.CourseCode ?? "this course";
@@ -419,6 +453,7 @@ export default function StudentEnrollmentScreen() {
     }
   };
 
+  // Deletes the student (with all enrollments and marks) after confirmation.
   const handleDeleteStudent = async () => {
     if (!editStudent) return;
     const name = editStudent.fullName ?? editStudent.FullName;
@@ -436,6 +471,7 @@ export default function StudentEnrollmentScreen() {
     }
   };
 
+  // Imports enrollments for the session from the chosen file.
   const handleImport = async () => {
     if (!sessionId) {
       showAlert("Required", "Select a program and session first.");

@@ -1,8 +1,10 @@
+/** Simple "coming soon" page used for admin menu items that are not built yet. */
 import React, { useContext } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 
+/** Shows a title (from the URL) and a placeholder message. */
 const PlaceholderScreen = () => {
   const { user } = useContext(AuthContext);
   const [searchParams] = useSearchParams();

@@ -1,3 +1,4 @@
+/** Page frame for Admin screens: sidebar menu, program switcher, header and logout. */
 import React, { useContext } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
@@ -8,6 +9,7 @@ import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
 import { useSidebarDrawer } from "../hooks/useSidebarDrawer";
 
+/** Sidebar icon: grid (dashboard). */
 function SidebarIconGrid() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -16,6 +18,7 @@ function SidebarIconGrid() {
   );
 }
 
+/** Sidebar icon: users. */
 function SidebarIconUsers() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -24,6 +27,7 @@ function SidebarIconUsers() {
   );
 }
 
+/** Sidebar icon: shield. */
 function SidebarIconShield() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -32,6 +36,7 @@ function SidebarIconShield() {
   );
 }
 
+/** Sidebar icon: folder. */
 function SidebarIconFolder() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -40,6 +45,7 @@ function SidebarIconFolder() {
   );
 }
 
+/** Sidebar icon: academic cap. */
 function SidebarIconAcademic() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -49,6 +55,7 @@ function SidebarIconAcademic() {
   );
 }
 
+/** Sidebar icon: user with check mark. */
 function SidebarIconUserCheck() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -57,6 +64,7 @@ function SidebarIconUserCheck() {
   );
 }
 
+/** Admin layout wrapped in the program provider (remembers the admin's selected program). */
 export default function AdminLayout() {
   return (
     <HodProgramProvider storageKey="adminSelectedProgramId">
@@ -65,6 +73,7 @@ export default function AdminLayout() {
   );
 }
 
+/** The sidebar, top bar and page area for Admin screens. */
 function AdminLayoutInner() {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -73,6 +82,7 @@ function AdminLayoutInner() {
   const displayName = getAuthDisplayName(user, "Admin");
   const roleLabel = getAuthRoleLabel(user, "Administrator");
 
+  // Logs out and goes to the login page.
   const handleLogout = async () => {
     closeSidebar();
     await logout();

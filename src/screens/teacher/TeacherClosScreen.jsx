@@ -1,3 +1,7 @@
+/**
+ * Teacher page for a course's CLOs: list, add, edit, delete, import, show archived and submit for HOD
+ * approval.
+ */
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
@@ -28,6 +32,7 @@ import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
 const CLO_MAX_COUNT = 20;
 
+/** Next free CLO code (CLO1, CLO2, ...). */
 function getNextCloCode(existingItems) {
   const used = new Set();
   for (const item of existingItems) {
@@ -40,6 +45,7 @@ function getNextCloCode(existingItems) {
   return null;
 }
 
+/** Badge colours by approval status. */
 function approvalBadgeClass(status) {
   const s = String(status || "Draft").toLowerCase();
   if (s === "approved") return "bg-emerald-100 text-emerald-800";
@@ -48,6 +54,7 @@ function approvalBadgeClass(status) {
   return "bg-gray-100 text-gray-700";
 }
 
+/** The CLOs page. */
 export default function TeacherClosScreen() {
   const { user } = useContext(AuthContext);
   const teacherUserId = getAuthUserId(user);
@@ -77,6 +84,7 @@ export default function TeacherClosScreen() {
   const canSeeDrafts = canManage || isAllocatedTeacher;
   const programCourseId = course?.programCourseId ?? course?.ProgramCourseId;
 
+  // Number of Draft or Rejected CLOs (can be submitted).
   const draftOrRejectedCount = useMemo(
     () =>
       items.filter((item) => {
@@ -87,6 +95,7 @@ export default function TeacherClosScreen() {
     [items]
   );
 
+  // Number of CLOs waiting for HOD review.
   const pendingCount = useMemo(
     () =>
       items.filter((item) => {
@@ -104,6 +113,7 @@ export default function TeacherClosScreen() {
     "";
   useHodRejectionAlert(cloRejected, "CLOs", cloRejectReason, !loading);
 
+  // Loads the course's CLOs (optionally with archived ones).
   const loadClos = useCallback(
     async ({ includeArchived = false } = {}) => {
       if (!programCourseId) return;
@@ -119,6 +129,7 @@ export default function TeacherClosScreen() {
     [programCourseId, offeredCourseId, canManage, isAllocatedTeacher, teacherUserId]
   );
 
+  // Loads the course info, permissions, CLOs and review status.
   const loadPage = useCallback(async () => {
     try {
       setLoading(true);
@@ -155,6 +166,7 @@ export default function TeacherClosScreen() {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     loadPage();
   }, [loadPage]);
@@ -162,6 +174,7 @@ export default function TeacherClosScreen() {
   const activeItems = items.filter((item) => !isOldOutcome(item));
   const title = course?.courseTitle || courseTitleParam || "Course";
 
+  // Opens the form to add a CLO.
   const openNewForm = () => {
     setEditingItem(null);
     setDescription("");
@@ -169,12 +182,14 @@ export default function TeacherClosScreen() {
     setFormModalVisible(true);
   };
 
+  // Opens the form filled with a CLO for editing.
   const openEditForm = (item) => {
     setEditingItem(item);
     setDescription(item.cloDescription || "");
     setFormModalVisible(true);
   };
 
+  // Creates or updates a CLO, then reloads.
   const handleSave = async () => {
     if (!description.trim()) {
       showAlert("Validation Error", "CLO description is required.");
@@ -229,6 +244,7 @@ export default function TeacherClosScreen() {
     }
   };
 
+  // Deletes a CLO (or an archived old one) after confirmation.
   const handleDelete = async (item) => {
     const isOld = isOldOutcome(item);
     const archiveId = getArchiveId(item);
@@ -257,6 +273,7 @@ export default function TeacherClosScreen() {
     }
   };
 
+  // Sends the CLOs for HOD approval.
   const handleSubmitForApproval = async () => {
     if (!programCourseId || !teacherUserId) {
       showAlert("Error", "Unable to submit CLOs. Missing course or user. Try logging in again.");
@@ -295,6 +312,7 @@ export default function TeacherClosScreen() {
     }
   };
 
+  // Keeps the chosen import file (only .xlsx or .docx).
   const pickFile = (e) => {
     const f = e.target.files?.[0];
     if (f) {
@@ -306,6 +324,7 @@ export default function TeacherClosScreen() {
     }
   };
 
+  // Imports CLOs from the file and reloads.
   const handleImport = async () => {
     if (!selectedFile) {
       showAlert("No File", "Please select a file first.");

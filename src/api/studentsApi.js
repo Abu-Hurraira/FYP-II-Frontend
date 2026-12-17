@@ -1,9 +1,11 @@
+/** API calls for students and enrollments: list, create, update, delete, import, enroll/unenroll. */
 import request from "./apiClient";
 import { appendFormFile } from "../utils/appendFormFile";
 import { getSessionsByProgram } from "./sessionsApi";
 import { getSectionsBySession } from "./sectionsApi";
 import { normalizeArid } from "../utils/graderHelpers";
 
+/** Get students by section (GET /Students/by-section/{sectionId}). */
 export const getStudentsBySection = async (sectionId) => {
   return await request(`/Students/by-section/${sectionId}`);
 };
@@ -65,6 +67,7 @@ export const getAllRegisteredStudents = async (programs) => {
   return Array.from(deduped.values());
 };
 
+/** Create student (POST /Students). */
 export const createStudent = async (student) => {
   return await request("/Students", {
     method: "POST",
@@ -72,6 +75,7 @@ export const createStudent = async (student) => {
   });
 };
 
+/** Update student (PUT /Students/{studentId}). */
 export const updateStudent = async (studentId, student) => {
   return await request(`/Students/${studentId}`, {
     method: "PUT",
@@ -79,12 +83,14 @@ export const updateStudent = async (studentId, student) => {
   });
 };
 
+/** Delete student (DELETE /Students/{studentId}). */
 export const deleteStudent = async (studentId) => {
   return await request(`/Students/${studentId}`, {
     method: "DELETE",
   });
 };
 
+/** Import students by section (POST /Students/import-section/{sectionId}). */
 export const importStudentsBySection = async (sectionId, file) => {
   const formData = new FormData();
   appendFormFile(formData, "file", file, "students.xlsx");
@@ -96,10 +102,12 @@ export const importStudentsBySection = async (sectionId, file) => {
   });
 };
 
+/** Get enrollment by session (GET /Students/enrollment/by-session/{sessionId}). */
 export async function getEnrollmentBySession(sessionId) {
   return await request(`/Students/enrollment/by-session/${sessionId}`);
 }
 
+/** Enroll student in offered course (POST /Students/enroll). */
 export async function enrollStudentInOfferedCourse(payload) {
   return await request("/Students/enroll", {
     method: "POST",
@@ -107,6 +115,7 @@ export async function enrollStudentInOfferedCourse(payload) {
   });
 }
 
+/** Add student enrollment (POST /Students/{studentId}/enrollments). */
 export async function addStudentEnrollment(studentId, offeredCourseId) {
   return await request(`/Students/${studentId}/enrollments`, {
     method: "POST",
@@ -114,16 +123,19 @@ export async function addStudentEnrollment(studentId, offeredCourseId) {
   });
 }
 
+/** Remove student enrollment (DELETE /Students/{studentId}/enrollments/{offeredCourseId}). */
 export async function removeStudentEnrollment(studentId, offeredCourseId) {
   return await request(`/Students/${studentId}/enrollments/${offeredCourseId}`, {
     method: "DELETE",
   });
 }
 
+/** Get students by offered course (GET /Students/by-offered-course/{offeredCourseId}). */
 export async function getStudentsByOfferedCourse(offeredCourseId) {
   return await request(`/Students/by-offered-course/${offeredCourseId}`);
 }
 
+/** Import enrollment by session (POST /Students/import-enrollment/{sessionId}). */
 export async function importEnrollmentBySession(sessionId, file) {
   const formData = new FormData();
   appendFormFile(formData, "file", file, "enrollment.xlsx");

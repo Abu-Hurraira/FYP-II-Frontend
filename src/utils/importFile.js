@@ -4,10 +4,12 @@ export const IMPORT_ACCEPT =
 
 export const IMPORT_FILE_HINT = "Excel (.xlsx) or Word (.docx)";
 
+/** True for supported import files (.xlsx or .docx). */
 export function isImportFile(name) {
   return /\.(xlsx|docx)$/i.test(String(name || "").trim());
 }
 
+/** True for Word files (.docx). */
 export function isWordFile(name) {
   return /\.docx$/i.test(String(name || "").trim());
 }

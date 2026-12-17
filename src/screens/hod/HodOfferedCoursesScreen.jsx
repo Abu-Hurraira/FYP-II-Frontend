@@ -1,3 +1,7 @@
+/**
+ * HOD page for the offered courses of a session: list, add/edit by hand (teacher + course + section), delete
+ * and import from a file.
+ */
 import React, { useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import theme from "../../styles/theme";
@@ -18,6 +22,7 @@ import ListRowActions from "../../components/ListRowActions.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
+/** The offered courses page. */
 export default function HodOfferedCoursesScreen() {
   const { user } = useContext(AuthContext);
   const { sessionId } = useParams();
@@ -47,6 +52,7 @@ export default function HodOfferedCoursesScreen() {
   const [selectedSection, setSelectedSection] = useState(null);
   const [pickerType, setPickerType] = useState(null);
 
+  // Loads the session's offered courses, faculty, courses and sections.
   const loadScreenData = async () => {
     const sid = Number(session?.sessionId ?? sessionId);
     if (!sid) return;
@@ -82,10 +88,12 @@ export default function HodOfferedCoursesScreen() {
     }
   };
 
+  // Loads data when the page opens or the session changes.
   useEffect(() => {
     loadScreenData();
   }, [sessionId]);
 
+  // Keeps the chosen import file (only .xlsx or .docx).
   const pickExcelFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -96,6 +104,7 @@ export default function HodOfferedCoursesScreen() {
     setSelectedFile(file);
   };
 
+  // Imports course details for the session from the file and reloads.
   const handleUpload = async () => {
     if (!selectedFile) {
       showAlert("No File", "Please select a file first.");
@@ -127,6 +136,7 @@ Errors: ${result.errorCount || 0}${errorPreview}`
     }
   };
 
+  // Clears the add/edit form.
   const resetManualForm = () => {
     setEditingOfferedCourse(null);
     setSelectedTeacher(null);
@@ -134,6 +144,7 @@ Errors: ${result.errorCount || 0}${errorPreview}`
     setSelectedSection(null);
   };
 
+  // Opens the add/edit form (filled when editing an existing offered course).
   const openManualModal = (item = null) => {
     if (item) {
       setEditingOfferedCourse(item);
@@ -147,6 +158,7 @@ Errors: ${result.errorCount || 0}${errorPreview}`
     setManualModalVisible(true);
   };
 
+  // Creates or updates the offered course (teacher, course and section required).
   const handleSaveManualOfferedCourse = async () => {
     if (!selectedTeacher) {
       showAlert("Validation Error", "Please select teacher.");
@@ -181,6 +193,7 @@ Errors: ${result.errorCount || 0}${errorPreview}`
     }
   };
 
+  // Deletes an offered course after confirmation.
   const handleDeleteOfferedCourse = async (item) => {
     if (!(await showConfirm("Delete Offered Course", "Are you sure you want to delete this offered course?"))) return;
     try {
@@ -195,11 +208,13 @@ Errors: ${result.errorCount || 0}${errorPreview}`
     }
   };
 
+  // Opens the file upload popup.
   const openUploadModal = () => {
     setAddChoiceVisible(false);
     setUploadModalVisible(true);
   };
 
+  // Items for the open picker (teachers, courses or sections).
   const getPickerData = () => {
     if (pickerType === "teacher") return faculty;
     if (pickerType === "course") return courses;
@@ -207,6 +222,7 @@ Errors: ${result.errorCount || 0}${errorPreview}`
     return [];
   };
 
+  // Title of the open picker.
   const getPickerTitle = () => {
     if (pickerType === "teacher") return "Select Teacher";
     if (pickerType === "course") return "Select Course";
@@ -214,6 +230,7 @@ Errors: ${result.errorCount || 0}${errorPreview}`
     return "Select";
   };
 
+  // Text shown for one picker item.
   const getPickerLabel = (item) => {
     if (pickerType === "teacher") return `${item.fullName} (${item.email})`;
     if (pickerType === "course") return `${item.courseTitle} (${item.courseCode})`;
@@ -221,6 +238,7 @@ Errors: ${result.errorCount || 0}${errorPreview}`
     return "";
   };
 
+  // Uses the item picked in the picker.
   const handlePickerSelect = (item) => {
     if (pickerType === "teacher") setSelectedTeacher(item);
     if (pickerType === "course") setSelectedCourse(item);

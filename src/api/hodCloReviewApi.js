@@ -1,5 +1,7 @@
+/** API calls for the HOD to review submitted CLOs (pending list, approve, reject). */
 import request from "./apiClient";
 
+/** Get pending CLO approvals (GET /HodCloReview/pending). */
 export async function getPendingCloApprovals() {
   const data = await request("/HodCloReview/pending");
   return (data || []).map((item) => ({
@@ -23,12 +25,14 @@ export async function getPendingCloApprovals() {
   }));
 }
 
+/** Approve pending CLOs (POST /HodCloReview/program-course/{programCourseId}/approve). */
 export async function approvePendingClos(programCourseId, hodUserId) {
   return await request(`/HodCloReview/program-course/${programCourseId}/approve?hodUserId=${hodUserId}`, {
     method: "POST",
   });
 }
 
+/** Reject pending CLOs (POST /HodCloReview/program-course/{programCourseId}/reject). */
 export async function rejectPendingClos(programCourseId, hodUserId, reason) {
   return await request(`/HodCloReview/program-course/${programCourseId}/reject?hodUserId=${hodUserId}`, {
     method: "POST",

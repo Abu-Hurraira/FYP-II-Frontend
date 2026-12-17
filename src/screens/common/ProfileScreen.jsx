@@ -1,3 +1,4 @@
+/** Profile page: shows the user's details and lets them change their name/email. */
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
@@ -6,6 +7,7 @@ import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 import { getAuthRoleId, getAuthUserId } from "../../utils/helpers";
 
+/** Initials from a name (e.g. "Ali Khan" -> "AK"). */
 function getInitials(name) {
   const parts = String(name || "")
     .trim()
@@ -16,6 +18,7 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+/** The profile page. */
 export default function ProfileScreen() {
   const { user, updateStoredUser } = useContext(AuthContext);
   const [fullName, setFullName] = useState("");
@@ -24,13 +27,16 @@ export default function ProfileScreen() {
 
   const displayName = user?.fullName || user?.name || "";
   const roleLabel = user?.roleName || "User";
+  // Initials shown in the avatar circle.
   const initials = useMemo(() => getInitials(displayName || email), [displayName, email]);
 
+  // Fills the form with the logged-in user's details.
   useEffect(() => {
     setFullName(user?.fullName || user?.name || "");
     setEmail(user?.email || "");
   }, [user]);
 
+  // Saves the profile changes and updates the stored user.
   const handleSave = async () => {
     if (!fullName.trim()) {
       showAlert("Validation Error", "Name is required.");

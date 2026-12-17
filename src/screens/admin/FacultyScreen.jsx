@@ -1,3 +1,4 @@
+/** Admin page to manage faculty (teachers and HODs): list, add, edit, delete and import from Excel/Word. */
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import theme from "../../styles/theme";
@@ -16,6 +17,7 @@ const FACULTY_ROLES = [
   { roleId: ROLE_IDS.HOD, label: "HOD" },
 ];
 
+/** Role of a faculty member: HOD if their role is HOD, otherwise Teacher. */
 function facultyRoleId(item) {
   const id = Number(item?.roleId ?? item?.RoleId);
   return id === ROLE_IDS.HOD ? ROLE_IDS.HOD : ROLE_IDS.TEACHER;
@@ -34,6 +36,7 @@ const STANDARD_RANKS = [
   "Deputy Director & HoD CS",
 ];
 
+/** The faculty management page. */
 const FacultyScreen = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -50,6 +53,7 @@ const FacultyScreen = () => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
 
+  // Loads all faculty members.
   const loadFaculty = async () => {
     try {
       setLoading(true);
@@ -62,10 +66,12 @@ const FacultyScreen = () => {
     }
   };
 
+  // Loads faculty when the page opens.
   useEffect(() => {
     loadFaculty();
   }, []);
 
+  // Rank choices: the standard ranks plus any rank already used.
   const rankOptions = useMemo(() => {
     const options = new Set(STANDARD_RANKS);
     faculty.forEach((item) => {
@@ -76,6 +82,7 @@ const FacultyScreen = () => {
     return Array.from(options);
   }, [faculty, rank]);
 
+  // Clears the add/edit form.
   const resetForm = () => {
     setEditingUser(null);
     setFullName("");
@@ -86,11 +93,13 @@ const FacultyScreen = () => {
     setSelectedFile(null);
   };
 
+  // Opens the form to add a new faculty member.
   const openAddModal = () => {
     resetForm();
     setFormVisible(true);
   };
 
+  // Opens the form filled with a faculty member's details for editing.
   const openEditModal = (item) => {
     setEditingUser(item);
     setFullName(item.fullName || "");
@@ -101,11 +110,13 @@ const FacultyScreen = () => {
     setFormVisible(true);
   };
 
+  // Closes the form and clears it.
   const closeFormModal = () => {
     setFormVisible(false);
     resetForm();
   };
 
+  // Checks the form (name, email, etc.) before saving; shows a message if something is missing.
   const validateForm = () => {
     if (!fullName.trim()) {
       showAlert("Validation Error", "Full name is required.");
@@ -126,6 +137,7 @@ const FacultyScreen = () => {
     return true;
   };
 
+  // Creates or updates the faculty member, then reloads the list.
   const handleSaveUser = async () => {
     if (!validateForm()) return;
 
@@ -156,6 +168,7 @@ const FacultyScreen = () => {
     }
   };
 
+  // Asks for confirmation and deletes a faculty member.
   const handleDeleteUser = async (item) => {
     if (!(await showConfirm("Delete Faculty", `Are you sure you want to delete ${item.fullName}?`))) return;
     try {
@@ -170,6 +183,7 @@ const FacultyScreen = () => {
     }
   };
 
+  // Keeps the chosen import file (only .xlsx or .docx).
   const pickExcelFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -180,6 +194,7 @@ const FacultyScreen = () => {
     setSelectedFile(file);
   };
 
+  // Imports faculty from the chosen file and reloads the list.
   const handleUploadExcel = async () => {
     if (!selectedFile) {
       showAlert("No File", "Please select an Excel file first.");

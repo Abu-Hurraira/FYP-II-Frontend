@@ -11,6 +11,7 @@ import PloMatrixView, { summarizePloMatrix } from "../../components/PloMatrixVie
  * Search a student, then show the shared PLO matrix (components/PloMatrixView.jsx).
  */
 
+/** HOD page to search a student of the program and view their PLO results. */
 export default function HodPloResultsScreen() {
   const { selectedProgramId, selectedProgram } = useHodProgram();
 
@@ -76,6 +77,7 @@ export default function HodPloResultsScreen() {
     };
   }, [selectedProgramId, selectedStudent]);
 
+  // Students filtered by name/ARID search text.
   const filteredStudents = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return students;
@@ -89,6 +91,7 @@ export default function HodPloResultsScreen() {
 
   const summary = summarizePloMatrix(matrix);
 
+  // Picks a student and closes the search list.
   const onSelectStudent = (student) => {
     setSelectedStudent(student);
     setIsSearching(false);

@@ -19,6 +19,7 @@ function resolveSemester(section) {
   return null;
 }
 
+/** The sections page for one session. */
 const SectionAdminSectionsScreen = () => {
   const { user } = useContext(AuthContext);
   const { sessionId } = useParams();
@@ -32,6 +33,7 @@ const SectionAdminSectionsScreen = () => {
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  // Loads the sections of the session.
   const loadSections = async () => {
     const sid = Number(sessionId);
     if (!sid) return;
@@ -55,6 +57,7 @@ const SectionAdminSectionsScreen = () => {
     }
   };
 
+  // Loads the sections when the page opens or the session changes.
   useEffect(() => {
     loadSections();
   }, [sessionId]);

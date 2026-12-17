@@ -1,3 +1,4 @@
+/** Teacher page to enter component marks per student: attendance %, lab task, project and extra items. */
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { getComponentMarks, saveComponentMarks } from "../../api/courseResultsApi";
@@ -6,11 +7,13 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 
+/** Value as text ("" when empty). */
 function numOrEmpty(v) {
   if (v == null || v === "") return "";
   return String(v);
 }
 
+/** The component marks page. */
 export default function TeacherComponentMarksScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam } = useParams();
@@ -28,6 +31,7 @@ export default function TeacherComponentMarksScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // Loads the component marks sheet and the homework/lab schemes.
   const load = useCallback(async () => {
     if (!offeredCourseId || !teacherUserId) {
       setLoading(false);
@@ -62,6 +66,7 @@ export default function TeacherComponentMarksScreen() {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     load();
   }, [load]);
@@ -71,6 +76,7 @@ export default function TeacherComponentMarksScreen() {
   const showProject = Boolean(sheet?.showProject ?? sheet?.ShowProject);
   const students = sheet?.students ?? sheet?.Students ?? [];
 
+  // Columns to show (attendance, lab task, project, extra items) with their max marks.
   const columns = useMemo(() => {
     const cols = [];
     if (showAttendance) {
@@ -106,6 +112,7 @@ export default function TeacherComponentMarksScreen() {
     return cols;
   }, [sheet, showAttendance, showLab, showProject]);
 
+  // Changes one cell (cut down to the column's max).
   const setCell = (studentId, key, value) => {
     const col = columns.find((c) => c.key === key);
     if (col && col.max != null && value !== "" && value != null) {
@@ -128,6 +135,7 @@ export default function TeacherComponentMarksScreen() {
     }));
   };
 
+  // Checks no value is above its max, then saves the sheet.
   const handleSave = async () => {
     try {
       // Validate that no value exceeds col.max

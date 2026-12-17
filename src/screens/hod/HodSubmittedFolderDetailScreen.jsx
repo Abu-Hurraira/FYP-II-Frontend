@@ -1,3 +1,7 @@
+/**
+ * HOD page showing a submitted course folder: its sections with file counts and progress; open a section to
+ * see its files.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getHodSubmittedFolderOverview } from "../../api/hodFolderReviewApi";
@@ -7,11 +11,13 @@ import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 import { folderDisplayName, formatSubmittedFolderLabel } from "../../utils/helpers";
 
+/** Reads a value by its camelCase or PascalCase name. */
 function pick(obj, camel, pascal, fallback = undefined) {
   if (!obj) return fallback;
   return obj[camel] ?? obj[pascal] ?? fallback;
 }
 
+/** The submitted folder detail page. */
 export default function HodSubmittedFolderDetailScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: oc } = useParams();
@@ -22,6 +28,7 @@ export default function HodSubmittedFolderDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Loads the submitted folder overview.
   const loadOverview = useCallback(async () => {
     try {
       setLoading(true);
@@ -37,6 +44,7 @@ export default function HodSubmittedFolderDetailScreen() {
     }
   }, [offeredCourseId]);
 
+  // Loads the overview when the page opens.
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);

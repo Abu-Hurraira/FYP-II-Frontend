@@ -18,6 +18,7 @@ export function useSidebarDrawer() {
   // Close drawer on Escape key press
   useEffect(() => {
     if (!sidebarOpen) return undefined;
+    // Closes the drawer when Escape is pressed.
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         setSidebarOpen(false);
@@ -36,6 +37,7 @@ export function useSidebarDrawer() {
     document.body.style.overflow = "hidden";
 
     const mql = window.matchMedia("(min-width: 1024px)");
+    // Closes the drawer when the screen becomes wide (desktop layout).
     const handleMediaChange = (e) => {
       if (e.matches) {
         setSidebarOpen(false);

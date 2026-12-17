@@ -1,7 +1,9 @@
+/** Simple "coming soon" page for teacher menu items that are not built yet. */
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import PageBackButton from "../../components/PageBackButton.jsx";
 
+/** Shows the title from the URL and a placeholder message. */
 export default function TeacherPlaceholderScreen() {
   const [searchParams] = useSearchParams();
   const title = searchParams.get("title") || "Screen";

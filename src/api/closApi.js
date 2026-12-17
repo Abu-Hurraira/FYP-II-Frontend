@@ -1,6 +1,8 @@
+/** API calls for a course's CLOs: list, add, edit, delete, import and submit for HOD approval. */
 import request from "./apiClient";
 import { appendFormFile } from "../utils/appendFormFile";
 
+/** Adds non-empty values to a URL as a query string. */
 function withQuery(path, params = {}) {
   const entries = Object.entries(params).filter(([, v]) => v != null && v !== "");
   if (!entries.length) return path;
@@ -10,6 +12,7 @@ function withQuery(path, params = {}) {
   return `${path}${path.includes("?") ? "&" : "?"}${qs}`;
 }
 
+/** Gets the CLOs of a course (GET /CLOs/program-course/{programCourseId}); teacherUserId is required. */
 export const getCLOsByProgramCourse = async (
   programCourseId,
   { includeArchived = false, offeredCourseId, teacherUserId, sessionId } = {}
@@ -26,6 +29,7 @@ export const getCLOsByProgramCourse = async (
   );
 };
 
+/** Create CLO (POST /CLOs/program-course/{programCourseId}). */
 export const createCLO = async (clo) => {
   const programCourseId = clo.programCourseId;
   return await request(`/CLOs/program-course/${programCourseId}`, {
@@ -40,6 +44,7 @@ export const createCLO = async (clo) => {
   });
 };
 
+/** Updates a CLO (PUT /CLOs/{cloId}). */
 export const updateCLO = async (cloId, clo, { archiveId, offeredCourseId, teacherUserId } = {}) => {
   // Archive catalog edits use OutcomeCatalogVersions; live CLO rows use /CLOs/{id}.
   const base = `/CLOs/${cloId}`;
@@ -60,6 +65,7 @@ export const updateCLO = async (cloId, clo, { archiveId, offeredCourseId, teache
   );
 };
 
+/** Deletes a CLO (DELETE /CLOs/{cloId}). */
 export const deleteCLO = async (cloId, { archiveId, offeredCourseId, teacherUserId } = {}) => {
   const base = `/CLOs/${cloId}`;
   return await request(withQuery(base, { offeredCourseId, teacherUserId }), {
@@ -67,6 +73,7 @@ export const deleteCLO = async (cloId, { archiveId, offeredCourseId, teacherUser
   });
 };
 
+/** Sends the course's CLOs for HOD approval (POST /CLOs/submit-by-program-course/{programCourseId}). */
 export const submitCLOsForApproval = async (
   programCourseId,
   { offeredCourseId, submittedByUserId } = {}
@@ -80,6 +87,7 @@ export const submitCLOsForApproval = async (
   );
 };
 
+/** Import CLOs (POST /CLOs/program-course/{programCourseId}/import). */
 export const importCLOs = async (programCourseId, file, { offeredCourseId, teacherUserId, sessionId } = {}) => {
   const formData = new FormData();
   appendFormFile(formData, "file", file, "clos.xlsx");

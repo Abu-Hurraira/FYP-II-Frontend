@@ -1,3 +1,7 @@
+/**
+ * HOD home page: course cards of the selected program with weekly progress and folder status, search, status
+ * filter and endless scrolling.
+ */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -16,6 +20,7 @@ import { getHodContentReviewQueue } from "../../api/hodContentReviewApi";
 
 const PAGE_SIZE = 12;
 
+/** Reads the cached first page of courses for this program (sessionStorage). */
 function readCoursesCache(programId) {
   try {
     const raw = sessionStorage.getItem(COURSES_CACHE_KEY);
@@ -29,6 +34,7 @@ function readCoursesCache(programId) {
   }
 }
 
+/** Saves the first page of courses in sessionStorage for a fast next visit. */
 function writeCoursesCache(payload) {
   try {
     sessionStorage.setItem(COURSES_CACHE_KEY, JSON.stringify(payload));
@@ -46,6 +52,7 @@ const AVATAR_PALETTES = [
   { gradient: "from-pink-600 to-rose-500", bar: "bg-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.5)]", text: "text-pink-400" },
 ];
 
+/** Picks a colour set for an avatar from a name (always the same for the same name). */
 function getPalette(name = "") {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
@@ -55,6 +62,7 @@ function getPalette(name = "") {
   return AVATAR_PALETTES[index];
 }
 
+/** Initials from a name. */
 function getInitials(name = "") {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "U";
@@ -62,6 +70,7 @@ function getInitials(name = "") {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+/** One course card: teacher, section, weekly progress bar, folder status and buttons. */
 function CourseMonitorCard({ course, onOpen, onWeekly }) {
   const pct = Math.round(course.weeklyProgressPercentage || 0);
   const status = folderStatusLabel(course);
@@ -165,6 +174,7 @@ function CourseMonitorCard({ course, onOpen, onWeekly }) {
   );
 }
 
+/** Grey placeholder card shown while loading. */
 function CourseMonitorCardSkeleton() {
   return (
     <article className="flex animate-pulse flex-col justify-between rounded-2xl border border-gray-200 bg-white p-5 shadow-card dark:border-[#1b2c2e] dark:bg-[#0d181a]">
@@ -187,10 +197,12 @@ function CourseMonitorCardSkeleton() {
   );
 }
 
+/** The HOD home page. */
 export default function HodWelcomeScreen() {
   const { user } = useContext(AuthContext);
   const { selectedProgramId, selectedProgram, loading: programsLoading } = useHodProgram();
   const navigate = useNavigate();
+  // Cached first page of courses (shown instantly while fresh data loads).
   const cachedFirstPage = useMemo(
     () => (selectedProgramId ? readCoursesCache(selectedProgramId) : null),
     [selectedProgramId]
@@ -221,6 +233,7 @@ export default function HodWelcomeScreen() {
   const hodUserId = getAuthUserId(user);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
 
+  // Loads the number of submissions waiting for the HOD's approval.
   useEffect(() => {
     if (!hodUserId) return;
     getHodContentReviewQueue(hodUserId)
@@ -228,11 +241,13 @@ export default function HodWelcomeScreen() {
       .catch(() => setPendingApprovalsCount(0));
   }, [hodUserId]);
 
+  // Waits 300 ms after typing before searching.
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(timer);
   }, [search]);
 
+  // Remembers the search text for this browser tab.
   useEffect(() => {
     try {
       sessionStorage.setItem("hodWelcomeSearch", search);
@@ -241,10 +256,12 @@ export default function HodWelcomeScreen() {
     }
   }, [search]);
 
+  // Adds new courses to the list without duplicates.
   const mergeCourses = useCallback((existing, incoming) => {
     return deduplicateHodCourses([...(existing || []), ...(incoming || [])]);
   }, []);
 
+  // Loads one page of course cards (replace or append) for the program and search text.
   const loadPage = useCallback(
     async (nextPage, { replace = false, searchTerm = "" } = {}) => {
       if (!selectedProgramId) {
@@ -317,11 +334,13 @@ export default function HodWelcomeScreen() {
     [mergeCourses, user?.userId, selectedProgramId]
   );
 
+  // Reloads from page 1 when the search text or program changes.
   useEffect(() => {
     if (programsLoading) return;
     loadPage(1, { replace: true, searchTerm: debouncedSearch });
   }, [debouncedSearch, loadPage, programsLoading, selectedProgramId]);
 
+  // Loads the next page when the user scrolls to the bottom of the list.
   useEffect(() => {
     const node = sentinelRef.current;
     if (!node || loading || !hasMore || !selectedProgramId) return undefined;
@@ -339,6 +358,7 @@ export default function HodWelcomeScreen() {
     return () => observer.disconnect();
   }, [loading, hasMore, page, debouncedSearch, loadPage, selectedProgramId]);
 
+  // Courses filtered by the chosen folder status.
   const filteredCourses = useMemo(() => {
     return courses.filter((c) => {
       if (selectedStatus !== "All Status") {

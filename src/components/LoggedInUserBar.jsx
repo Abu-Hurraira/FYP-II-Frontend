@@ -1,3 +1,4 @@
+/** Top bar showing the logged-in user, theme toggle and a notification bell with the unread count. */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
@@ -5,6 +6,7 @@ import { getUserNotifications } from "../api/notificationsApi";
 import { getAuthDisplayName, getAuthUserId } from "../utils/helpers";
 import ThemeToggle from "./ThemeToggle.jsx";
 
+/** Bell icon. */
 function BellIcon() {
   return (
     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
@@ -34,6 +36,7 @@ export default function LoggedInUserBar({
   const userId = getAuthUserId(user);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  // Loads the number of unread notifications.
   const loadUnread = useCallback(async () => {
     if (!notificationsPath || !userId) {
       setUnreadCount(0);
@@ -48,10 +51,12 @@ export default function LoggedInUserBar({
     }
   }, [notificationsPath, userId]);
 
+  // Loads unread count now, every 20 seconds and whenever the window gets focus.
   useEffect(() => {
     loadUnread();
     if (!notificationsPath || !userId) return undefined;
     const timer = window.setInterval(loadUnread, 20000);
+    // Reloads the unread count.
     const onFocus = () => loadUnread();
     window.addEventListener("focus", onFocus);
     return () => {

@@ -1,3 +1,4 @@
+/** Admin home page: welcome banner and shortcut cards to the admin pages. */
 import React, { useContext } from "react";
 import { Link } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
@@ -6,6 +7,7 @@ import { getAuthDisplayName } from "../../utils/helpers";
 
 import facultyIcon from "../../../assets/FacultyIcon.png";
 
+/** One shortcut card (icon, title) that links to a page. */
 const HomeCard = ({ title, icon, badgeBg, to }) => (
   <Link
     to={to}
@@ -18,6 +20,7 @@ const HomeCard = ({ title, icon, badgeBg, to }) => (
   </Link>
 );
 
+/** The admin dashboard page. */
 const AdminDashboardScreen = () => {
   const { user } = useContext(AuthContext);
   const displayName = getAuthDisplayName(user, "Administrator");

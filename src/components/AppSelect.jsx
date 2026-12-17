@@ -1,6 +1,8 @@
+/** Custom dropdown that looks the same on every browser; used like a normal <select> with <option> children. */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+/** Reads the <option> children into a list of { value, label, disabled }. */
 function collectOptions(children) {
   const options = [];
   React.Children.forEach(children, (child) => {
@@ -14,6 +16,7 @@ function collectOptions(children) {
   return options;
 }
 
+/** Splits the class names into layout classes (for the wrapper) and the rest (for the button). */
 function splitClassName(className) {
   const tokens = String(className || "")
     .split(/\s+/)
@@ -30,6 +33,7 @@ function splitClassName(className) {
   return { layout: layout.join(" "), rest: rest.join(" ") };
 }
 
+/** The dropdown component: shows the selected option and opens a floating menu of options. */
 export default function AppSelect({
   value,
   onChange,
@@ -48,10 +52,12 @@ export default function AppSelect({
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
+  // The options list, rebuilt when the children change.
   const options = useMemo(() => collectOptions(children), [children]);
   const { layout, rest } = splitClassName(className);
   const current = options.find((opt) => String(opt.value) === String(value ?? ""));
 
+  // Places the floating menu under (or above) the button so it stays on screen.
   const positionMenu = () => {
     const trigger = triggerRef.current;
     if (!trigger) return;
@@ -77,6 +83,7 @@ export default function AppSelect({
     });
   };
 
+  // Positions the menu when it opens.
   useLayoutEffect(() => {
     if (!open) {
       setMenuPos(null);
@@ -85,9 +92,11 @@ export default function AppSelect({
     positionMenu();
   }, [open, options.length]);
 
+  // Re-positions the menu when the window is resized or scrolled.
   useEffect(() => {
     if (!open) return undefined;
 
+    // Re-positions the menu.
     const onWin = () => positionMenu();
     window.addEventListener("resize", onWin);
     window.addEventListener("scroll", onWin, true);
@@ -97,9 +106,11 @@ export default function AppSelect({
     };
   }, [open]);
 
+  // Closes the menu on a click outside or the Escape key.
   useEffect(() => {
     if (!open) return undefined;
 
+    // Closes the menu when the click is outside the dropdown.
     const onPointerDown = (event) => {
       const target = event.target;
       if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) {
@@ -107,6 +118,7 @@ export default function AppSelect({
       }
       setOpen(false);
     };
+    // Closes the menu on Escape.
     const onKeyDown = (event) => {
       if (event.key === "Escape") setOpen(false);
     };
@@ -119,6 +131,7 @@ export default function AppSelect({
     };
   }, [open]);
 
+  // Picks an option: calls onChange like a normal select and closes the menu.
   const selectValue = (nextValue) => {
     if (disabled) return;
     onChange?.({ target: { value: String(nextValue), name: name || "" } });

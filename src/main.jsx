@@ -1,3 +1,4 @@
+/** App entry point: mounts React with the router, theme, notifications and login providers. */
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";

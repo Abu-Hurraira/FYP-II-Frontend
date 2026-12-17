@@ -1,3 +1,7 @@
+/**
+ * HOD page listing course folders submitted by teachers: open, approve, reject (with reason) and download
+ * approved folders as a zip.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getHodSubmittedFolders } from "../../api/hodApi";
@@ -10,10 +14,12 @@ import { showAlert, showConfirm } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
 
+/** True when the folder is approved. */
 function isApprovedFolder(item) {
   return String(item.reviewStatus ?? "").toLowerCase() === "approved";
 }
 
+/** The submitted folders page. */
 export default function HodSubmittedFoldersScreen() {
   const { user } = useContext(AuthContext);
   const { selectedProgramId, selectedProgram } = useHodProgram();
@@ -24,6 +30,7 @@ export default function HodSubmittedFoldersScreen() {
   const [actionId, setActionId] = useState(null);
   const [downloadingId, setDownloadingId] = useState(null);
 
+  // Downloads an approved folder as a zip file.
   const handleDownload = async (item) => {
     if (downloadingId) return;
     try {
@@ -43,6 +50,7 @@ export default function HodSubmittedFoldersScreen() {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
 
+  // Loads submitted folders for the selected program.
   const loadFolders = useCallback(async () => {
     try {
       setLoading(true);
@@ -60,10 +68,12 @@ export default function HodSubmittedFoldersScreen() {
     }
   }, [hodUserId, selectedProgramId]);
 
+  // Loads folders when the page opens or the program changes.
   useEffect(() => {
     loadFolders();
   }, [loadFolders]);
 
+  // Approves a submitted folder and reloads.
   const handleApprove = async (item) => {
     if (!hodUserId) {
       showAlert("Error", "HOD user not found.");
@@ -92,16 +102,19 @@ export default function HodSubmittedFoldersScreen() {
     }
   };
 
+  // Opens the reject dialog for a folder.
   const openRejectDialog = (item) => {
     setRejectTarget(item);
     setRejectReason("");
   };
 
+  // Closes the reject dialog.
   const closeRejectDialog = () => {
     setRejectTarget(null);
     setRejectReason("");
   };
 
+  // Rejects the folder with the typed reason and reloads.
   const handleRejectSubmit = async () => {
     if (!rejectTarget) return;
     if (!hodUserId) {

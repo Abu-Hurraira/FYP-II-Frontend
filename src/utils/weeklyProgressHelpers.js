@@ -7,6 +7,7 @@ export function isTopicFullyCovered(topic) {
   return children.every((child) => isTopicFullyCovered(child));
 }
 
+/** Collects the lowest-level topics of a topic tree. */
 function collectLeafTopics(topic, out = []) {
   const children = topic.children ?? [];
   if (children.length === 0) {
@@ -41,34 +42,40 @@ export function computeWeeklyProgressFromWeeks(weeks = []) {
   };
 }
 
+/** Week card status: complete, in-progress (first 3 weeks) or pending. */
 export function weekCardStatus(topic, weekIndex = 0) {
   if (isTopicFullyCovered(topic)) return "complete";
   if (weekIndex <= 2) return "in-progress";
   return "pending";
 }
 
+/** CSS class for a week card by status. */
 export function weekCardClass(status) {
   if (status === "complete") return "week-card week-card--complete";
   if (status === "in-progress") return "week-card week-card--progress";
   return "week-card week-card--pending";
 }
 
+/** Progress bar colour: green at 80% or more, otherwise red. */
 export function progressBarColor(percentage) {
   if (percentage >= 80) return "#22c55e";
   return "#DC2626";
 }
 
+/** Folder status label for a course ("In Progress" shown as "Open"). */
 export function folderStatusLabel(course) {
   const status = teacherFolderSubmissionStatus(course);
   if (status === "In Progress") return "Open";
   return status;
 }
 
+/** True when the course folder is Submitted or Approved. */
 export function isSubmittedFolder(course) {
   const status = teacherFolderSubmissionStatus(course);
   return status === "Submitted" || status === "Approved";
 }
 
+/** Folder review status read from any field style of a record. */
 export function folderReviewStatusFromRecord(record) {
   const nested =
     record?.folderSubmission ??
@@ -94,6 +101,7 @@ export function folderReviewStatusFromRecord(record) {
   ).trim();
 }
 
+/** True when the record says the folder is locked. */
 export function isFolderLockedRecord(record) {
   const locked = Boolean(
     record?.isFolderLocked ??
@@ -122,6 +130,7 @@ export function teacherFolderSubmissionStatus(record) {
   return "In Progress";
 }
 
+/** Tailwind classes for a folder status badge. */
 export function teacherFolderStatusBadgeClass(status) {
   switch (status) {
     case "Approved":

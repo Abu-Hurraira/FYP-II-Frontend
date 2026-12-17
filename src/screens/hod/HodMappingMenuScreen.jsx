@@ -1,7 +1,9 @@
+/** HOD menu for a program's mappings (PEO-PLO and course-PLO). */
 import React from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
 
+/** The mapping menu page. */
 export default function HodMappingMenuScreen() {
   const { programId } = useParams();
   const location = useLocation();

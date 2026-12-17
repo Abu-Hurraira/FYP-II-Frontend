@@ -1,3 +1,5 @@
+/** Grade helpers for the screen: grade + quality points from a percentage, and numbers in words. */
+/** Grade from percentage (A >= 80, B >= 65, C >= 50, D >= 40, else F) and quality points = GPA x credit hours. */
 export function calculateGradeAndQPoint(percentage, creditHours = 3) {
   const pct = Number(percentage) || 0;
   let grade = "F";
@@ -24,6 +26,7 @@ export function calculateGradeAndQPoint(percentage, creditHours = 3) {
   return { grade, gpa, qPoint };
 }
 
+/** Writes a number from 0-100 in capital words for the award list. */
 export function numberToWords(num) {
   const n = Math.round(Number(num) || 0);
   if (n <= 0) return "ZERO";

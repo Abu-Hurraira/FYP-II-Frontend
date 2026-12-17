@@ -1,3 +1,7 @@
+/**
+ * Teacher page for CLO-Task mapping: the % of each CLO given to Assignment, Quiz, Mid, Final (and custom
+ * tasks), saved and sent to the HOD.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
@@ -16,6 +20,7 @@ import { canManageCloTaskFromPermissions, pickContentTypeStatus, pickHodFeedback
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
 import PercentInput from "../../components/PercentInput.jsx";
 
+/** Reads a dictionary field by its camelCase or PascalCase name. */
 function pickDict(row, camel, pascal) {
   const src = row?.[camel] ?? row?.[pascal] ?? {};
   const out = {};
@@ -25,6 +30,7 @@ function pickDict(row, camel, pascal) {
   return out;
 }
 
+/** Empty-state box with a message and hint. */
 function AssessmentGridEmpty({ message, hint }) {
   return (
     <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-12 text-center shadow-card dark:border-[#1b2c2e] dark:bg-[#0c181a]">
@@ -34,6 +40,7 @@ function AssessmentGridEmpty({ message, hint }) {
   );
 }
 
+/** The CLO-Task mapping page. */
 export default function TeacherAssessmentScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam } = useParams();
@@ -59,6 +66,7 @@ export default function TeacherAssessmentScreen() {
   const isHod = user?.roleName === "HOD" || user?.role?.roleName === "HOD";
   const canManage = isHod || canManageCloTaskFromPermissions(uploadPermissions);
 
+  // Loads the CLO-Task matrix, permissions and review status.
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
@@ -121,6 +129,7 @@ export default function TeacherAssessmentScreen() {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     loadData();
   }, [loadData]);
@@ -154,6 +163,7 @@ export default function TeacherAssessmentScreen() {
     liveTotals[code] = Math.round(sum * 100) / 100;
   });
 
+  // Changes one cell (task x CLO %) in the grid.
   const handleCellChange = (taskName, cloCode, rawVal) => {
     if (!canManage) return;
 
@@ -167,6 +177,7 @@ export default function TeacherAssessmentScreen() {
     setHasChanges(true);
   };
 
+  // Saves the changed cells (only teachers allowed by the HOD).
   const handleSaveChanges = async () => {
     if (!canManage) {
       showAlert("Permission Denied", "Only teachers allowed by HOD can edit CLO-Task mapping.");
@@ -231,6 +242,7 @@ export default function TeacherAssessmentScreen() {
 
   const builtInTaskNames = new Set(["Assignment", "Quiz", "Mid", "Final"]);
 
+  // Adds a custom task column.
   const handleAddCustomTask = async () => {
     if (!canManage || !summary?.programCourseId) return;
     const name = newTaskName.trim();
@@ -256,6 +268,7 @@ export default function TeacherAssessmentScreen() {
     }
   };
 
+  // Removes a custom task column (built-in tasks cannot be removed).
   const handleRemoveCustomTask = async (row) => {
     if (!canManage || !summary?.programCourseId || !row?.assessmentTypeId) return;
     if (builtInTaskNames.has(row.taskName)) {
@@ -282,6 +295,7 @@ export default function TeacherAssessmentScreen() {
     }
   };
 
+  // Sends the CLO-Task mapping for HOD review.
   const handleSubmitForReview = async () => {
     if (!canManage) {
       showAlert("Permission Denied", "Only teachers allowed by HOD can submit CLO-Task mapping.");

@@ -1,3 +1,7 @@
+/**
+ * Login state for the whole app: the logged-in user, login/logout, switching student/grader role, and
+ * restoring the session after a page reload.
+ */
 import React, { createContext, useEffect, useState } from "react";
 import {
   clearAuthToken,
@@ -12,10 +16,12 @@ const STORAGE_KEY = "user";
 
 export const AuthContext = createContext(null);
 
+/** Provides the logged-in user and login/logout functions to every screen. */
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Saves the token and user after a successful login.
   const login = async (userData, token) => {
     if (!token) {
       throw new Error("Login did not return an access token. Restart the API and try again.");
@@ -30,6 +36,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Clears the user and token (log out).
   const logout = async () => {
     setUser(null);
     try {
@@ -47,6 +54,7 @@ export const AuthProvider = ({ children }) => {
     return response;
   };
 
+  // Updates the saved user details (e.g. after a role switch).
   const updateStoredUser = async (userData) => {
     const normalized = normalizeAuthUser(userData);
     setUser(normalized);
@@ -57,6 +65,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // On start-up: restores the saved user if a token is still stored.
   const loadUser = async () => {
     try {
       const savedUser = localStorage.getItem(STORAGE_KEY);
@@ -75,6 +84,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Logs out automatically when the API says the login expired, and restores the saved user on first load.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       logout();

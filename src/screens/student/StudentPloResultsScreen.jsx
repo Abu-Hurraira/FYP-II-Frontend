@@ -15,6 +15,7 @@ export default function StudentPloResultsScreen() {
   const [matrix, setMatrix] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Loads the student's programs and picks the first one.
   useEffect(() => {
     getStudentMe()
       .then((me) => {
@@ -29,6 +30,7 @@ export default function StudentPloResultsScreen() {
       });
   }, []);
 
+  // Loads the student's PLO matrix for the chosen program.
   useEffect(() => {
     if (!programId) return undefined;
     let cancelled = false;

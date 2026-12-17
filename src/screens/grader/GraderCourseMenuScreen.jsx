@@ -110,6 +110,7 @@ const TASK_ITEMS = [
   },
 ];
 
+/** Grader's menu for one course: cards for the tasks the teacher assigned to them. */
 export default function GraderCourseMenuScreen() {
   const { offeredCourseId: ocParam } = useParams();
   const offeredCourseId = Number(ocParam);
@@ -121,6 +122,7 @@ export default function GraderCourseMenuScreen() {
   const [assessments, setAssessments] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Loads the grader's tasks and the course's assessments when the page opens.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -162,6 +164,7 @@ export default function GraderCourseMenuScreen() {
   );
   const teacherQs = `teacherUserId=${teacherUserId || course?.teacherUserId || ""}`;
 
+  // Opens a task card (warns first if the teacher has not finished setting up that task).
   const handleCardClick = (item, task) => {
     const check = checkTeacherTaskCompleteness(task, assessments);
     if (check.isIncomplete) {

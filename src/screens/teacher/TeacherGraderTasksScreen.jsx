@@ -1,3 +1,7 @@
+/**
+ * Teacher's "Grader" tab: create grader accounts, pick graders and courses, tick the tasks they may do
+ * (marks, samples, attendance, custom tasks) and save.
+ */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
@@ -29,6 +33,7 @@ const DEFAULT_SYSTEM_TASKS = [
   { taskCode: "ExamSamples", label: "Exam samples", progressText: "Not allowed yet" },
 ];
 
+/** Ticked system tasks and custom tasks of a course, ready for editing. */
 function draftFromCourse(course) {
   const tasks = course?.tasks || [];
   return {
@@ -47,8 +52,10 @@ function CreateGraderModal({ teacherUserId, onClose, onCreated }) {
   const [form, setForm] = useState(EMPTY_GRADER_FORM);
   const [saving, setSaving] = useState(false);
   const isStudent = form.graderType === "Student";
+  // Returns an input change handler that updates one form field.
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
+  // Checks the form (name, ARID format for students, email, password 6+) and creates the grader account.
   const submit = async (e) => {
     e.preventDefault();
     const fullName = form.fullName.trim();
@@ -138,6 +145,7 @@ function CreateGraderModal({ teacherUserId, onClose, onCreated }) {
   );
 }
 
+/** The grader tasks page. */
 export default function TeacherGraderTasksScreen() {
   const { user } = useContext(AuthContext);
   const teacherUserId = getAuthUserId(user);
@@ -156,6 +164,7 @@ export default function TeacherGraderTasksScreen() {
 
   const { selectedProgramId, loading: programsLoading } = useHodProgram();
 
+  // Loads the teacher's graders, their courses and tasks.
   const load = useCallback(async () => {
     if (!teacherUserId) {
       setLoading(false);
@@ -175,6 +184,7 @@ export default function TeacherGraderTasksScreen() {
     }
   }, [teacherUserId, selectedProgramId, programsLoading]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     load();
   }, [load]);
@@ -200,15 +210,18 @@ export default function TeacherGraderTasksScreen() {
     });
   }, [graders]);
 
+  // Graders currently selected.
   const selectedGraders = useMemo(
     () => graders.filter((g) => selectedAllocationIds.has(String(g.graderAllocationId))),
     [graders, selectedAllocationIds]
   );
 
+  // Courses of the selected grader (or the first grader).
   const courses = useMemo(() => {
     return selectedGraders[0]?.courses || graders[0]?.courses || [];
   }, [selectedGraders, graders]);
 
+  // Courses currently selected.
   const selectedCourses = useMemo(() => {
     return courses.filter((c) => selectedCourseIds.has(String(c.offeredCourseId)));
   }, [courses, selectedCourseIds]);
@@ -238,6 +251,7 @@ export default function TeacherGraderTasksScreen() {
     setCustomTasks(draft.custom);
   }, [selectedGraders]);
 
+  // Task list to show: the default system tasks plus any custom tasks.
   const displaySystemTasks = useMemo(() => {
     const byCode = new Map();
     for (const task of DEFAULT_SYSTEM_TASKS) {
@@ -264,6 +278,7 @@ export default function TeacherGraderTasksScreen() {
     return DEFAULT_SYSTEM_TASKS.map((task) => byCode.get(task.taskCode) || task);
   }, [taskSource, page.catalog]);
 
+  // Selects or unselects one grader.
   const toggleGrader = (id) => {
     const key = String(id);
     setSelectedAllocationIds((prev) => {
@@ -274,14 +289,17 @@ export default function TeacherGraderTasksScreen() {
     });
   };
 
+  // Selects all graders.
   const selectAllGraders = () => {
     setSelectedAllocationIds(new Set(graders.map((g) => String(g.graderAllocationId))));
   };
 
+  // Unselects all graders.
   const deselectAllGraders = () => {
     setSelectedAllocationIds(new Set());
   };
 
+  // Ticks or unticks one task.
   const toggle = (code) => {
     setSelectedCodes((prev) => {
       const next = new Set(prev);
@@ -291,6 +309,7 @@ export default function TeacherGraderTasksScreen() {
     });
   };
 
+  // Selects or unselects one course.
   const toggleCourse = (id) => {
     setSelectedCourseIds((prev) => {
       const next = new Set(prev);
@@ -301,14 +320,17 @@ export default function TeacherGraderTasksScreen() {
     });
   };
 
+  // Selects all courses.
   const selectAllCourses = () => {
     setSelectedCourseIds(new Set(courses.map((c) => String(c.offeredCourseId))));
   };
 
+  // Unselects all courses.
   const deselectAllCourses = () => {
     setSelectedCourseIds(new Set());
   };
 
+  // Adds a custom task with the typed title.
   const addCustomTask = () => {
     const title = newTask.trim();
     if (!title) return;
@@ -316,6 +338,7 @@ export default function TeacherGraderTasksScreen() {
     setNewTask("");
   };
 
+  // After creating a grader: closes the popup, reloads and selects the new grader.
   const handleGraderCreated = async (result, { email, fullName }) => {
     setCreateVisible(false);
     const id = result?.graderAllocationId ?? result?.GraderAllocationId;
@@ -324,6 +347,7 @@ export default function TeacherGraderTasksScreen() {
     showAlert("Grader created", `${fullName} can now sign in with ${email}. Select courses and tasks below, then save.`);
   };
 
+  // Removes the selected grader(s) from this teacher after confirmation.
   const handleRemoveAllocation = async () => {
     if (selectedGraders.length === 0) return;
     const isSingle = selectedGraders.length === 1;
@@ -346,6 +370,7 @@ export default function TeacherGraderTasksScreen() {
     }
   };
 
+  // Saves the ticked tasks for the selected graders and courses.
   const handleSave = async () => {
     if (selectedGraders.length === 0) {
       showAlert("Missing", "Select at least one grader first.");

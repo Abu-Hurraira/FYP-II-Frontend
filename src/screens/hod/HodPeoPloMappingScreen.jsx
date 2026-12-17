@@ -1,3 +1,4 @@
+/** HOD page to map program PEOs to PLOs (tick matrix) and save it. */
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
@@ -15,6 +16,7 @@ import {
 } from "../../api/peoPloMappingApi";
 import { getAuthUserId } from "../../utils/helpers";
 
+/** Short PEO label like "PEO2". */
 function peoDisplayLabel(peo, fallbackIndex = 0) {
   const n = extractOutcomeNumber(peo?.peoCode);
   if (n != null) return `PEO${n}`;
@@ -22,6 +24,7 @@ function peoDisplayLabel(peo, fallbackIndex = 0) {
   return `PEO${fallbackIndex + 1}`;
 }
 
+/** Shows the PEO and PLO texts for a cell (used in the info popup). */
 function MappingInfoBlocks({ peo, plo, ploIndex, peoIndex, compact = false }) {
   const blockClass = compact ? "rounded-md border border-gray-200 bg-gray-50 p-2" : "rounded-lg border border-gray-200 bg-gray-50 p-3";
   return (
@@ -45,6 +48,7 @@ function MappingInfoBlocks({ peo, plo, ploIndex, peoIndex, compact = false }) {
   );
 }
 
+/** The PEO-PLO mapping page. */
 export default function HodPeoPloMappingScreen() {
   const { user } = useContext(AuthContext);
   const { programId } = useParams();
@@ -62,9 +66,12 @@ export default function HodPeoPloMappingScreen() {
 
   const [hoverTip, setHoverTip] = useState(null);
 
+  // PEOs sorted by number.
   const sortedPeos = useMemo(() => sortPeos(peos), [peos]);
+  // PLOs sorted by number.
   const sortedPlos = useMemo(() => sortPlos(plos), [plos]);
 
+  // Loads the program's PEOs, PLOs and saved matrix.
   useEffect(() => {
     if (!valid) {
       setLoading(false);
@@ -100,6 +107,7 @@ export default function HodPeoPloMappingScreen() {
     };
   }, [valid, targetProgramId]);
 
+  // Ticks or unticks one PEO-PLO cell.
   const updateCell = (peoId, ploId, mapped) => {
     setMatrix((prev) => {
       const next = { ...prev };
@@ -123,6 +131,7 @@ export default function HodPeoPloMappingScreen() {
     });
   };
 
+  // Number of ticked cells.
   const mappedCount = useMemo(
     () =>
       Object.values(matrix || {}).reduce(
@@ -132,6 +141,7 @@ export default function HodPeoPloMappingScreen() {
     [matrix]
   );
 
+  // Saves the whole PEO-PLO matrix.
   const handleSave = async () => {
     if (!valid) return;
 

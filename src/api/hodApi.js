@@ -1,3 +1,4 @@
+/** API calls and helpers for HOD screens: course lists, dashboards, progress summaries and folder status. */
 import request from "./apiClient";
 import { getOfferedCourses, getOfferedCoursesBySession } from "./offeredCoursesApi";
 import { getSessions } from "./sessionsApi";
@@ -5,6 +6,7 @@ import { getWeeklyContentShared } from "./teacherApi";
 import { asList } from "../utils/helpers";
 import { computeWeeklyProgressFromWeeks, folderStatusLabel } from "../utils/weeklyProgressHelpers";
 
+/** Key used to spot duplicate courses (same section, course and teacher). */
 function courseDedupeKey(course) {
   const sectionId = course.sectionId ?? course.SectionId;
   const courseId = course.courseId ?? course.CourseId;
@@ -31,6 +33,7 @@ function pickPreferredCourse(a, b) {
   return (a.offeredCourseId ?? 0) >= (b.offeredCourseId ?? 0) ? a : b;
 }
 
+/** Removes duplicate courses (same offeredCourseId) from a list. */
 export function deduplicateHodCourses(courses = []) {
   const byId = new Map();
   for (const course of courses) {
@@ -53,6 +56,7 @@ export function deduplicateHodCourses(courses = []) {
   );
 }
 
+/** Makes a dashboard course from the server use the same field names (camelCase). */
 function normalizeDashboardCourse(raw) {
   if (!raw || typeof raw !== "object") return raw;
 
@@ -282,6 +286,7 @@ export async function enrichHodCoursesProgress(courses, { concurrency = 4, onPro
 
   let nextIndex = 0;
 
+  // Worker that loads progress for the next course in the list until all are done.
   const runWorker = async () => {
     while (nextIndex < result.length) {
       const i = nextIndex;

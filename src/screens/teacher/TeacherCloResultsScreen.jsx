@@ -1,3 +1,4 @@
+/** Teacher page for CLO/PLO attainment of a section: calculate and view the results and charts. */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
@@ -12,12 +13,14 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 
+/** Bar colour: green from 70%, amber from 50%, red below. */
 function barColor(pct) {
   if (pct >= 70) return "bg-emerald-600";
   if (pct >= 50) return "bg-amber-500";
   return "bg-red-500";
 }
 
+/** The CLO results page. */
 export default function TeacherCloResultsScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam } = useParams();
@@ -38,6 +41,7 @@ export default function TeacherCloResultsScreen() {
   const [loading, setLoading] = useState(true);
   const [calculating, setCalculating] = useState(false);
 
+  // Loads the CLO design, dashboard, assessment folder overview, CLO and PLO results.
   const load = useCallback(async () => {
     try {
       setLoading(true);
@@ -60,10 +64,12 @@ export default function TeacherCloResultsScreen() {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     load();
   }, [load]);
 
+  // Calculates CLO/PLO attainment again and reloads.
   const handleCalculate = async () => {
     try {
       setCalculating(true);

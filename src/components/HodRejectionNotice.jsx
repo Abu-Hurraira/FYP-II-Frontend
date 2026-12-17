@@ -1,6 +1,11 @@
+/**
+ * Red notice shown to a teacher when the HOD rejected their content (CLOs, mappings, ...), plus a one-time
+ * popup.
+ */
 import React, { useEffect, useRef } from "react";
 import { showAlert } from "../utils/dialogs";
 
+/** Red banner with the HOD's rejection reason. */
 export function HodRejectionBanner({ title = "CLOs", reason = "" }) {
   return (
     <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-sm dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-200">
@@ -21,6 +26,7 @@ export function HodRejectionBanner({ title = "CLOs", reason = "" }) {
 export function useHodRejectionAlert(isRejected, title, reason, ready = true) {
   const shownRef = useRef(false);
 
+  // Shows the "Rejected by HOD" popup once when the page opens in a rejected state.
   useEffect(() => {
     if (!isRejected) {
       shownRef.current = false;

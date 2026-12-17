@@ -1,3 +1,4 @@
+/** HOD page listing the sessions of a program: add, edit, delete and open a session. */
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import theme from "../../styles/theme";
@@ -16,6 +17,7 @@ import { showAlert, showConfirm } from "../../utils/dialogs";
 
 const DEGREE_YEARS = 4;
 
+/** Academic year from a session title, e.g. "Fall 2024" -> "2024-2028". */
 function academicYearFromTitle(title) {
   const match = String(title || "").match(/\b((?:19|20)\d{2})\b/);
   if (!match) return "";
@@ -23,6 +25,7 @@ function academicYearFromTitle(title) {
   return `${startYear}-${startYear + DEGREE_YEARS}`;
 }
 
+/** The sessions page. */
 export default function HodSessionsScreen() {
   const { programId } = useParams();
   const location = useLocation();
@@ -47,6 +50,7 @@ export default function HodSessionsScreen() {
           ? { programId: targetProgramId, programName: program?.programName }
           : null);
 
+  // Loads the program's sessions.
   const loadSessions = async () => {
     if (!effectiveProgram?.programId) return;
     try {
@@ -60,10 +64,12 @@ export default function HodSessionsScreen() {
     }
   };
 
+  // Loads sessions when the program changes.
   useEffect(() => {
     loadSessions();
   }, [effectiveProgram?.programId]);
 
+  // Opens the form to add a session.
   const openAdd = () => {
     setEditing(null);
     setSessionTitle("");
@@ -71,6 +77,7 @@ export default function HodSessionsScreen() {
     setModalVisible(true);
   };
 
+  // Opens the form filled with a session's details for editing.
   const openEdit = (item) => {
     setEditing(item);
     setSessionTitle(item.sessionTitle || item.SessionTitle || "");
@@ -78,6 +85,7 @@ export default function HodSessionsScreen() {
     setModalVisible(true);
   };
 
+  // Creates or updates a session, then reloads.
   const handleSaveSession = async () => {
     if (!sessionTitle.trim()) {
       showAlert("Validation Error", "Session title is required.");
@@ -107,6 +115,7 @@ export default function HodSessionsScreen() {
     }
   };
 
+  // Deletes a session after confirmation.
   const handleDelete = async (item) => {
     if (
       !(await showConfirm(

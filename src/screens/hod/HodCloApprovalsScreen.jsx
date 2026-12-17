@@ -1,3 +1,7 @@
+/**
+ * HOD approvals page: pending CLO submissions and other content submissions (mappings, weekly content,
+ * papers) to approve or reject.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import {
   approvePendingClos,
@@ -16,6 +20,7 @@ import theme from "../../styles/theme";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 
+/** Returns the first of the given keys that has a value in the object. */
 function pick(obj, ...keys) {
   for (const key of keys) {
     if (obj?.[key] != null) return obj[key];
@@ -23,6 +28,7 @@ function pick(obj, ...keys) {
   return undefined;
 }
 
+/** Shows the content of a submission (CLOs, topics, mapping matrix or exam paper) in the details popup. */
 function SubmissionDetailsBody({ details }) {
   if (!details) return null;
 
@@ -194,6 +200,7 @@ function SubmissionDetailsBody({ details }) {
   );
 }
 
+/** The approvals page. */
 export default function HodCloApprovalsScreen() {
   const { user } = useContext(AuthContext);
   const hodUserId = getAuthUserId(user);
@@ -209,6 +216,7 @@ export default function HodCloApprovalsScreen() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsData, setDetailsData] = useState(null);
 
+  // Loads pending CLO submissions and the HOD's content review queue.
   const loadPending = useCallback(async () => {
     try {
       setLoading(true);
@@ -236,10 +244,12 @@ export default function HodCloApprovalsScreen() {
     }
   }, [hodUserId]);
 
+  // Loads pending items when the page opens.
   useEffect(() => {
     loadPending();
   }, [loadPending]);
 
+  // Approves a pending CLO submission and reloads.
   const handleApproveClo = async (item) => {
     if (!hodUserId) {
       showAlert("Error", "HOD user not found.");
@@ -267,6 +277,7 @@ export default function HodCloApprovalsScreen() {
     }
   };
 
+  // Approves a content submission and reloads.
   const handleApproveSubmission = async (item) => {
     if (!hodUserId) {
       showAlert("Error", "HOD user not found.");
@@ -294,18 +305,21 @@ export default function HodCloApprovalsScreen() {
     }
   };
 
+  // Opens the reject dialog for a CLO submission.
   const openRejectCloDialog = (item) => {
     setRejectType("clo");
     setRejectTarget(item);
     setRejectReason("");
   };
 
+  // Opens the reject dialog for a content submission.
   const openRejectSubmissionDialog = (item) => {
     setRejectType("submission");
     setRejectTarget(item);
     setRejectReason("");
   };
 
+  // Loads and shows the details of a submission.
   const openSubmissionDetails = async (item) => {
     if (!hodUserId) {
       showAlert("Error", "HOD user not found.");
@@ -325,16 +339,19 @@ export default function HodCloApprovalsScreen() {
     }
   };
 
+  // Closes the details popup.
   const closeDetails = () => {
     setDetailsOpen(null);
     setDetailsData(null);
   };
 
+  // Closes the reject dialog.
   const closeRejectDialog = () => {
     setRejectTarget(null);
     setRejectReason("");
   };
 
+  // Rejects the chosen CLO or content submission with the typed reason and reloads.
   const handleRejectSubmit = async () => {
     if (!rejectTarget) return;
     if (!hodUserId) {

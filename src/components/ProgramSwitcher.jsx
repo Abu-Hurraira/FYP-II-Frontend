@@ -1,6 +1,8 @@
+/** Dropdown to switch between programs (shows "CODE - Name"). */
 import React from "react";
 import AppSelect from "./AppSelect.jsx";
 
+/** Label for a program option: "CODE - Name", or whichever is available. */
 export function programOptionLabel(program) {
   const code = String(program.programCode || "").trim();
   const name = String(program.programName || "").trim();

@@ -1,3 +1,4 @@
+/** HOD page for a program's PEOs (uses the shared outcome screen). */
 import React from "react";
 import OutcomeScreen from "./OutcomeScreen.jsx";
 import {
@@ -9,6 +10,7 @@ import {
   updatePEO,
 } from "../../api/peosApi";
 
+/** Shows the outcome screen set up for PEOs. */
 const PEOsScreen = () => {
   return (
     <OutcomeScreen

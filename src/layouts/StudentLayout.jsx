@@ -1,3 +1,7 @@
+/**
+ * Page frame for the student portal: sidebar menu, grader-workspace button (if the student is also a grader)
+ * and logout.
+ */
 import React, { useContext, useState } from "react";
 import { showAlert } from "../utils/dialogs";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
@@ -8,6 +12,7 @@ import { getAuthDisplayName } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
 import { useSidebarDrawer } from "../hooks/useSidebarDrawer";
 
+/** Sidebar icon: grid. */
 function IconGrid() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -16,6 +21,7 @@ function IconGrid() {
   );
 }
 
+/** Sidebar icon: chart. */
 function IconChart() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -24,6 +30,7 @@ function IconChart() {
   );
 }
 
+/** Sidebar icon: user. */
 function IconUser() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -32,6 +39,7 @@ function IconUser() {
   );
 }
 
+/** Sidebar icon: clipboard with check. */
 function IconClipboardCheck() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -40,11 +48,13 @@ function IconClipboardCheck() {
   );
 }
 
+/** Student portal layout. */
 export default function StudentLayout() {
   const { user, logout, switchRole } = useContext(AuthContext);
   const [switching, setSwitching] = useState(false);
   const isAlsoGrader = (user?.linkedRoles ?? []).some((r) => String(r).toLowerCase() === "grader");
 
+  // Switches to the linked grader account and opens the grader workspace.
   const openGraderWorkspace = async () => {
     if (switching) return;
     try {
@@ -62,6 +72,7 @@ export default function StudentLayout() {
   const displayName = getAuthDisplayName(user, "Student");
   const aridNo = user?.aridNo ?? user?.AridNo ?? "";
 
+  // Logs out and goes to the login page.
   const handleLogout = async () => {
     closeSidebar();
     await logout();

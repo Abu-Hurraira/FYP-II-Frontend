@@ -9,6 +9,7 @@ export function weeklyContentHasTopics(data) {
   return weeksFromWeeklyContent(data).length > 0;
 }
 
+/** Makes a topic (and its children) use the same field names (camelCase). */
 function normalizeTopicNode(topic) {
   if (!topic || typeof topic !== "object") return topic;
   const children = (topic.children ?? topic.Children ?? []).map(normalizeTopicNode);
@@ -48,6 +49,7 @@ export function stripTopicCompletionFromWeeks(weeks = []) {
   return weeks.map(stripTopicCompletionFromTopic);
 }
 
+/** Removes completion info from a topic tree (progress belongs to each section). */
 function stripTopicCompletionFromTopic(topic) {
   const children = (topic.children ?? topic.Children ?? []).map(stripTopicCompletionFromTopic);
   return {
@@ -58,20 +60,24 @@ function stripTopicCompletionFromTopic(topic) {
   };
 }
 
+/** Offered course ID of a record. */
 export function offeredCourseIdFromRecord(record) {
   return Number(record?.offeredCourseId ?? record?.OfferedCourseId);
 }
 
+/** Program ID of a record (null if missing). */
 export function programIdFromRecord(record) {
   const id = record?.programId ?? record?.ProgramId;
   return id != null && id !== "" && Number(id) > 0 ? Number(id) : null;
 }
 
+/** Course ID of a record (null if missing). */
 export function courseIdFromRecord(record) {
   const id = record?.courseId ?? record?.CourseId;
   return id != null && id !== "" ? Number(id) : null;
 }
 
+/** Lowercase course title (used as a key). */
 export function courseTitleKey(record) {
   return String(record?.courseTitle ?? record?.CourseTitle ?? "")
     .trim()
@@ -105,6 +111,7 @@ export function findSameSubjectPeers(offeredList, offeredCourseId) {
   });
 }
 
+/** Groups offered courses by subject (same course). */
 export function groupOfferedCoursesBySubject(offeredList) {
   const groups = new Map();
   for (const row of offeredList || []) {
@@ -145,6 +152,7 @@ export function findTeacherSiblingSections(courses, offeredCourseId) {
     }));
 }
 
+/** Key for a subject: "id:<courseId>" or "title:<course title>". */
 export function subjectKeyForCourse(course) {
   const courseId = courseIdFromRecord(course);
   if (courseId != null) return `id:${courseId}`;

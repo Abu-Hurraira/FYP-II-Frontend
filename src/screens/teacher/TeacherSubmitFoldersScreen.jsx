@@ -1,3 +1,4 @@
+/** Teacher page listing their course folders with status: open a folder or download an approved one as a zip. */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { downloadApprovedFolderZip, enrichCoursesWithFolderReview, getAllTeacherCourses } from "../../api/teacherApi";
@@ -10,6 +11,7 @@ import {
   teacherFolderStatusBadgeClass,
   teacherFolderSubmissionStatus,
 } from "../../utils/weeklyProgressHelpers";
+/** The submit folders page. */
 export default function TeacherSubmitFoldersScreen() {
   const { user } = useContext(AuthContext);
   const [searchParams] = useSearchParams();
@@ -23,6 +25,7 @@ export default function TeacherSubmitFoldersScreen() {
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
 
+  // Downloads an approved folder as a zip file.
   const handleDownload = async (event, item) => {
     event.stopPropagation();
     if (downloadingId) return;
@@ -41,6 +44,7 @@ export default function TeacherSubmitFoldersScreen() {
     }
   };
 
+  // Loads the teacher's courses with their folder status.
   const loadCourses = useCallback(async () => {
     if (!teacherUserId) {
       setLoading(false);
@@ -61,6 +65,7 @@ export default function TeacherSubmitFoldersScreen() {
     }
   }, [teacherUserId, selectedProgramId, programsLoading]);
 
+  // Loads courses when the page opens.
   useEffect(() => {
     loadCourses();
   }, [loadCourses]);
@@ -91,6 +96,7 @@ export default function TeacherSubmitFoldersScreen() {
           <div className="flex flex-col gap-2.5 pt-2">
             {courses.map((item) => {
               const status = teacherFolderSubmissionStatus(item);
+              // Opens the course folder page.
               const openFolder = () =>
                 navigate(
                   `/teacher/course/${item.offeredCourseId}/folder?teacherUserId=${teacherUserId ?? ""}`,

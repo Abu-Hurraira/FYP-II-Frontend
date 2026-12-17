@@ -1,3 +1,8 @@
+/**
+ * Teacher page for Assignments, Quizzes, Mid and Final (one screen, set by "variant"): create/edit
+ * assessments, questions and parts with CLO %, upload paper/solution/samples, complete setup, enter marks and
+ * send Mid/Final papers to the HOD.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -32,6 +37,7 @@ import {
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
 import { asList } from "../../utils/helpers";
 
+/** Makes CLO mappings from the server use the same field names. */
 function mapCloMappings(list) {
   return (list || []).map((m) => ({
     cloId: m.cloId ?? m.CloId,
@@ -40,6 +46,7 @@ function mapCloMappings(list) {
   }));
 }
 
+/** Turns a saved question (with parts) into an editable draft. */
 function mapQuestionDraft(q) {
   const parts = (q.parts ?? q.Parts ?? []).map((p) => ({
     questionId: p.questionId ?? p.QuestionId ?? null,
@@ -61,6 +68,7 @@ function mapQuestionDraft(q) {
   };
 }
 
+/** Marks of a question (sum of its parts when it has parts). */
 function questionMarks(q) {
   const parts = q?.parts || [];
   if (parts.length > 0) {
@@ -69,11 +77,13 @@ function questionMarks(q) {
   return Number(q?.marks) || 0;
 }
 
+/** The CLO % set on a question or part. */
 function cloPercentOnItem(item, cloId) {
   const mapping = item?.cloMappings?.find((m) => Number(m.cloId) === Number(cloId));
   return Number(mapping?.percentage) || 0;
 }
 
+/** Total % of a CLO used across the draft questions (optionally skipping one question/part). */
 function sumDraftCloPercent(questions, cloId, exceptQ = -1, exceptP = -1) {
   return (questions || []).reduce((acc, q, qi) => {
     const parts = q.parts || [];
@@ -91,6 +101,7 @@ function sumDraftCloPercent(questions, cloId, exceptQ = -1, exceptP = -1) {
   }, 0);
 }
 
+/** Total % of a CLO used in the saved questions of the assessment. */
 function sumSavedCloPercent(detail, cloId) {
   const questions = detail?.questions ?? detail?.Questions ?? [];
   return questions.reduce((acc, q) => {
@@ -102,7 +113,9 @@ function sumSavedCloPercent(detail, cloId) {
   }, 0);
 }
 
+/** Finds a saved question's ID by its question number (searches parts too). */
 function findQuestionIdByNo(detail, questionNo) {
+  // Walks the question list (and parts) to find the number.
   const walk = (list) => {
     for (const q of list || []) {
       if (String(q.questionNo ?? q.QuestionNo) === String(questionNo)) {
@@ -116,6 +129,7 @@ function findQuestionIdByNo(detail, questionNo) {
   return walk(detail?.questions ?? detail?.Questions ?? []);
 }
 
+/** % of a CLO used by other assessments of the same type. */
 function usedOnOtherAssessments(clo, detail) {
   if (!clo) return 0;
   const apiUsed = Number(clo.usedLocalPercent) || 0;
@@ -123,11 +137,13 @@ function usedOnOtherAssessments(clo, detail) {
   return Math.max(0, Math.round((apiUsed - savedHere) * 100) / 100);
 }
 
+/** % of a CLO still free for this assessment (100 - other assessments - this draft). */
 function remainingCloPercent(questions, cloId, exceptQ = -1, usedOther = 0, exceptP = -1) {
   const usedHere = sumDraftCloPercent(questions, cloId, exceptQ, exceptP);
   return Math.max(0, Math.round((100 - usedOther - usedHere) * 100) / 100);
 }
 
+/** Makes the CLO list from the server use the same field names. */
 function normalizeAvailableClos(list) {
   return (list || []).map((c) => ({
     cloId: c.cloId ?? c.CloId,
@@ -138,6 +154,7 @@ function normalizeAvailableClos(list) {
   }));
 }
 
+/** The first CLO that still has free %. */
 function pickOpenClo(clos, questions, detail) {
   return (
     (clos || []).find((c) => {
@@ -147,12 +164,14 @@ function pickOpenClo(clos, questions, detail) {
   );
 }
 
+/** Default CLO mapping for a new question: the first CLO with free % (all of the remaining %). */
 function defaultCloMappings(clos, questions, detail) {
   const clo = pickOpenClo(clos, questions, detail);
   if (!clo) return [];
   return [{ cloId: clo.cloId, cloCode: clo.cloCode, percentage: 0 }];
 }
 
+/** Assessment title to show (or a default like "Assignment 1"). */
 function displayAssessmentTitle(item, cfg) {
   const title = String(item?.title ?? item?.Title ?? "").trim();
   if (title) return title;
@@ -161,6 +180,7 @@ function displayAssessmentTitle(item, cfg) {
   return cfg.singularTitle;
 }
 
+/** Overall review status of Mid/Final papers: PendingReview, Rejected, Approved or the fallback. */
 function pickExamStatusFromAssessments(list, fallback = "Draft") {
   const statuses = (list || []).map((item) =>
     String(item?.contentStatus ?? item?.ContentStatus ?? "").toLowerCase()
@@ -174,12 +194,14 @@ function pickExamStatusFromAssessments(list, fallback = "Draft") {
   return fallback;
 }
 
+/** Content type code for an exam variant ("MidExam" / "FinalExam"). */
 function examContentTypeCode(variant) {
   if (variant === "Mid") return "MidExam";
   if (variant === "Final") return "FinalExam";
   return null;
 }
 
+/** Badge showing the HOD review status of the exam paper. */
 function HodExamStatusBadge({ statusKey }) {
   if (statusKey === "approved") {
     return (
@@ -212,6 +234,7 @@ function HodExamStatusBadge({ statusKey }) {
   );
 }
 
+/** The assessments page for one type. */
 export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
   const cfg = getAssessmentUiConfig(variant);
   const { user } = useContext(AuthContext);
@@ -292,6 +315,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
         : "draft";
   const showExamList = !isExamHodFlow || canManageExam || isExamApproved;
 
+  // Opens the edit form for the selected assessment (if editing is allowed).
   const handleOpenEditModal = () => {
     if (!selectedAssessmentDetail) return;
     if (!canEditPaper) {
@@ -309,6 +333,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     setEditModalOpen(true);
   };
 
+  // Saves edited title, total marks and due date.
   const handleUpdateTemplate = async (e) => {
     e.preventDefault();
     if (cfg.usesCustomTitle && !editTitle.trim()) {
@@ -374,6 +399,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
   const [selectedAssessmentIds, setSelectedAssessmentIds] = useState([]);
   const [isApplyingLoadScheme, setIsApplyingLoadScheme] = useState(false);
 
+  // Loads the list of assessments, CLOs, permissions and review status.
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
@@ -399,10 +425,12 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   }, [offeredCourseId, teacherUserId, cfg.typeName, cfg.loadError, isExamHodFlow, examTypeCode]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     loadData();
   }, [loadData]);
 
+  // Refreshes the HOD feedback when the exam paper was rejected.
   useEffect(() => {
     if (!isExamHodFlow || !examTypeCode || loading) return;
     if (String(examReview.contentStatus || "").toLowerCase() !== "rejected") return;
@@ -432,6 +460,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     offeredCourseId,
   ]);
 
+  // Clears the selection and forms when the assessment type changes.
   useEffect(() => {
     setSelectedAssessmentId(null);
     setSelectedAssessmentDetail(null);
@@ -450,6 +479,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     setEditTotalMarks(String(cfg.defaultTotalMarks));
   }, [variant, cfg.defaultTotalMarks]);
 
+  // Opens or closes a question in the editor.
   const toggleExpandQuestion = (index) => {
     setExpandedQuestions((prev) => ({
       ...prev,
@@ -457,6 +487,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }));
   };
 
+  // Loads one assessment's details (questions, CLO mappings, files).
   const loadDetail = useCallback(
     async (assessmentId) => {
       try {
@@ -499,6 +530,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     [teacherUserId, offeredCourseId, cfg.typeName, cfg.defaultQuestionMarks, cfg.detailError, isExamHodFlow, canManageExam, isExamPending, isExamApproved]
   );
 
+  // Selects an assessment (for graders in marks mode it opens the marks page directly).
   const handleSelectAssessment = (assessmentId) => {
     if (isGraderWorkspace && isMarksFocus) {
       const item = assessments.find((a) => a.assessmentId === assessmentId);
@@ -519,6 +551,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     loadDetail(assessmentId);
   };
 
+  // Creates a new assessment.
   const handleCreateTemplate = async (e) => {
     e.preventDefault();
     const title = cfg.usesCustomTitle
@@ -553,6 +586,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   };
 
+  // Closes the "load from earlier scheme" popup.
   const closeLoadSchemeModal = () => {
     setLoadSchemeModal(false);
     setLoadSchemes([]);
@@ -561,6 +595,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     setSelectedAssessmentIds([]);
   };
 
+  // Opens the "load from earlier scheme" popup and loads the schemes.
   const openLoadSchemeModal = async () => {
     setLoadSchemeModal(true);
     setSelectedLoadScheme(null);
@@ -580,6 +615,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   };
 
+  // Loads the assessments of the chosen earlier scheme.
   const handleSelectLoadScheme = async (scheme) => {
     const sourceSessionId = Number(scheme.sessionId ?? scheme.SessionId);
     if (!sourceSessionId) return;
@@ -609,6 +645,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   };
 
+  // Selects or unselects an assessment to copy.
   const toggleAssessmentSelection = (assessmentId) => {
     const id = Number(assessmentId);
     setSelectedAssessmentIds((prev) =>
@@ -616,6 +653,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     );
   };
 
+  // Copies the selected assessments from the earlier scheme and reloads.
   const handleApplyLoadScheme = async () => {
     const sourceSessionId = Number(
       selectedLoadScheme?.sessionId ?? selectedLoadScheme?.SessionId
@@ -651,6 +689,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   };
 
+  // Adds a new question row (with a default CLO mapping).
   const handleAddQuestionRow = () => {
     if (!canEditPaper) {
       showAlert("Locked", "Questions are locked until HOD review is complete, or you are not the allocated teacher.");
@@ -690,6 +729,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     setExpandedQuestions((prev) => ({ ...prev, [newIdx]: true }));
   };
 
+  // Adds a part (a, b, c ...) to a question.
   const handleAddPart = (qIndex) => {
     if (!canEditPaper) return;
     const current = questionsDraft[qIndex];
@@ -743,6 +783,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     setExpandedQuestions((prev) => ({ ...prev, [qIndex]: true }));
   };
 
+  // Removes a part from a question.
   const handleRemovePart = (qIndex, pIndex) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -765,6 +806,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Changes a field (text, marks ...) of a part.
   const handlePartChange = (qIndex, pIndex, field, value) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -793,6 +835,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Changes the CLO or % of one CLO mapping of a part.
   const handlePartCloChange = (qIndex, pIndex, mapIndex, cloId, percentage) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -831,6 +874,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Adds a CLO mapping to a part.
   const handleAddPartCloMapping = (qIndex, pIndex) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -858,6 +902,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Removes a CLO mapping from a part.
   const handleRemovePartCloMapping = (qIndex, pIndex, mapIndex) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -873,6 +918,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Changes a field (text, marks ...) of a question.
   const handleQuestionChange = (index, field, value) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -899,6 +945,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Changes the CLO or % of one CLO mapping of a question.
   const handleQuestionCloChange = (qIndex, mapIndex, cloId, percentage) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -935,6 +982,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Adds a CLO mapping to a question.
   const handleAddQuestionCloMapping = (qIndex) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -957,6 +1005,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Removes a CLO mapping from a question.
   const handleRemoveQuestionCloMapping = (qIndex, mapIndex) => {
     setQuestionsDraft((prev) => {
       const copy = [...prev];
@@ -968,6 +1017,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     });
   };
 
+  // Saves all draft questions and parts (adds new ones, updates existing ones), then reloads.
   const handleSaveQuestions = async () => {
     if (!selectedAssessmentId) return;
     if (!canEditPaper) {
@@ -1115,12 +1165,14 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   };
 
+  // Opens the upload popup for a file type (question paper, solution, sample).
   const openUpload = (purpose) => {
     setUploadPurpose(purpose);
     setSelectedFile(null);
     setUploadModalOpen(true);
   };
 
+  // Uploads the chosen file for the selected assessment.
   const handleFileUpload = async () => {
     if (!selectedFile || !selectedAssessmentId) {
       showAlert("Validation Error", "Please select a file first.");
@@ -1148,6 +1200,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   };
 
+  // Opens the marks entry page (setup must be complete first).
   const openMarksEntry = () => {
     if (!isSetupComplete) {
       showAlert(
@@ -1163,6 +1216,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     );
   };
 
+  // Marks the assessment setup as complete.
   const handleCompleteSetup = async () => {
     if (!canEditPaper) {
       showAlert("Locked", "Setup cannot be changed while this exam is locked.");
@@ -1184,6 +1238,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   };
 
+  // Reopens a completed setup for editing.
   const handleReopenSetup = async () => {
     if (!canReopenSetup) {
       showAlert(
@@ -1210,6 +1265,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     }
   };
 
+  // Sends the Mid/Final paper for HOD review.
   const handleSubmitExamForReview = async () => {
     if (!isExamHodFlow || !examTypeCode) return;
     if (!canManageExam) {
@@ -1294,6 +1350,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     ? Math.max(0, totalMarks - questionsMarksSum)
     : 0;
 
+  // % still free for a CLO in the current draft.
   const remainingFor = (cloId, exceptIndex = -1, questions = questionsDraft, exceptPart = -1) => {
     const clo = clos.find((c) => Number(c.cloId) === Number(cloId));
     return remainingCloPercent(
@@ -1306,6 +1363,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
   };
 
   const filesForAssessment = selectedAssessmentDetail?.files ?? selectedAssessmentDetail?.Files ?? [];
+  // Finds the uploaded file of a purpose (question paper, solution, sample).
   const fileByPurpose = (purpose, ...named) =>
     named.find(Boolean) ||
     filesForAssessment.find(
@@ -1341,6 +1399,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
   const hasSavedQuestions =
     (selectedAssessmentDetail?.questions ?? selectedAssessmentDetail?.Questions ?? []).length > 0;
 
+  // Upload card for one file type (shows the file or an upload button).
   const renderUploadCard = (title, purpose, file) => {
     // The question paper can come first; solution/samples need saved questions.
     // A Mid/Final paper under HOD review stays as submitted.
@@ -1782,6 +1841,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                       const isExpanded = Boolean(expandedQuestions[idx]);
                       const hasParts = (q.parts || []).length > 0;
                       const questionCloMappings = q.cloMappings || [];
+                      // Text badge listing a question's CLOs and their %.
                       const formatCloBadge = (mappings) =>
                         (mappings || [])
                           .filter((m) => m?.cloId)

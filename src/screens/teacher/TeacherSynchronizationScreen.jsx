@@ -1,3 +1,7 @@
+/**
+ * Teacher page comparing weekly topic coverage of this section with other sections of the same course
+ * (matrix, common topics, gaps).
+ */
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getTeacherSynchronization } from "../../api/teacherApi";
@@ -5,6 +9,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 import theme from "../../styles/theme";
 
+/** Done / total sections and percent for one topic row. */
 function rowCoverage(row) {
   const statuses = row.statuses ?? [];
   const done = statuses.filter((s) => s.isCompleted).length;
@@ -13,6 +18,7 @@ function rowCoverage(row) {
 }
 
 
+/** One table cell showing a done or not-done mark. */
 function StatusCell({ status }) {
   return (
     <td className="px-2 text-center">
@@ -46,6 +52,7 @@ function TeacherColumnHeader({ teacher }) {
   );
 }
 
+/** The synchronization page. */
 export default function TeacherSynchronizationScreen() {
   const { offeredCourseId: oc } = useParams();
   const offeredCourseId = Number(oc);
@@ -53,6 +60,7 @@ export default function TeacherSynchronizationScreen() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Loads the synchronization data.
   const loadData = async () => {
     try {
       const result = await getTeacherSynchronization(offeredCourseId);
@@ -64,6 +72,7 @@ export default function TeacherSynchronizationScreen() {
     }
   };
 
+  // Loads data when the section changes.
   useEffect(() => {
     loadData();
   }, [offeredCourseId]);
@@ -113,6 +122,7 @@ export default function TeacherSynchronizationScreen() {
   );
 }
 
+/** A tab button. */
 function TabButton({ title, active, onPress }) {
   return (
     <button
@@ -129,6 +139,7 @@ function TabButton({ title, active, onPress }) {
   );
 }
 
+/** Tab "Matrix": every topic x every section with done marks. */
 function MatrixTab({ data }) {
   const matrix = data?.matrix ?? [];
   const teachers = data?.teachers ?? [];
@@ -167,6 +178,7 @@ function MatrixTab({ data }) {
   );
 }
 
+/** Tab "Common": topic coverage of this teacher's sections compared with all sections. */
 function CommonTab({ data }) {
   const matrix = data?.matrix ?? [];
   const teachers = data?.teachers ?? [];
@@ -270,6 +282,7 @@ function CommonTab({ data }) {
   );
 }
 
+/** Tab "Gaps": topics this section has not done but another section has. */
 function GapsTab({ data, currentOfferedCourseId }) {
   const matrix = data?.matrix ?? [];
   const teachers = data?.teachers ?? [];
@@ -366,6 +379,7 @@ function GapsTab({ data, currentOfferedCourseId }) {
   );
 }
 
+/** Empty-state message. */
 function EmptyMessage({ text }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-16 sm:px-6">

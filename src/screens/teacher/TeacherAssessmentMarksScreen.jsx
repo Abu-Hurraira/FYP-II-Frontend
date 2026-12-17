@@ -1,3 +1,4 @@
+/** Teacher page to enter question-wise marks of all students for one assessment. */
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
@@ -8,12 +9,14 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 
+/** Number rounded to 2 decimals (dash when empty). */
 function formatNumber(value) {
   if (value == null || Number.isNaN(Number(value))) return "—";
   const rounded = Math.round(Number(value) * 100) / 100;
   return String(rounded);
 }
 
+/** Cleans an assessment title for display. */
 function cleanAssessmentTitle(title, typeName, assessmentNo) {
   let text = String(title || "")
     .replace(/â€"|â€”|â€“|Ã¢â‚¬â€œ/g, "–")
@@ -26,6 +29,7 @@ function cleanAssessmentTitle(title, typeName, assessmentNo) {
   return text;
 }
 
+/** Makes the marks sheet from the server use the same field names. */
 function normalizeSheet(raw) {
   if (!raw) return null;
   const questions = (raw.questions ?? raw.Questions ?? []).map((q) => ({
@@ -50,6 +54,7 @@ function normalizeSheet(raw) {
   };
 }
 
+/** The assessment marks page. */
 export default function TeacherAssessmentMarksScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam, assessmentId: aParam } = useParams();
@@ -66,6 +71,7 @@ export default function TeacherAssessmentMarksScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // Stores the loaded sheet and fills the inputs with the saved marks.
   const applySheet = (data) => {
     const next = normalizeSheet(data);
     setSheet(next);
@@ -78,6 +84,7 @@ export default function TeacherAssessmentMarksScreen() {
     setDraft(values);
   };
 
+  // Loads the marks sheet.
   const loadSheet = useCallback(async () => {
     try {
       setLoading(true);
@@ -89,6 +96,7 @@ export default function TeacherAssessmentMarksScreen() {
     }
   }, [assessmentId, offeredCourseId, teacherUserId]);
 
+  // Loads the sheet when the page opens.
   useEffect(() => {
     loadSheet();
   }, [loadSheet]);
@@ -105,11 +113,13 @@ export default function TeacherAssessmentMarksScreen() {
       ? Number(sheet.totalMarks)
       : questions.reduce((sum, q) => sum + (Number(q.maxMarks) || 0), 0);
 
+  // Questions that do not have max marks yet.
   const questionsWithoutMarks = useMemo(
     () => questions.filter((q) => !(q.maxMarks > 0)),
     [questions]
   );
 
+  // Total and percentage for each student.
   const rowStats = useMemo(() => {
     const map = {};
     (sheet?.students || []).forEach((student) => {
@@ -134,6 +144,7 @@ export default function TeacherAssessmentMarksScreen() {
     return map;
   }, [sheet, draft, questions, assessmentTotal]);
 
+  // Updates one mark input (numbers only, not above the question's max).
   const setMark = (studentId, questionId, text) => {
     const cleaned = text.replace(/[^0-9.]/g, "");
     if (!cleaned) {
@@ -153,6 +164,7 @@ export default function TeacherAssessmentMarksScreen() {
     setDraft((prev) => ({ ...prev, [`${studentId}|${questionId}`]: cleaned }));
   };
 
+  // Saves all marks (every question must have max marks first).
   const handleSave = async () => {
     if (!sheet) return;
     if (questionsWithoutMarks.length > 0) {

@@ -1,3 +1,4 @@
+/** HOD page listing programs: search, add, edit, delete and open a program. */
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import theme from "../../styles/theme";
@@ -12,6 +13,7 @@ import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 
+/** The programs page. */
 export default function HodProgramsScreen() {
   const navigate = useNavigate();
   const { setSelectedProgramId, refreshPrograms } = useHodProgram();
@@ -25,6 +27,7 @@ export default function HodProgramsScreen() {
   const [programName, setProgramName] = useState("");
   const [programCode, setProgramCode] = useState("");
 
+  // Loads programs and sessions.
   const loadPrograms = async () => {
     try {
       setLoading(true);
@@ -47,10 +50,12 @@ export default function HodProgramsScreen() {
     }
   };
 
+  // Loads programs when the page opens.
   useEffect(() => {
     loadPrograms();
   }, []);
 
+  // Opens the form to add a program.
   const openAdd = () => {
     setEditing(null);
     setProgramName("");
@@ -58,6 +63,7 @@ export default function HodProgramsScreen() {
     setModalVisible(true);
   };
 
+  // Opens the form filled with a program's details for editing.
   const openEdit = (item) => {
     setEditing(item);
     setProgramName(item.programName || item.ProgramName || "");
@@ -65,6 +71,7 @@ export default function HodProgramsScreen() {
     setModalVisible(true);
   };
 
+  // Creates or updates a program, then reloads.
   const handleSaveProgram = async () => {
     if (!programName.trim()) {
       showAlert("Validation Error", "Program name is required.");
@@ -94,6 +101,7 @@ export default function HodProgramsScreen() {
     }
   };
 
+  // Deletes a program after confirmation.
   const handleDelete = async (item) => {
     if (
       !(await showConfirm(
@@ -113,6 +121,7 @@ export default function HodProgramsScreen() {
     }
   };
 
+  // Programs filtered by the search text.
   const visiblePrograms = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = programs.filter((item) => {
@@ -129,6 +138,7 @@ export default function HodProgramsScreen() {
     return list;
   }, [programs, search]);
 
+  // Selects a program and opens its menu.
   const openProgram = (item) => {
     const id = item.programId ?? item.ProgramId;
     setSelectedProgramId(id);

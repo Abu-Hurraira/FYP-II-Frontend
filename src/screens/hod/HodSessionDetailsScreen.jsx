@@ -1,3 +1,4 @@
+/** HOD page for one session: its sections (add, edit, delete) and links to students and offered courses. */
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import theme from "../../styles/theme";
@@ -7,6 +8,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import ListRowActions from "../../components/ListRowActions.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 
+/** The session details page. */
 export default function HodSessionDetailsScreen() {
   const { user } = useContext(AuthContext);
   const { programId, sessionId } = useParams();
@@ -30,6 +32,7 @@ export default function HodSessionDetailsScreen() {
     String(program.programId) === String(programId) &&
     String(session.sessionId) === String(sessionId);
 
+  // Loads the sections of the session.
   const loadSections = async () => {
     if (!valid) return;
     try {
@@ -43,10 +46,12 @@ export default function HodSessionDetailsScreen() {
     }
   };
 
+  // Loads sections when the page opens.
   useEffect(() => {
     loadSections();
   }, [valid, sessionId]);
 
+  // Opens the form to add a section.
   const openAddSection = () => {
     setEditingSection(null);
     setSectionName("");
@@ -55,6 +60,7 @@ export default function HodSessionDetailsScreen() {
     setSectionModalVisible(true);
   };
 
+  // Opens the form filled with a section's details for editing.
   const openEditSection = (item) => {
     setEditingSection(item);
     setSectionName(item.sectionName || item.SectionName || "");
@@ -67,6 +73,7 @@ export default function HodSessionDetailsScreen() {
     setSectionModalVisible(true);
   };
 
+  // Creates or updates a section, then reloads.
   const handleSaveSection = async () => {
     if (!sectionName.trim()) {
       showAlert("Validation Error", "Section name is required.");
@@ -122,6 +129,7 @@ export default function HodSessionDetailsScreen() {
     }
   };
 
+  // Deletes a section after confirmation.
   const handleDeleteSection = async (item) => {
     if (
       !(await showConfirm(

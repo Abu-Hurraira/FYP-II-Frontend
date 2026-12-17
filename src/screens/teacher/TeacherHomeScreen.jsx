@@ -1,3 +1,7 @@
+/**
+ * Teacher home page: course cards with weekly progress and folder status, task list popup and endless
+ * scrolling.
+ */
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getTeacherCoursesPage } from "../../api/teacherApi";
@@ -16,6 +20,7 @@ import subjectIconUrl from "../../../assets/SubjectIcon.png";
 
 const PAGE_SIZE = 12;
 
+/** Grey placeholder card shown while loading. */
 function CourseCardSkeleton() {
   return (
     <div className="app-card flex w-full animate-pulse flex-col p-4">
@@ -34,6 +39,7 @@ function CourseCardSkeleton() {
   );
 }
 
+/** One course card: section, weekly progress, folder status and buttons. */
 function CourseCard({ course, onOpen, onShowTasks }) {
   const pct = Math.round(course.weeklyProgressPercentage || 0);
   const status = teacherFolderSubmissionStatus(course);
@@ -107,6 +113,7 @@ function CourseCard({ course, onOpen, onShowTasks }) {
   );
 }
 
+/** The teacher home page. */
 export default function TeacherHomeScreen() {
   const [tasksCourse, setTasksCourse] = useState(null);
   const { user } = useContext(AuthContext);
@@ -132,6 +139,7 @@ export default function TeacherHomeScreen() {
 
   const displayName = getAuthDisplayName(user, "Teacher");
 
+  // Loads one page of the teacher's course cards (replace or append).
   const loadPage = useCallback(
     async (nextPage, { replace = false } = {}) => {
       if (!teacherUserId) {
@@ -190,12 +198,14 @@ export default function TeacherHomeScreen() {
     [teacherUserId, selectedProgramId, programsLoading]
   );
 
+  // Starts again from page 1 when the teacher or program changes.
   useEffect(() => {
     setCourses([]);
     setPage(0);
     loadPage(1, { replace: true });
   }, [loadPage]);
 
+  // Loads the next page when the user scrolls to the bottom.
   useEffect(() => {
     const node = sentinelRef.current;
     if (!node || loading || !hasMore) return undefined;

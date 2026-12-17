@@ -1,11 +1,14 @@
+/** API calls for the FCAR report: view, save teacher input, download PDF. */
 import request, { API_BASE_URL, getAuthToken } from "./apiClient";
 
+/** Get FCAR report (GET /FcarReport/offered-course/{offeredCourseId}). */
 export async function getFcarReport(offeredCourseId, teacherUserId) {
   return await request(
     `/FcarReport/offered-course/${offeredCourseId}?teacherUserId=${teacherUserId}`,
   );
 }
 
+/** Save FCAR input (PUT /FcarReport/offered-course/{offeredCourseId}/input). */
 export async function saveFcarInput(offeredCourseId, input) {
   return await request(`/FcarReport/offered-course/${offeredCourseId}/input`, {
     method: "PUT",
@@ -13,6 +16,7 @@ export async function saveFcarInput(offeredCourseId, input) {
   });
 }
 
+/** Downloads the FCAR report PDF and saves it to the user's computer. */
 export async function downloadFcarPdf(offeredCourseId, teacherUserId, preferredFileName) {
   const response = await fetch(
     `${API_BASE_URL}/FcarReport/offered-course/${offeredCourseId}/pdf?teacherUserId=${teacherUserId}`,

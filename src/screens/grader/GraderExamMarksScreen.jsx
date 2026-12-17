@@ -1,3 +1,4 @@
+/** Grader page for entering Mid/Final exam marks (only if the exam marks task is assigned to them). */
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getGraderTasksMine } from "../../api/graderTasksApi";
@@ -19,6 +20,7 @@ const EXAM_OPTIONS = [
   },
 ];
 
+/** The grader exam marks page. */
 export default function GraderExamMarksScreen() {
   const { offeredCourseId: ocParam } = useParams();
   const offeredCourseId = Number(ocParam);
@@ -28,6 +30,7 @@ export default function GraderExamMarksScreen() {
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Checks the grader has the exam marks task for this course; otherwise goes back to the course menu.
   useEffect(() => {
     let cancelled = false;
     (async () => {

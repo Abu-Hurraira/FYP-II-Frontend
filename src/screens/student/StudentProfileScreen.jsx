@@ -1,3 +1,4 @@
+/** Student profile page: shows the student's details and lets them change their password. */
 import React, { useEffect, useState } from "react";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
 import { changeStudentPassword, getStudentMe } from "../../api/studentPortalApi";
@@ -6,17 +7,20 @@ import { showAlert } from "../../utils/dialogs";
 const inputClass =
   "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-600/20 dark:border-[#1b2c2e] dark:bg-[#071113] dark:text-white";
 
+/** The student profile page. */
 export default function StudentProfileScreen() {
   const [me, setMe] = useState(null);
   const [form, setForm] = useState({ current: "", next: "", confirm: "" });
   const [saving, setSaving] = useState(false);
 
+  // Loads the student's profile.
   useEffect(() => {
     getStudentMe()
       .then(setMe)
       .catch((error) => showAlert("Profile", error.message || "Could not load your profile."));
   }, []);
 
+  // Changes the password (new one at least 6 characters and must match the confirmation).
   const submit = async (event) => {
     event.preventDefault();
     if (form.next.length < 6) {
@@ -39,6 +43,7 @@ export default function StudentProfileScreen() {
     }
   };
 
+  // A labelled password input bound to the form.
   const field = (label, key, autoComplete) => (
     <label className="block">
       <span className="mb-1 block text-xs font-bold text-gray-600 dark:text-gray-300">{label}</span>

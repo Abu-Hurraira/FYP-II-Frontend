@@ -83,6 +83,7 @@ function normalizeTeacherSynchronizationDto(raw) {
   };
 }
 
+/** Makes a teacher course card from the server use the same field names (camelCase). */
 function normalizeTeacherCourseCard(raw) {
   if (!raw || typeof raw !== "object") return raw;
   const folderStatus = raw.folderStatus ?? raw.FolderStatus ?? "Open";
@@ -112,11 +113,13 @@ export async function getTeacherPrograms(teacherUserId) {
   return asList(await request(`/TeacherDashboard/${teacherUserId}/programs`));
 }
 
+/** Builds "programId=N" for a query string (empty when no valid program). */
 function programQuery(programId) {
   const id = Number(programId);
   return Number.isFinite(id) && id > 0 ? `programId=${id}` : "";
 }
 
+/** Gets the teacher's courses, optionally for one program (GET /TeacherDashboard/{teacherUserId}/courses). */
 export async function getTeacherCourses(teacherUserId, programId) {
   const qs = programQuery(programId);
   const raw = await request(`/TeacherDashboard/${teacherUserId}/courses${qs ? `?${qs}` : ""}`);
@@ -178,6 +181,7 @@ async function getTeacherSubmissionCourses(teacherUserId, programId) {
   return (Array.isArray(raw) ? raw : []).map(normalizeTeacherCourseCard);
 }
 
+/** Gets all of the teacher's courses (falls back to the folder-submission list if the dashboard call fails). */
 export async function getAllTeacherCourses(teacherUserId, programId) {
   try {
     return mergeTeacherCourses(await getTeacherCourses(teacherUserId, programId));
@@ -187,6 +191,7 @@ export async function getAllTeacherCourses(teacherUserId, programId) {
   }
 }
 
+/** Gets the menu of one course section (GET /TeacherDashboard/course-menu/{offeredCourseId}). */
 export async function getCourseMenu(offeredCourseId, teacherUserId) {
   const qs =
     teacherUserId != null && teacherUserId !== ""
@@ -235,12 +240,14 @@ export async function getCourseMenu(offeredCourseId, teacherUserId) {
   };
 }
 
+/** Get assessment summary (GET /Assessments/offered-course/{offeredCourseId}/summary). */
 export async function getAssessmentSummary(offeredCourseId, teacherUserId) {
   return await request(
     `/Assessments/offered-course/${offeredCourseId}/summary?teacherUserId=${teacherUserId || ""}`
   );
 }
 
+/** Save CLO task cell (PUT /CloTaskMappings/program-course/{programCourseId}/cell). */
 export async function saveCloTaskCell(programCourseId, payload) {
   return await request(`/CloTaskMappings/program-course/${programCourseId}/cell`, {
     method: "PUT",
@@ -248,12 +255,14 @@ export async function saveCloTaskCell(programCourseId, payload) {
   });
 }
 
+/** Get CLO task matrix (GET /CloTaskMappings/program-course/{programCourseId}/matrix). */
 export async function getCloTaskMatrix(programCourseId, teacherUserId, offeredCourseId) {
   return await request(
     `/CloTaskMappings/program-course/${programCourseId}/matrix?teacherUserId=${teacherUserId || ""}&offeredCourseId=${offeredCourseId || ""}`
   );
 }
 
+/** Add CLO task type (POST /CloTaskMappings/program-course/{programCourseId}/tasks). */
 export async function addCloTaskType(programCourseId, payload) {
   return await request(`/CloTaskMappings/program-course/${programCourseId}/tasks`, {
     method: "POST",
@@ -261,6 +270,7 @@ export async function addCloTaskType(programCourseId, payload) {
   });
 }
 
+/** Remove CLO task type (DELETE /CloTaskMappings/program-course/{programCourseId}/tasks/{assessmentTypeId}). */
 export async function removeCloTaskType(programCourseId, assessmentTypeId, payload) {
   return await request(`/CloTaskMappings/program-course/${programCourseId}/tasks/${assessmentTypeId}`, {
     method: "DELETE",
@@ -268,6 +278,7 @@ export async function removeCloTaskType(programCourseId, assessmentTypeId, paylo
   });
 }
 
+/** Get assessment load schemes (GET /Assessments/offered-course/{offeredCourseId}/load-sources/schemes). */
 export async function getAssessmentLoadSchemes(offeredCourseId, teacherUserId, assessmentTypeName) {
   const typeQs = assessmentTypeName
     ? `&assessmentTypeName=${encodeURIComponent(assessmentTypeName)}`
@@ -277,6 +288,10 @@ export async function getAssessmentLoadSchemes(offeredCourseId, teacherUserId, a
   );
 }
 
+/**
+ * Get assessment load scheme items (GET /Assessments/offered-course/{offeredCourseId}/load-
+ * sources/schemes/{sourceSessionId}/items).
+ */
 export async function getAssessmentLoadSchemeItems(
   offeredCourseId,
   sourceSessionId,
@@ -291,6 +306,7 @@ export async function getAssessmentLoadSchemeItems(
   );
 }
 
+/** Apply assessment load scheme (POST /Assessments/offered-course/{offeredCourseId}/load-sources/apply). */
 export async function applyAssessmentLoadScheme(offeredCourseId, payload) {
   return await request(`/Assessments/offered-course/${offeredCourseId}/load-sources/apply`, {
     method: "POST",
@@ -298,18 +314,24 @@ export async function applyAssessmentLoadScheme(offeredCourseId, payload) {
   });
 }
 
+/** Get weekly load schemes (GET /TeacherWeeklyContent/{offeredCourseId}/load-sources/schemes). */
 export async function getWeeklyLoadSchemes(offeredCourseId, teacherUserId) {
   return await request(
     `/TeacherWeeklyContent/${offeredCourseId}/load-sources/schemes?teacherUserId=${teacherUserId || ""}`
   );
 }
 
+/**
+ * Get weekly load scheme topics (GET /TeacherWeeklyContent/{offeredCourseId}/load-
+ * sources/schemes/{sourceSessionId}/topics).
+ */
 export async function getWeeklyLoadSchemeTopics(offeredCourseId, sourceSessionId, teacherUserId) {
   return await request(
     `/TeacherWeeklyContent/${offeredCourseId}/load-sources/schemes/${sourceSessionId}/topics?teacherUserId=${teacherUserId || ""}`
   );
 }
 
+/** Apply weekly load scheme (POST /TeacherWeeklyContent/{offeredCourseId}/load-sources/apply). */
 export async function applyWeeklyLoadScheme(offeredCourseId, payload) {
   return await request(`/TeacherWeeklyContent/${offeredCourseId}/load-sources/apply`, {
     method: "POST",
@@ -317,12 +339,14 @@ export async function applyWeeklyLoadScheme(offeredCourseId, payload) {
   });
 }
 
+/** Get CLO PLO matrix (GET /PLOCLOMappings/program-course/{programCourseId}/matrix). */
 export async function getCloPloMatrix(programCourseId, teacherUserId, offeredCourseId) {
   return await request(
     `/PLOCLOMappings/program-course/${programCourseId}/matrix?teacherUserId=${teacherUserId || ""}&offeredCourseId=${offeredCourseId || ""}`
   );
 }
 
+/** Save CLO PLO cell (PUT /PLOCLOMappings/program-course/{programCourseId}/cell). */
 export async function saveCloPloCell(programCourseId, payload) {
   return await request(`/PLOCLOMappings/program-course/${programCourseId}/cell`, {
     method: "PUT",
@@ -330,6 +354,7 @@ export async function saveCloPloCell(programCourseId, payload) {
   });
 }
 
+/** Submit content for review (POST /ContentSubmission/program-course/{programCourseId}/submit). */
 export async function submitContentForReview(programCourseId, payload) {
   return await request(`/ContentSubmission/program-course/${programCourseId}/submit`, {
     method: "POST",
@@ -337,12 +362,14 @@ export async function submitContentForReview(programCourseId, payload) {
   });
 }
 
+/** Get content statuses (GET /ContentSubmission/program-course/{programCourseId}/status). */
 export async function getContentStatuses(programCourseId, teacherUserId, offeredCourseId) {
   return await request(
     `/ContentSubmission/program-course/${programCourseId}/status?teacherUserId=${teacherUserId || ""}&offeredCourseId=${offeredCourseId || ""}`
   );
 }
 
+/** Get assessments list (GET /Assessments/offered-course/{offeredCourseId}). */
 export async function getAssessmentsList(offeredCourseId, teacherUserId, typeName = "Assignment") {
   return asList(
     await request(
@@ -351,6 +378,7 @@ export async function getAssessmentsList(offeredCourseId, teacherUserId, typeNam
   );
 }
 
+/** Get available CLOs (GET /Assessments/offered-course/{offeredCourseId}/available-clos). */
 export async function getAvailableClos(offeredCourseId, teacherUserId, assessmentTypeName) {
   const typeParam = assessmentTypeName ? `&assessmentTypeName=${encodeURIComponent(assessmentTypeName)}` : "";
   return asList(
@@ -360,6 +388,7 @@ export async function getAvailableClos(offeredCourseId, teacherUserId, assessmen
   );
 }
 
+/** Create assessment (POST /Assessments). */
 export async function createAssessment(payload) {
   return await request("/Assessments", {
     method: "POST",
@@ -367,12 +396,14 @@ export async function createAssessment(payload) {
   });
 }
 
+/** Get assessment detail (GET /Assessments/{assessmentId}). */
 export async function getAssessmentDetail(assessmentId, teacherUserId) {
   return await request(
     `/Assessments/${assessmentId}?teacherUserId=${teacherUserId || ""}`
   );
 }
 
+/** Update assessment (PUT /Assessments/{assessmentId}/meta). */
 export async function updateAssessment(assessmentId, payload) {
   return await request(`/Assessments/${assessmentId}/meta`, {
     method: "PUT",
@@ -380,6 +411,7 @@ export async function updateAssessment(assessmentId, payload) {
   });
 }
 
+/** Complete assessment setup (POST /Assessments/{assessmentId}/complete-setup). */
 export async function completeAssessmentSetup(assessmentId, teacherUserId) {
   return await request(`/Assessments/${assessmentId}/complete-setup`, {
     method: "POST",
@@ -387,6 +419,7 @@ export async function completeAssessmentSetup(assessmentId, teacherUserId) {
   });
 }
 
+/** Reopen assessment setup (POST /Assessments/{assessmentId}/reopen-setup). */
 export async function reopenAssessmentSetup(assessmentId, teacherUserId) {
   return await request(`/Assessments/${assessmentId}/reopen-setup`, {
     method: "POST",
@@ -394,6 +427,7 @@ export async function reopenAssessmentSetup(assessmentId, teacherUserId) {
   });
 }
 
+/** Add assessment question (POST /Assessments/{assessmentId}/questions). */
 export async function addAssessmentQuestion(assessmentId, payload) {
   return await request(`/Assessments/${assessmentId}/questions`, {
     method: "POST",
@@ -401,6 +435,7 @@ export async function addAssessmentQuestion(assessmentId, payload) {
   });
 }
 
+/** Update assessment question (PUT /Assessments/{assessmentId}/questions/{questionId}). */
 export async function updateAssessmentQuestion(assessmentId, questionId, payload) {
   return await request(`/Assessments/${assessmentId}/questions/${questionId}`, {
     method: "PUT",
@@ -408,6 +443,7 @@ export async function updateAssessmentQuestion(assessmentId, questionId, payload
   });
 }
 
+/** Parse question paper (POST /Assessments/{assessmentId}/parse-question-paper). */
 export async function parseQuestionPaper(assessmentId, teacherUserId) {
   return await request(
     `/Assessments/${assessmentId}/parse-question-paper?teacherUserId=${teacherUserId || ""}`,
@@ -415,6 +451,7 @@ export async function parseQuestionPaper(assessmentId, teacherUserId) {
   );
 }
 
+/** Upload assessment file (POST /Assessments/{assessmentId}/files). */
 export async function uploadAssessmentFile(assessmentId, teacherUserId, filePurpose, file) {
   const formData = new FormData();
   formData.append("teacherUserId", String(teacherUserId));
@@ -428,6 +465,7 @@ export async function uploadAssessmentFile(assessmentId, teacherUserId, filePurp
   });
 }
 
+/** Gets the weekly content of a section (GET /TeacherWeeklyContent/{offeredCourseId}). */
 export async function getWeeklyContent(offeredCourseId, teacherUserId) {
   const qs =
     teacherUserId != null && teacherUserId !== ""
@@ -436,6 +474,10 @@ export async function getWeeklyContent(offeredCourseId, teacherUserId) {
   return await request(`/TeacherWeeklyContent/${offeredCourseId}${qs}`);
 }
 
+/**
+ * Loads weekly content from the database into the section (POST /TeacherWeeklyContent/{offeredCourseId}/load-
+ * from-database).
+ */
 export async function loadWeeklyContentFromDatabase(offeredCourseId, teacherUserId) {
   const qs =
     teacherUserId != null && teacherUserId !== ""
@@ -454,6 +496,7 @@ export async function loadWeeklyContentFromDatabase(offeredCourseId, teacherUser
 export async function getWeeklyContentShared(offeredCourseId, teacherUserId) {
   const ocId = Number(offeredCourseId);
 
+  // Normalizes the loaded weekly content and stamps it with this section's ID.
   const finalize = (data, extra = {}) =>
     normalizeWeeklyContent({ ...data, offeredCourseId: ocId, ...extra });
 
@@ -565,6 +608,7 @@ export async function enrichCoursesWithSharedWeeklyContent(courses = [], { concu
 
   let nextIndex = 0;
 
+  // Worker that checks the next course in the list for shared weekly content until all are done.
   const runWorker = async () => {
     while (nextIndex < list.length) {
       const index = nextIndex;
@@ -608,6 +652,7 @@ export async function enrichCoursesWithSharedWeeklyContent(courses = [], { concu
   return list;
 }
 
+/** Add weekly topic (POST /TeacherWeeklyContent/{offeredCourseId}/topics). */
 export async function addWeeklyTopic(offeredCourseId, payload) {
   return await request(`/TeacherWeeklyContent/${offeredCourseId}/topics`, {
     method: "POST",
@@ -615,6 +660,7 @@ export async function addWeeklyTopic(offeredCourseId, payload) {
   });
 }
 
+/** Update topic progress (PUT /TeacherWeeklyContent/{offeredCourseId}/topics/{topicId}/complete). */
 export async function updateTopicProgress(
   offeredCourseId,
   topicId,
@@ -634,6 +680,7 @@ export async function updateTopicProgress(
   return normalizeWeeklyContent({ ...result, offeredCourseId: Number(offeredCourseId) });
 }
 
+/** Upload weekly content file (POST /TeacherWeeklyContent/{offeredCourseId}/upload). */
 export async function uploadWeeklyContentFile(offeredCourseId, teacherUserId, file) {
   const formData = new FormData();
   formData.append("uploadedByUserId", String(teacherUserId));
@@ -646,15 +693,18 @@ export async function uploadWeeklyContentFile(offeredCourseId, teacherUserId, fi
   });
 }
 
+/** Get course folder overview (GET /TeacherSubmission/offered-course/{offeredCourseId}). */
 export async function getCourseFolderOverview(offeredCourseId) {
   return await request(`/TeacherSubmission/offered-course/${offeredCourseId}`);
 }
 
+/** Adds folder review status to each course card (a few requests at a time). */
 export async function enrichCoursesWithFolderReview(courses, concurrency = 4) {
   const list = [...(courses || [])];
   if (list.length === 0) return list;
 
   let nextIndex = 0;
+  // Worker that loads the folder overview for the next course until all are done.
   const runWorker = async () => {
     while (nextIndex < list.length) {
       const index = nextIndex;
@@ -687,6 +737,7 @@ export async function enrichCoursesWithFolderReview(courses, concurrency = 4) {
   return list;
 }
 
+/** Create master folder (POST /TeacherSubmission/offered-course/{offeredCourseId}/create-master-folder). */
 export async function createMasterFolder(offeredCourseId, teacherUserId) {
   return await request(
     `/TeacherSubmission/offered-course/${offeredCourseId}/create-master-folder?teacherUserId=${teacherUserId}`,
@@ -694,6 +745,7 @@ export async function createMasterFolder(offeredCourseId, teacherUserId) {
   );
 }
 
+/** Create custom folder (POST /TeacherSubmission/offered-course/{offeredCourseId}/custom-folders). */
 export async function createCustomFolder(offeredCourseId, teacherUserId, folderName) {
   return await request(`/TeacherSubmission/offered-course/${offeredCourseId}/custom-folders`, {
     method: "POST",
@@ -701,6 +753,7 @@ export async function createCustomFolder(offeredCourseId, teacherUserId, folderN
   });
 }
 
+/** Downloads a file from the course folder and saves it to the user's computer. */
 export async function downloadTeacherFile(fileId, offeredCourseId, fallbackFileName = "download") {
   const query =
     Number(fileId) < 0 && offeredCourseId
@@ -800,6 +853,7 @@ export async function downloadApprovedFolderZip(offeredCourseId, teacherUserId, 
   return true;
 }
 
+/** Gets the files in one folder directory (GET /TeacherSubmission/folders/{directoryId}/files). */
 export async function getFolderFiles(directoryId, offeredCourseId) {
   const query =
     offeredCourseId != null && offeredCourseId !== ""
@@ -808,6 +862,7 @@ export async function getFolderFiles(directoryId, offeredCourseId) {
   return await request(`/TeacherSubmission/folders/${directoryId}/files${query}`);
 }
 
+/** Upload file to course folder (POST /TeacherSubmission/folders/{directoryId}/upload). */
 export async function uploadFileToCourseFolder(
   directoryId,
   teacherUserId,
@@ -830,6 +885,7 @@ export async function uploadFileToCourseFolder(
   });
 }
 
+/** Deletes a file from the course folder (DELETE /TeacherSubmission/files/{fileId}). */
 export async function deleteCourseFolderFile(fileId, offeredCourseId) {
   const query =
     offeredCourseId != null && offeredCourseId !== ""
@@ -840,12 +896,14 @@ export async function deleteCourseFolderFile(fileId, offeredCourseId) {
   });
 }
 
+/** Validate course folder (POST /TeacherSubmission/offered-course/{offeredCourseId}/validate). */
 export async function validateCourseFolder(offeredCourseId) {
   return await request(`/TeacherSubmission/offered-course/${offeredCourseId}/validate`, {
     method: "POST",
   });
 }
 
+/** Submit course folder (POST /TeacherSubmission/offered-course/{offeredCourseId}/submit). */
 export async function submitCourseFolder(offeredCourseId, teacherUserId) {
   return await request(
     `/TeacherSubmission/offered-course/${offeredCourseId}/submit?teacherUserId=${teacherUserId}`,
@@ -853,6 +911,10 @@ export async function submitCourseFolder(offeredCourseId, teacherUserId) {
   );
 }
 
+/**
+ * Import main folder data to submitted folder (POST /TeacherSubmission/offered-
+ * course/{offeredCourseId}/import-main-data).
+ */
 export async function importMainFolderDataToSubmittedFolder(offeredCourseId, teacherUserId) {
   return await request(
     `/TeacherSubmission/offered-course/${offeredCourseId}/import-main-data?teacherUserId=${encodeURIComponent(
@@ -872,6 +934,10 @@ export async function publishSectionToSubmittedFolder(offeredCourseId, teacherUs
   );
 }
 
+/**
+ * Publish CLO task mapping to folder (POST /TeacherSubmission/offered-course/{offeredCourseId}/publish-clo-
+ * task-mapping).
+ */
 export async function publishCloTaskMappingToFolder(offeredCourseId, teacherUserId) {
   return await request(
     `/TeacherSubmission/offered-course/${offeredCourseId}/publish-clo-task-mapping?teacherUserId=${encodeURIComponent(
@@ -881,6 +947,7 @@ export async function publishCloTaskMappingToFolder(offeredCourseId, teacherUser
   );
 }
 
+/** Key for a weekly topic row (week number + lowercase topic name). */
 function topicRowKey(row) {
   const week = row.weekNo ?? "";
   const name = String(row.topicName ?? "")
@@ -889,6 +956,7 @@ function topicRowKey(row) {
   return `${week}|${name}`;
 }
 
+/** Teacher info (ID, name, section, column label) from a peer section. */
 function teacherFromOfferedCourse(peer) {
   return {
     offeredCourseId: peer.offeredCourseId ?? peer.OfferedCourseId,
@@ -977,6 +1045,10 @@ function mergeSyncAcrossSameSubject(primary, otherResults, offeredPeers, current
   };
 }
 
+/**
+ * Gets the sync view for a section and merges in the other sections of the same course (GET
+ * /TeacherSynchronization/offered-course/{offeredCourseId}).
+ */
 export async function getTeacherSynchronization(offeredCourseId) {
   const primary = normalizeTeacherSynchronizationDto(
     await request(`/TeacherSynchronization/offered-course/${offeredCourseId}`)

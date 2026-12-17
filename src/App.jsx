@@ -82,6 +82,7 @@ const StudentCourseScreen = lazy(() => import("./screens/student/StudentCourseSc
 const StudentPloResultsScreen = lazy(() => import("./screens/student/StudentPloResultsScreen.jsx"));
 const StudentProfileScreen = lazy(() => import("./screens/student/StudentProfileScreen.jsx"));
 
+/** Works out the user's role name (Admin, HOD, Teacher, Grader, Student) from the user object. */
 export const normalizeRole = (user) => {
   const rawRoleId =
     user?.roleId ||
@@ -123,6 +124,7 @@ export const normalizeRole = (user) => {
   return normalized;
 };
 
+/** Sends the user from "/" to their role's home page (or to login). */
 function RoleHomeRedirect() {
   const { user, isLoading } = useContext(AuthContext);
   if (isLoading) return <LoadingScreen />;
@@ -139,6 +141,7 @@ function RoleHomeRedirect() {
   return <Navigate to="/login" replace />;
 }
 
+/** Protects a page: login required, and optionally only for certain roles. */
 function RequireAuth({ children, roles }) {
   const { user, isLoading } = useContext(AuthContext);
   const location = useLocation();
@@ -154,10 +157,12 @@ function RequireAuth({ children, roles }) {
   return children;
 }
 
+/** Shows a loading screen while a lazily loaded page is downloading. */
 function LazyPage({ children }) {
   return <Suspense fallback={<LoadingScreen />}>{children}</Suspense>;
 }
 
+/** All routes (pages) of the app and which roles can open them. */
 const App = () => {
   return (
     <Routes>

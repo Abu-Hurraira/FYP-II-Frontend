@@ -28,16 +28,19 @@ export function normalizeAuthUser(user) {
   };
 }
 
+/** The user's ID from the login user object (any field-name style). */
 export function getAuthUserId(user) {
   const id = user?.userId ?? user?.UserId ?? user?.id ?? user?.Id;
   return id != null && id !== "" ? Number(id) : null;
 }
 
+/** The user's role ID from the login user object. */
 export function getAuthRoleId(user) {
   const id = user?.roleId ?? user?.RoleId ?? user?.role?.roleId ?? user?.role?.RoleId;
   return id != null && id !== "" ? Number(id) : null;
 }
 
+/** The user's display name (or a fallback). */
 export function getAuthDisplayName(user, fallback = "User") {
   if (!user) return fallback;
   const name = String(
@@ -46,6 +49,7 @@ export function getAuthDisplayName(user, fallback = "User") {
   return name || fallback;
 }
 
+/** The user's role name (or a fallback). */
 export function getAuthRoleLabel(user, fallback = "User") {
   if (!user) return fallback;
   const role = String(user.roleName ?? user.RoleName ?? user.role ?? user.Role ?? "").trim();
@@ -95,6 +99,7 @@ export function isSubmissionUploadFolder(folder) {
   });
 }
 
+/** Which upload allocation a folder section belongs to (clos, mid, final or folderTemplate) from its name. */
 export function getTemplateAllocationType(directoryName) {
   const name = String(directoryName || "")
     .replace(/^[a-z]-\s*/i, "")
@@ -113,6 +118,7 @@ export function stripFolderTemplatePrefix(name) {
     .trim();
 }
 
+/** Folder name to show: its template item name, or its directory name without the "a-" prefix. */
 export function folderDisplayName(folder) {
   const named = folder?.folderItemName ?? folder?.FolderItemName;
   if (named) {

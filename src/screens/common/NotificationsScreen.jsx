@@ -1,3 +1,7 @@
+/**
+ * Notifications page shared by all roles: list, open (go to the related page), mark read, delete and clear
+ * read.
+ */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -13,6 +17,7 @@ import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 
+/** Formats a notification date/time for display. */
 function formatDate(value) {
   if (!value) return "";
   const raw = String(value).trim();
@@ -24,6 +29,7 @@ function formatDate(value) {
   return date.toLocaleString();
 }
 
+/** Works out if a notification is about an approval, a rejection, a submission, etc. (for its colour/icon). */
 function getNotificationIntent(item) {
   const title = String(item.title || item.notificationTitle || "").toLowerCase();
   const message = String(item.message || item.notificationMessage || "").toLowerCase();
@@ -137,6 +143,7 @@ export default function NotificationsScreen({
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Loads the user's notifications (optionally without the loading spinner).
   const loadNotifications = useCallback(
     async (options = {}) => {
       const silent = options.silent === true;
@@ -158,6 +165,7 @@ export default function NotificationsScreen({
     [userId]
   );
 
+  // Loads notifications now and refreshes them every 20 seconds.
   useEffect(() => {
     loadNotifications();
     const timer = window.setInterval(() => {
@@ -166,6 +174,7 @@ export default function NotificationsScreen({
     return () => window.clearInterval(timer);
   }, [loadNotifications]);
 
+  // Marks the notification read and opens the page it is about (folder review, CLO approval, ...).
   const handleOpen = async (notification) => {
     const notificationId = notification.notificationId ?? notification.NotificationId;
     if (!notification.isRead && notificationId > 0) {
@@ -217,6 +226,7 @@ export default function NotificationsScreen({
     }
   };
 
+  // Marks all notifications as read.
   const handleMarkAllRead = async () => {
     if (!userId) return;
     try {
@@ -227,6 +237,7 @@ export default function NotificationsScreen({
     }
   };
 
+  // Deletes one notification.
   const handleDelete = async (e, item) => {
     e.stopPropagation();
     const notificationId = item.notificationId ?? item.NotificationId;
@@ -241,6 +252,7 @@ export default function NotificationsScreen({
     }
   };
 
+  // Deletes all read notifications.
   const handleClearRead = async () => {
     if (!userId) return;
     try {

@@ -1,8 +1,10 @@
+/** Toast messages and confirm dialogs for the whole app (replaces browser alert/confirm). */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { registerDialogAdapter } from "../utils/dialogs";
 
 const NotificationContext = createContext(null);
 
+/** Guesses whether a message is a success or an error from its words. */
 function inferAlertVariant(title, message) {
   const a = String(title || "").trim().toLowerCase();
   const b = String(message || "").toLowerCase();
@@ -30,14 +32,17 @@ function inferAlertVariant(title, message) {
   return "error";
 }
 
+/** Provides toast messages and the confirm dialog to every screen. */
 export function NotificationProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const [confirmState, setConfirmState] = useState(null);
 
+  // Removes one toast.
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Shows a new toast (success, error, ...) with a title and message.
   const pushToast = useCallback(
     (variant, title, message) => {
       const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -51,6 +56,7 @@ export function NotificationProvider({ children }) {
     [removeToast]
   );
 
+  // Routes the app's alert/confirm helper calls to these toasts and the confirm dialog.
   useEffect(() => {
     registerDialogAdapter({
       showAlert(title, message) {
@@ -65,6 +71,7 @@ export function NotificationProvider({ children }) {
     });
   }, [pushToast]);
 
+  // Closes the confirm dialog and returns the user's choice (yes/no).
   const resolveConfirm = useCallback((value) => {
     setConfirmState((prev) => {
       if (prev) prev.resolve(Boolean(value));
@@ -72,6 +79,7 @@ export function NotificationProvider({ children }) {
     });
   }, []);
 
+  // Values shared with all screens.
   const value = useMemo(() => ({ pushToast }), [pushToast]);
 
   return (
@@ -135,6 +143,7 @@ export function NotificationProvider({ children }) {
   );
 }
 
+/** Hook to show toasts from any screen. */
 export function useNotifications() {
   const ctx = useContext(NotificationContext);
   if (!ctx) return null;

@@ -1,3 +1,4 @@
+/** Page frame for HOD screens: sidebar menu, program switcher, header and logout. */
 import React, { useContext, useEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
@@ -10,20 +11,24 @@ import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClassFromActive } from "../styles/sidebarNav";
 import { useSidebarDrawer } from "../hooks/useSidebarDrawer";
 
+/** Removes trailing slashes from a path ("/" stays "/"). */
 function normalizePath(path) {
   return String(path || "/").replace(/\/+$/, "") || "/";
 }
 
+/** True when the current path is exactly the target path. */
 function isExactPath(pathname, target) {
   return normalizePath(pathname) === normalizePath(target);
 }
 
+/** True when the current path is the target or a page under it. */
 function isPathOrChild(pathname, target) {
   const current = normalizePath(pathname);
   const base = normalizePath(target);
   return current === base || current.startsWith(`${base}/`);
 }
 
+/** Sidebar icon: grid (dashboard). */
 function SidebarIconGrid() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -32,6 +37,7 @@ function SidebarIconGrid() {
   );
 }
 
+/** Sidebar icon: academic cap. */
 function SidebarIconAcademic() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -40,6 +46,7 @@ function SidebarIconAcademic() {
   );
 }
 
+/** Sidebar icon: users. */
 function SidebarIconUsers() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -48,6 +55,7 @@ function SidebarIconUsers() {
   );
 }
 
+/** Sidebar icon: folder. */
 function SidebarIconFolder() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -56,6 +64,7 @@ function SidebarIconFolder() {
   );
 }
 
+/** Sidebar icon: chart. */
 function SidebarIconChart() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -64,6 +73,7 @@ function SidebarIconChart() {
   );
 }
 
+/** Sidebar icon: clipboard. */
 function SidebarIconClipboard() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -72,6 +82,7 @@ function SidebarIconClipboard() {
   );
 }
 
+/** Sidebar icon: check mark. */
 function SidebarIconCheck() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -80,6 +91,7 @@ function SidebarIconCheck() {
   );
 }
 
+/** Dropdown to choose which program the HOD is working on. */
 function HodProgramSwitcher() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -95,6 +107,7 @@ function HodProgramSwitcher() {
     }
   }, [pathname, selectedProgramId, setSelectedProgramId]);
 
+  // Changes the selected program (and refreshes the page data for it).
   const handleChange = (e) => {
     const nextId = Number(e.target.value);
     if (!Number.isFinite(nextId) || nextId <= 0) return;
@@ -119,6 +132,7 @@ function HodProgramSwitcher() {
   );
 }
 
+/** The sidebar, top bar and page area for HOD screens. */
 function HodLayoutInner() {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -128,6 +142,7 @@ function HodLayoutInner() {
   const displayName = getAuthDisplayName(user, "HOD");
   const roleLabel = getAuthRoleLabel(user, "HOD");
 
+  // Logs out and goes to the login page.
   const handleLogout = async () => {
     closeSidebar();
     await logout();
@@ -237,6 +252,7 @@ function HodLayoutInner() {
   );
 }
 
+/** HOD layout wrapped in the program provider. */
 export default function HodLayout() {
   return (
     <HodProgramProvider>

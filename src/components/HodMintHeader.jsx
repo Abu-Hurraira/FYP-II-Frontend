@@ -1,6 +1,8 @@
+/** Page header used on HOD screens: title, subtitle, optional back button and action button. */
 import React from "react";
 import PageBackButton from "./PageBackButton.jsx";
 
+/** The page header. */
 export default function HodMintHeader({ title, subtitle, action, back = false }) {
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 bg-white px-4 py-3.5 sm:px-6 lg:px-8">

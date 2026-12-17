@@ -1,3 +1,7 @@
+/**
+ * Student home page: cards of the student's courses (grade, progress), with search; failing courses are shown
+ * in light red.
+ */
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardWelcomeBanner from "../../components/DashboardWelcomeBanner.jsx";
@@ -13,12 +17,14 @@ const PALETTES = [
   { gradient: "from-pink-600 to-rose-500", text: "text-pink-700 dark:text-pink-400" },
 ];
 
+/** Picks a colour set from a name (always the same for the same name). */
 function paletteFor(name = "") {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
   return PALETTES[Math.abs(hash) % PALETTES.length];
 }
 
+/** Initials from a name. */
 function initials(name = "") {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "T";
@@ -26,6 +32,7 @@ function initials(name = "") {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+/** One course card (red when the grade is D or F). */
 function CourseCard({ course, onOpen }) {
   const palette = paletteFor(course.courseTitle || course.courseCode);
   // Grade D or F = not passed: the whole card turns light red.
@@ -115,6 +122,7 @@ function CourseCard({ course, onOpen }) {
   );
 }
 
+/** Grey placeholder card shown while loading. */
 function CourseCardSkeleton() {
   return (
     <div className="h-[13.5rem] animate-pulse rounded-2xl border border-gray-200 bg-white p-5 dark:border-[#1b2c2e] dark:bg-[#0d181a]">
@@ -129,12 +137,14 @@ function CourseCardSkeleton() {
   );
 }
 
+/** The student home page. */
 export default function StudentHomeScreen() {
   const navigate = useNavigate();
   const [me, setMe] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
+  // Loads the student's profile and courses.
   useEffect(() => {
     let cancelled = false;
     getStudentMe()
@@ -147,6 +157,7 @@ export default function StudentHomeScreen() {
   }, []);
 
   const courses = me?.courses ?? [];
+  // Courses filtered by the search text.
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return courses;

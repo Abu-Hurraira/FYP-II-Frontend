@@ -1,3 +1,4 @@
+/** Colour palette for light and dark mode, used by components that need colours in JavaScript. */
 import React from "react";
 
 const light = {
@@ -37,6 +38,7 @@ const dark = {
   submittedText: "#93c5fd",
 };
 
+/** True when the page is currently in dark mode. */
 function isDarkMode() {
   if (typeof document === "undefined") return false;
   return document.documentElement.classList.contains("dark");

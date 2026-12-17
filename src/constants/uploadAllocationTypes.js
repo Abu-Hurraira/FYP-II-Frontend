@@ -1,3 +1,7 @@
+/**
+ * The task columns the HOD can allocate per section (CLOs, CLO-PLO map, Task-CLO map, Mid, Final, Folder
+ * Template).
+ */
 export const UPLOAD_ALLOCATION_TYPES = [
   { key: "clos", label: "CLOs" },
   { key: "cloPloMapping", label: "CLO-PLO Map" },

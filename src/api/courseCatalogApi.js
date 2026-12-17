@@ -1,5 +1,7 @@
+/** API calls for saved course catalog versions (list, view, apply). */
 import request from "./apiClient";
 
+/** Returns the first of the given keys that has a value in the object. */
 function pick(obj, ...keys) {
   for (const key of keys) {
     if (obj?.[key] != null) return obj[key];
@@ -7,10 +9,12 @@ function pick(obj, ...keys) {
   return undefined;
 }
 
+/** List course catalog versions (GET /CourseCatalogVersions). */
 export async function listCourseCatalogVersions() {
   return await request("/CourseCatalogVersions");
 }
 
+/** Gets one course catalog version (GET /CourseCatalogVersions/{catalogVersionId}). */
 export async function getCourseCatalogVersionDetail(catalogVersionId, targetProgramId) {
   const qs =
     targetProgramId != null
@@ -19,6 +23,7 @@ export async function getCourseCatalogVersionDetail(catalogVersionId, targetProg
   return await request(`/CourseCatalogVersions/${catalogVersionId}${qs}`);
 }
 
+/** Apply course catalog version (POST /CourseCatalogVersions/{catalogVersionId}/apply). */
 export async function applyCourseCatalogVersion(catalogVersionId, { targetProgramId, selectedItemIds }) {
   return await request(`/CourseCatalogVersions/${catalogVersionId}/apply`, {
     method: "POST",

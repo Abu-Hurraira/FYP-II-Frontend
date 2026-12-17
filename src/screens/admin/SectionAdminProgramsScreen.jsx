@@ -1,3 +1,4 @@
+/** Section admin page: list of programs to choose from. */
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getPrograms } from "../../api/programsApi";
@@ -8,6 +9,7 @@ import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 import { getAuthDisplayName } from "../../utils/helpers";
 
+/** The programs page. */
 export default function SectionAdminProgramsScreen() {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ export default function SectionAdminProgramsScreen() {
   const [loading, setLoading] = useState(true);
   const displayName = getAuthDisplayName(user, "Section Admin");
 
+  // Loads the programs when the page opens.
   useEffect(() => {
     let mounted = true;
     (async () => {

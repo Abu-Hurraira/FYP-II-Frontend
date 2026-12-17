@@ -1,3 +1,4 @@
+/** HOD page to map program courses to PLOs with a weight %, keeping each PLO column at most 100%. */
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { getProgramPloMatrix, saveProgramPloMatrix } from "../../api/ploCourseMappingApi";
@@ -9,6 +10,7 @@ import PercentInput from "../../components/PercentInput.jsx";
 import { getAuthUserId } from "../../utils/helpers";
 import { ploDisplayLabel, sortPlos } from "../../utils/outcomeHelpers";
 
+/** Returns the first of the given keys that has a value in the object. */
 function pick(obj, ...keys) {
   for (const key of keys) {
     if (obj?.[key] != null) return obj[key];
@@ -16,6 +18,7 @@ function pick(obj, ...keys) {
   return undefined;
 }
 
+/** A course's row in the matrix (creates an empty one if missing). */
 function getCourseRow(matrix, programCourseId, plos) {
   const key = String(programCourseId);
   const existing = matrix[key];
@@ -27,6 +30,7 @@ function getCourseRow(matrix, programCourseId, plos) {
   return row;
 }
 
+/** Total % of each PLO column across all courses. */
 function columnTotals(matrix, programCourseIds, plos) {
   const totals = {};
   for (const plo of plos) {
@@ -41,6 +45,7 @@ function columnTotals(matrix, programCourseIds, plos) {
   return totals;
 }
 
+/** Shows the course and PLO texts in the mapping popup. */
 function MappingInfoBlocks({ course, plo, ploIndex, compact = false }) {
   const blockClass = compact
     ? "rounded-md border border-gray-200 bg-gray-50 p-2"
@@ -72,6 +77,7 @@ function MappingInfoBlocks({ course, plo, ploIndex, compact = false }) {
   );
 }
 
+/** The course-PLO mapping page. */
 export default function HodPloCourseMappingScreen() {
   const { user } = useContext(AuthContext);
   const { programId } = useParams();
@@ -90,8 +96,10 @@ export default function HodPloCourseMappingScreen() {
   const [modalWeight, setModalWeight] = useState("");
   const [hoverTip, setHoverTip] = useState(null);
 
+  // PLOs sorted by number.
   const sortedPlos = useMemo(() => sortPlos(plos), [plos]);
 
+  // Loads the program's courses, PLOs and saved matrix.
   useEffect(() => {
     if (!valid) {
       setLoading(false);
@@ -155,15 +163,18 @@ export default function HodPloCourseMappingScreen() {
     };
   }, [valid, targetProgramId]);
 
+  // IDs of the program's courses.
   const programCourseIds = useMemo(
     () => courses.map((c) => String(c.programCourseId)),
     [courses]
   );
+  // Column totals of the matrix.
   const colTotals = useMemo(
     () => columnTotals(matrix, programCourseIds, sortedPlos),
     [matrix, programCourseIds, sortedPlos]
   );
 
+  // Changes one course-PLO cell.
   const updateCell = (programCourseId, ploId, patch) => {
     setMatrix((prev) => {
       const next = { ...prev };
@@ -177,6 +188,7 @@ export default function HodPloCourseMappingScreen() {
     });
   };
 
+  // How much % is still free in a PLO column (optionally ignoring one course).
   const remainingForPlo = (ploId, excludeProgramCourseId = null) => {
     const ploKey = String(ploId);
     let used = 0;
@@ -190,6 +202,7 @@ export default function HodPloCourseMappingScreen() {
     return Math.max(0, Math.round((100 - used) * 100) / 100);
   };
 
+  // Opens the popup to set a course-PLO weight (warns when the column is already full).
   const openMappingModal = (course, plo, ploIndex, currentWeight = 0) => {
     const remaining = remainingForPlo(plo.ploId, course.programCourseId);
     if (remaining <= 0 && !(currentWeight > 0)) {
@@ -204,11 +217,13 @@ export default function HodPloCourseMappingScreen() {
     setModalWeight(currentWeight > 0 ? String(Math.min(currentWeight, remaining)) : "");
   };
 
+  // Closes the mapping popup.
   const closeMappingModal = () => {
     setMappingModal(null);
     setModalWeight("");
   };
 
+  // Saves the weight from the popup (limited to 0-100 and the free %).
   const handleModalSave = () => {
     if (!mappingModal) return;
     const remaining = remainingForPlo(mappingModal.plo.ploId, mappingModal.course.programCourseId);
@@ -228,6 +243,7 @@ export default function HodPloCourseMappingScreen() {
     closeMappingModal();
   };
 
+  // Number of mapped cells.
   const mappedCount = useMemo(() => {
     let count = 0;
     for (const row of Object.values(matrix || {})) {
@@ -238,6 +254,7 @@ export default function HodPloCourseMappingScreen() {
     return count;
   }, [matrix]);
 
+  // Saves the whole course-PLO matrix.
   const handleSave = async () => {
     if (!valid) return;
     const hodUserId = getAuthUserId(user);

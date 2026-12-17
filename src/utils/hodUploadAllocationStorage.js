@@ -1,8 +1,13 @@
+/**
+ * Helpers for the HOD upload allocation: rows of task ticks per section, section-A auto allocation and
+ * permission checks.
+ */
 import {
   EMPTY_UPLOAD_ALLOCATION_ROW,
   FULL_UPLOAD_ALLOCATION_ROW,
 } from "../constants/uploadAllocationTypes";
 
+/** Key that groups sections of the same course. */
 export function getCourseGroupKey(course) {
   return String(
     course.courseId ?? course.CourseId ?? course.courseTitle ?? course.CourseTitle ?? ""
@@ -31,6 +36,7 @@ export function isSectionA(sectionName) {
   return /\dA$/.test(normalized) || /-A$/.test(normalized);
 }
 
+/** Makes an allocation row have every tick field (true/false). */
 export function normalizeAllocationRow(raw) {
   if (!raw || typeof raw !== "object") {
     return { ...EMPTY_UPLOAD_ALLOCATION_ROW };
@@ -46,10 +52,12 @@ export function normalizeAllocationRow(raw) {
   };
 }
 
+/** True when any section has at least one tick. */
 export function configHasAnyTicks(config) {
   return Object.values(config?.allocations ?? {}).some((row) => rowHasAnyPermission(row));
 }
 
+/** Makes the allocation config have a standard shape ({ configured, allocations }). */
 export function normalizeAllocationConfig(raw) {
   if (!raw || typeof raw !== "object") {
     return { configured: false, allocations: {} };
@@ -68,6 +76,7 @@ export function normalizeAllocationConfig(raw) {
   };
 }
 
+/** Picks the first section A of a course (sorted by section, then program), or the first row. */
 export function pickFirstSectionARow(courses = []) {
   const sorted = [...courses].sort((a, b) => {
     const sectionCmp = String(a.sectionName ?? a.SectionName ?? "").localeCompare(
@@ -83,14 +92,17 @@ export function pickFirstSectionARow(courses = []) {
   return sorted.find((row) => isSectionA(row.sectionName ?? row.SectionName)) ?? sorted[0];
 }
 
+/** Picks the section A row of a course, or the first row. */
 export function pickSectionARow(courses = []) {
   return courses.find((row) => isSectionA(row.sectionName ?? row.SectionName)) ?? courses[0];
 }
 
+/** True when the row has any task ticked. */
 export function rowHasAnyPermission(row) {
   return Boolean(row?.clos || row?.cloPloMapping || row?.cloTaskMapping || row?.mid || row?.final || row?.folderTemplate);
 }
 
+/** Offered course ID of a row. */
 function courseIdOf(course) {
   return course?.offeredCourseId ?? course?.OfferedCourseId;
 }
@@ -127,6 +139,7 @@ export function countVisibleTicks(offeredCourses = [], allocations = {}) {
   ).length;
 }
 
+/** True when two allocation rows have the same ticks. */
 export function rowsEqual(a, b) {
   const left = normalizeAllocationRow(a);
   const right = normalizeAllocationRow(b);
@@ -162,6 +175,7 @@ export function buildAllocationsForSave(offeredCourses = [], draftRows = {}, { h
   return result;
 }
 
+/** The ticks of one section (all off when nothing is configured). */
 export function getAllocationForOfferedCourse(offeredCourseId, config) {
   const normalized = normalizeAllocationConfig(config);
   if (!normalized.configured) {
@@ -171,6 +185,7 @@ export function getAllocationForOfferedCourse(offeredCourseId, config) {
   return row ? normalizeAllocationRow(row) : { ...EMPTY_UPLOAD_ALLOCATION_ROW };
 }
 
+/** True when the section is allocated this upload type. */
 export function canTeacherUpload(offeredCourseId, uploadType, config) {
   const row = getAllocationForOfferedCourse(offeredCourseId, config);
   return Boolean(row[uploadType]);

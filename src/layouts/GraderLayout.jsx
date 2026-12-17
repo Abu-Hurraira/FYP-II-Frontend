@@ -1,3 +1,4 @@
+/** Page frame for the grader workspace: sidebar, back-to-student-portal button and logout. */
 import React, { useContext, useState } from "react";
 import { showAlert } from "../utils/dialogs";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
@@ -8,12 +9,14 @@ import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
 import { useSidebarDrawer } from "../hooks/useSidebarDrawer";
 
+/** Grader workspace layout (a grader is also a student; their home is the student portal). */
 export default function GraderLayout() {
   const { user, logout, switchRole } = useContext(AuthContext);
   const [switching, setSwitching] = useState(false);
   // A grader is also a student: the student portal is their home, the grader workspace is a tab inside it.
   const isAlsoStudent = (user?.linkedRoles ?? []).some((r) => String(r).toLowerCase() === "student");
 
+  // Switches back to the student account and opens the student portal.
   const backToStudentPortal = async () => {
     if (switching) return;
     try {
@@ -31,6 +34,7 @@ export default function GraderLayout() {
   const displayName = getAuthDisplayName(user, "Grader");
   const roleLabel = getAuthRoleLabel(user, "Grader");
 
+  // Logs out and goes to the login page.
   const handleLogout = async () => {
     closeSidebar();
     await logout();

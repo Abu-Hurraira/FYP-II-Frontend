@@ -1,3 +1,4 @@
+/** Teacher FCAR report page (wraps the FCAR generator view). */
 import React, { useContext } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
@@ -5,6 +6,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import FcarGeneratorView from "../../components/FcarGeneratorView.jsx";
 import { getAuthUserId } from "../../utils/helpers";
 
+/** Shows the FCAR generator for the course section. */
 export default function TeacherFcarReportScreen() {
   const { user } = useContext(AuthContext);
   const teacherUserId = getAuthUserId(user);

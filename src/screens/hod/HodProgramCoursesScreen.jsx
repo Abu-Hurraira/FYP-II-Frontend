@@ -1,3 +1,7 @@
+/**
+ * HOD page for the courses of a program: link existing courses, add/edit courses, import, restore from a
+ * saved catalog version, remove.
+ */
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { createCourse, getCourses, importCoursesFromExcel, updateCourse } from "../../api/coursesApi";
@@ -15,10 +19,12 @@ import { showAlert, showConfirm } from "../../utils/dialogs";
 import theme from "../../styles/theme";
 import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 
+/** Course ID of a row. */
 function courseIdOf(row) {
   return Number(row?.courseId ?? row?.CourseId);
 }
 
+/** The program courses page. */
 export default function HodProgramCoursesScreen() {
   const { programId } = useParams();
   const location = useLocation();
@@ -47,6 +53,7 @@ export default function HodProgramCoursesScreen() {
 
   const valid = program && String(program.programId) === String(programId);
 
+  // IDs of courses already linked to the program.
   const linkedIds = useMemo(() => {
     const ids = new Set();
     for (const row of programCourses) {
@@ -56,11 +63,13 @@ export default function HodProgramCoursesScreen() {
     return ids;
   }, [programCourses]);
 
+  // Catalog courses not yet in this program.
   const unlinkedCourses = useMemo(
     () => (allCourses || []).filter((c) => !linkedIds.has(courseIdOf(c))),
     [allCourses, linkedIds]
   );
 
+  // Loads the program's courses and all catalog courses.
   const loadData = async () => {
     if (!valid) return;
     try {
@@ -78,10 +87,12 @@ export default function HodProgramCoursesScreen() {
     }
   };
 
+  // Loads data when the page opens.
   useEffect(() => {
     loadData();
   }, [valid, programId]);
 
+  // Clears the add/edit course form.
   const resetForm = () => {
     setEditingCourse(null);
     setCourseTitle("");
@@ -90,6 +101,7 @@ export default function HodProgramCoursesScreen() {
     setLabCreditHours("");
   };
 
+  // Reads a whole number from text (null when empty or invalid).
   const parseOptionalInt = (value) => {
     const trimmed = String(value || "").trim();
     if (!trimmed) return null;
@@ -97,6 +109,7 @@ export default function HodProgramCoursesScreen() {
     return Number.isNaN(parsed) ? null : parsed;
   };
 
+  // Links one course to the program.
   const linkCourse = async (courseId) => {
     try {
       await addProgramCourse(program.programId, courseId);
@@ -109,6 +122,7 @@ export default function HodProgramCoursesScreen() {
     }
   };
 
+  // Links one existing course and reloads.
   const handleLinkOne = async (course) => {
     try {
       setSaving(true);
@@ -124,6 +138,7 @@ export default function HodProgramCoursesScreen() {
     }
   };
 
+  // Links every catalog course that is not yet in the program.
   const handleLinkAllExisting = async () => {
     if (!unlinkedCourses.length) {
       showAlert("Already done", "Every course from the Courses list is already in this program.");
@@ -150,6 +165,7 @@ export default function HodProgramCoursesScreen() {
     }
   };
 
+  // Creates (and links) or updates a course, then reloads.
   const handleSaveCourse = async () => {
     if (!courseTitle.trim() || !courseCode.trim()) {
       showAlert("Validation Error", "Course title and course code are required.");
@@ -183,6 +199,7 @@ export default function HodProgramCoursesScreen() {
     }
   };
 
+  // Keeps the chosen import file (only .xlsx or .docx).
   const pickFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -193,6 +210,7 @@ export default function HodProgramCoursesScreen() {
     setSelectedFile(file);
   };
 
+  // Imports courses for this program from the file and reloads.
   const handleImport = async () => {
     if (!selectedFile) {
       showAlert("No File", "Please select a file first.");
@@ -222,6 +240,7 @@ Skipped: ${result.skippedCount ?? 0}${errors.length ? `\nErrors: ${errors.length
     }
   };
 
+  // Restores courses from a saved catalog version (asks which one if there are several).
   const handleLoadFromCatalog = async () => {
     setActionVisible(false);
     try {
@@ -264,6 +283,7 @@ Skipped: ${result.skippedCount ?? 0}${errors.length ? `\nErrors: ${errors.length
     }
   };
 
+  // Applies the catalog version chosen in the popup.
   const handleApplySelectedCourseCatalog = async () => {
     if (!selectedCatalogVersionId) {
       showAlert("Validation", "Select a catalog version.");
@@ -286,6 +306,7 @@ Skipped: ${result.skippedCount ?? 0}${errors.length ? `\nErrors: ${errors.length
     }
   };
 
+  // Removes a course from the program after confirmation.
   const handleRemove = async (item) => {
     const title = item.courseTitle || item.CourseTitle;
     if (!(await showConfirm("Remove course", `Remove ${title} from this program?`))) return;
@@ -297,6 +318,7 @@ Skipped: ${result.skippedCount ?? 0}${errors.length ? `\nErrors: ${errors.length
     }
   };
 
+  // Opens the edit form filled with a course's details.
   const openEdit = (item) => {
     setEditingCourse(item);
     setCourseTitle(item.courseTitle || item.CourseTitle || "");

@@ -26,6 +26,7 @@ const ALLOCATION_COLUMNS = [
   { key: "folderTemplate", label: "Folder Contents", flags: ["folderTemplate"] },
 ];
 
+/** True when any of the column's flags is ticked in the row. */
 function columnChecked(row, column) {
   return column.flags.some((flag) => Boolean(row?.[flag]));
 }
@@ -35,6 +36,7 @@ function groupKeyOf(course) {
   return `${course.courseId ?? course.courseCode}:${course.teacherUserId}`;
 }
 
+/** Groups offered courses of the same subject and teacher into one row. */
 function buildTeacherCourseGroups(offeredCourses) {
   const map = new Map();
   for (const course of offeredCourses) {
@@ -84,6 +86,7 @@ function buildGroupRows(groups, offeredCourseRows) {
   return result;
 }
 
+/** Makes an offered course from the server use the same field names. */
 function normalizeOfferedCourse(raw) {
   return {
     offeredCourseId: raw.offeredCourseId ?? raw.OfferedCourseId,
@@ -100,6 +103,7 @@ function normalizeOfferedCourse(raw) {
   };
 }
 
+/** Sorts offered courses by course title, then section. */
 function sortOfferedCourses(rows) {
   return [...rows].sort((a, b) => {
     const courseCmp = String(a.courseTitle).localeCompare(String(b.courseTitle));
@@ -108,6 +112,7 @@ function sortOfferedCourses(rows) {
   });
 }
 
+/** Allocation row for every offered course from the saved config. */
 function buildRowsFromConfig(offeredCourses, config) {
   const saved = config?.allocations ?? {};
   const rows = {};
@@ -120,6 +125,7 @@ function buildRowsFromConfig(offeredCourses, config) {
   return rows;
 }
 
+/** HOD page to tick which tasks (CLOs, mappings, Mid, Final, folder) each course/teacher must do. */
 export default function HodAllocationScreen() {
   const { user } = useContext(AuthContext);
   const { selectedProgramId, selectedProgram } = useHodProgram();
@@ -133,8 +139,11 @@ export default function HodAllocationScreen() {
   const [removing, setRemoving] = useState(false);
   const [search, setSearch] = useState("");
 
+  // Course groups (same subject and teacher).
   const groups = useMemo(() => buildTeacherCourseGroups(offeredCourses), [offeredCourses]);
+  // Current ticks for each group.
   const groupRows = useMemo(() => buildGroupRows(groups, rows), [groups, rows]);
+  // Saved ticks for each group (to show what is already saved).
   const savedGroupRows = useMemo(() => buildGroupRows(groups, savedRows), [groups, savedRows]);
   const [draftGroupRows, setDraftGroupRows] = useState({});
 
@@ -143,6 +152,7 @@ export default function HodAllocationScreen() {
     setDraftGroupRows(groupRows);
   }, [groupRows]);
 
+  // Groups filtered by the search text.
   const visibleGroups = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return groups;
@@ -152,6 +162,7 @@ export default function HodAllocationScreen() {
     );
   }, [groups, search]);
 
+  // Loads offered courses and the saved allocation for the selected program.
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
@@ -192,11 +203,13 @@ export default function HodAllocationScreen() {
     }
   }, [selectedProgramId]);
 
+  // Reloads when the program changes.
   useEffect(() => {
     setSearch("");
     loadData();
   }, [loadData]);
 
+  // Ticks or unticks one task for a group.
   const togglePermission = (group, column) => {
     setDraftGroupRows((prev) => {
       const current = normalizeAllocationRow(prev[group.key]);
@@ -220,11 +233,13 @@ export default function HodAllocationScreen() {
     });
   };
 
+  // True when this task is ticked in the saved allocation.
   const isSavedChecked = (group, column) => {
     if (!configured) return false;
     return columnChecked(savedGroupRows[group.key], column);
   };
 
+  // Saves the ticks (if nothing is ticked, auto-allocates section A of each subject) and reloads.
   const handleSave = async () => {
     try {
       setSaving(true);
@@ -283,6 +298,7 @@ export default function HodAllocationScreen() {
     }
   };
 
+  // Removes the whole allocation after confirmation.
   const handleRemoveAll = async () => {
     if (
       !(await showConfirm(

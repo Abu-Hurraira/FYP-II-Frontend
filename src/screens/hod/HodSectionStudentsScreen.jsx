@@ -1,3 +1,4 @@
+/** HOD page listing the students of one section (read-only). */
 import React, { useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import theme from "../../styles/theme";
@@ -14,6 +15,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import GraderBadge from "../../components/GraderBadge.jsx";
 import { showAlert } from "../../utils/dialogs";
 
+/** The first value that is a positive number. */
 function pickPositiveId(...values) {
   for (const value of values) {
     const n = Number(value);
@@ -22,6 +24,7 @@ function pickPositiveId(...values) {
   return 0;
 }
 
+/** The section students page. */
 export default function HodSectionStudentsScreen() {
   const { user } = useContext(AuthContext);
   const location = useLocation();
@@ -36,6 +39,7 @@ export default function HodSectionStudentsScreen() {
   const currentSectionId = pickPositiveId(section?.sectionId, section?.SectionId);
   const currentSectionName = section?.sectionName ?? section?.SectionName ?? "Section";
 
+  // Loads the students of the section.
   const loadStudents = async () => {
     if (!currentSectionId) return;
     try {
@@ -56,6 +60,7 @@ export default function HodSectionStudentsScreen() {
     }
   };
 
+  // Loads students when the section changes.
   useEffect(() => {
     loadStudents();
   }, [currentSectionId]);

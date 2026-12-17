@@ -1,3 +1,4 @@
+/** HOD page for a program's PLOs (uses the shared outcome screen). */
 import React from "react";
 import OutcomeScreen from "./OutcomeScreen.jsx";
 import {
@@ -9,6 +10,7 @@ import {
   updatePLO,
 } from "../../api/plosApi";
 
+/** Shows the outcome screen set up for PLOs. */
 const PLOsScreen = () => {
   return (
     <OutcomeScreen

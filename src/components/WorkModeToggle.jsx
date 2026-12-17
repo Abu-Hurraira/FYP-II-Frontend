@@ -12,6 +12,7 @@ export function isHodUser(user) {
   return roleName === "hod";
 }
 
+/** localStorage key for the HOD's chosen work mode. */
 function storageKey(user) {
   return `hodWorkMode.${user?.userId ?? user?.UserId ?? "anonymous"}`;
 }
@@ -25,6 +26,7 @@ export function getHodWorkMode(user) {
   }
 }
 
+/** Saves the HOD's work mode (hod or teacher). */
 function setHodWorkMode(user, mode) {
   try {
     localStorage.setItem(storageKey(user), mode);
@@ -39,6 +41,7 @@ export default function WorkModeToggle({ current }) {
   const navigate = useNavigate();
   if (!isHodUser(user)) return null;
 
+  // Switches work mode and opens the HOD or Teacher home page.
   const choose = (mode) => {
     if (mode === current) return;
     setHodWorkMode(user, mode);

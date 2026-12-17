@@ -5,6 +5,7 @@ export function extractOutcomeNumber(code) {
   return parseInt(matches[matches.length - 1], 10);
 }
 
+/** Sorts outcomes by the number in their code (PLO1, PLO2, ... PLO10). */
 export function sortByOutcomeCode(items, codeField) {
   return [...(items || [])].sort((a, b) => {
     const na = extractOutcomeNumber(a[codeField]);
@@ -21,18 +22,22 @@ export function sortByOutcomeCode(items, codeField) {
   });
 }
 
+/** Sorts PLOs by code number. */
 export function sortPlos(plos) {
   return sortByOutcomeCode(plos, "ploCode");
 }
 
+/** Sorts PEOs by code number. */
 export function sortPeos(peos) {
   return sortByOutcomeCode(peos, "peoCode");
 }
 
+/** Sorts CLOs by code number. */
 export function sortClos(clos) {
   return sortByOutcomeCode(clos, "cloCode");
 }
 
+/** Short PLO label like "PLO3". */
 export function ploDisplayLabel(plo, fallbackIndex = 0) {
   const n = extractOutcomeNumber(plo?.ploCode);
   if (n != null) return `PLO${n}`;

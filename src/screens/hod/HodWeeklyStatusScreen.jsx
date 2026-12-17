@@ -1,3 +1,4 @@
+/** HOD page showing a section's weekly topics (read-only) with which topics are covered. */
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getWeeklyContentShared } from "../../api/teacherApi";
@@ -7,6 +8,7 @@ import { showAlert } from "../../utils/dialogs";
 import { isTopicFullyCovered } from "../../utils/weeklyProgressHelpers";
 import { pickContentTypeStatus } from "../../utils/uploadAllocationHelpers";
 
+/** Covered / total lowest-level topics under a topic. */
 function getTopicCoverageDetails(topic) {
   const children = topic.children ?? [];
   if (children.length === 0) {
@@ -22,6 +24,7 @@ function getTopicCoverageDetails(topic) {
   let doneCount = 0;
   let totalCount = 0;
 
+  // Counts lowest-level topics (and covered ones) recursively.
   function countLeaves(t) {
     const subs = t.children ?? [];
     if (subs.length === 0) {
@@ -48,6 +51,7 @@ function getTopicCoverageDetails(topic) {
   return { status: "pending", label: "Not complete", doneCount, totalCount };
 }
 
+/** The weekly status page. */
 export default function HodWeeklyStatusScreen() {
   const { offeredCourseId: oc } = useParams();
   const navigate = useNavigate();
@@ -56,6 +60,7 @@ export default function HodWeeklyStatusScreen() {
   const [loading, setLoading] = useState(true);
   const [expandedWeeks, setExpandedWeeks] = useState({});
 
+  // Loads the section's weekly content.
   useEffect(() => {
     (async () => {
       try {
@@ -70,6 +75,7 @@ export default function HodWeeklyStatusScreen() {
   }, [offeredCourseId]);
 
   const weeks = data?.weeks ?? [];
+  // Topics grouped by week number.
   const weekGroups = (() => {
     const map = new Map();
     for (const topic of weeks) {
@@ -82,6 +88,7 @@ export default function HodWeeklyStatusScreen() {
       .map(([weekNo, topics]) => ({ weekNo, topics }));
   })();
 
+  // Opens or closes one week.
   const toggleWeek = (weekNo) => {
     setExpandedWeeks((prev) => ({
       ...prev,
@@ -277,6 +284,7 @@ export default function HodWeeklyStatusScreen() {
   );
 }
 
+/** One topic row (with its subtopics) shown read-only with a done/not done mark. */
 function TopicReadOnly({ topic, level }) {
   const [expanded, setExpanded] = useState(false);
   const hasChildren = (topic.children?.length ?? 0) > 0;

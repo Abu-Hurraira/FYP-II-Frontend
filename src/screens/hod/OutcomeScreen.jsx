@@ -1,3 +1,7 @@
+/**
+ * Shared page for PEOs or PLOs of a program: list, add, edit, delete, import, show archived and restore from
+ * a catalog version.
+ */
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import theme from "../../styles/theme";
@@ -72,6 +76,7 @@ const OutcomeScreen = ({
   const targetProgramId = Number(programId || program?.programId);
   const valid = Boolean(targetProgramId && !isNaN(targetProgramId));
 
+  // Loads the program's PEOs/PLOs (optionally including archived ones).
   const loadItems = async ({ includeArchived = false } = {}) => {
     if (!valid) return;
     try {
@@ -90,6 +95,7 @@ const OutcomeScreen = ({
     (item) => String(item.outcomeStatus ?? item.OutcomeStatus ?? "New").toLowerCase() !== "old"
   );
 
+  // Restores outcomes from a saved catalog version (asks which one if there are several).
   const handleLoadFromDatabase = async () => {
     setActionModalVisible(false);
     if (!restoreAllByProgram) {
@@ -140,6 +146,7 @@ const OutcomeScreen = ({
     }
   };
 
+  // Applies the catalog version chosen in the popup.
   const handleApplySelectedCatalog = async () => {
     if (!selectedCatalogVersionId) {
       showAlert("Validation", "Select a catalog version.");
@@ -161,6 +168,7 @@ const OutcomeScreen = ({
     }
   };
 
+  // Loads outcomes when the page opens or the program changes.
   useEffect(() => {
     if (!valid) return;
     loadItems({ includeArchived: false });
@@ -183,6 +191,7 @@ const OutcomeScreen = ({
     );
   }
 
+  // Opens the form to add a new outcome.
   const openNewForm = () => {
     setEditingItem(null);
     setDescription("");
@@ -190,12 +199,14 @@ const OutcomeScreen = ({
     setFormModalVisible(true);
   };
 
+  // Opens the form filled with an outcome for editing.
   const openEditForm = (item) => {
     setEditingItem(item);
     setDescription(isPLO ? item.ploDescription : item.peoDescription);
     setFormModalVisible(true);
   };
 
+  // Creates or updates the outcome, then reloads.
   const handleSave = async () => {
     if (!description.trim()) {
       showAlert("Validation Error", `${type} description is required.`);
@@ -257,6 +268,7 @@ const OutcomeScreen = ({
     }
   };
 
+  // Deletes an outcome (or an archived old one) after confirmation.
   const handleDelete = async (item) => {
     const isOld = isOldOutcome(item);
     const archiveId = getArchiveId(item);
@@ -286,6 +298,7 @@ const OutcomeScreen = ({
     }
   };
 
+  // Keeps the chosen import file (only .xlsx or .docx).
   const pickFile = (e) => {
     const f = e.target.files?.[0];
     if (f) {
@@ -297,6 +310,7 @@ const OutcomeScreen = ({
     }
   };
 
+  // Imports outcomes from the file and reloads.
   const handleImport = async () => {
     if (!selectedFile) {
       showAlert("No File", "Please select a file first.");

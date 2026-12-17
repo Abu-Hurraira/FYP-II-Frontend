@@ -41,6 +41,7 @@ function isTopicFullyCovered(topic) {
   return children.every((child) => isTopicFullyCovered(child));
 }
 
+/** Collects the lowest-level topics of a topic tree. */
 function collectLeafTopics(nodes, out = []) {
   for (const node of nodes || []) {
     const kids = node.children ?? [];
@@ -50,6 +51,7 @@ function collectLeafTopics(nodes, out = []) {
   return out;
 }
 
+/** Collects every topic of a topic tree (all levels). */
 function collectAllTopics(nodes, out = []) {
   for (const node of nodes || []) {
     out.push(node);
@@ -60,10 +62,12 @@ function collectAllTopics(nodes, out = []) {
   return out;
 }
 
+/** localStorage key for "also mark in these sections" choices of a course. */
 function syncPrefKey(programCourseId) {
   return `weeklyTopicSyncSections:v1:${programCourseId || "global"}`;
 }
 
+/** Reads the saved "also mark in other sections" choice. */
 function readSyncPref(programCourseId) {
   try {
     const raw = localStorage.getItem(syncPrefKey(programCourseId));
@@ -81,6 +85,7 @@ function readSyncPref(programCourseId) {
   }
 }
 
+/** Saves the "also mark in other sections" choice. */
 function writeSyncPref(programCourseId, pref) {
   try {
     localStorage.setItem(syncPrefKey(programCourseId), JSON.stringify(pref));
@@ -89,6 +94,7 @@ function writeSyncPref(programCourseId, pref) {
   }
 }
 
+/** Clears the saved "also mark in other sections" choice. */
 function clearSyncPref(programCourseId) {
   try {
     localStorage.removeItem(syncPrefKey(programCourseId));
@@ -97,6 +103,10 @@ function clearSyncPref(programCourseId) {
   }
 }
 
+/**
+ * Weekly content page: weekly topics with CLOs, add/upload/load topics, submit for HOD review, and mark
+ * topics done (optionally in other sections too).
+ */
 export default function WeeklyContentScreen() {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: oc } = useParams();
@@ -146,6 +156,7 @@ export default function WeeklyContentScreen() {
   const [loadTopicsLoading, setLoadTopicsLoading] = useState(false);
   const [selectedTopicIds, setSelectedTopicIds] = useState([]);
   const [isApplyingLoadScheme, setIsApplyingLoadScheme] = useState(false);
+  // Approved CLOs that topics can be linked to.
   const uploadedCloOptions = useMemo(() => {
     const list = filterClosForViewer(courseClos, canManageClos, isAllocatedTeacher)
       .map((item) => ({
@@ -165,6 +176,7 @@ export default function WeeklyContentScreen() {
   const weeklyRejectReason = pickHodFeedback(data?.contentStatuses ?? data?.ContentStatuses, "WeeklyContent");
   useHodRejectionAlert(weeklyRejected, "Weekly content", weeklyRejectReason, !loading);
 
+  // True when there are Draft/Rejected topics that can be submitted.
   const hasSubmittableTopics = useMemo(() => {
     const submittableCount = weeklyStatusRow?.submittableCount ?? weeklyStatusRow?.SubmittableCount;
     if (typeof submittableCount === "number") {
@@ -183,6 +195,7 @@ export default function WeeklyContentScreen() {
     weeklyPending ||
     (isWeeklyApproved && !hasSubmittableTopics);
 
+  // Loads weekly content, permissions and the teacher's other sections of this course.
   const loadData = async () => {
     try {
       const [result, permissions, courses] = await Promise.all([
@@ -219,17 +232,20 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Loads data when the section changes.
   useEffect(() => {
     loadData();
   }, [offeredCourseId]);
 
   const programCourseIdForPref = data?.programCourseId ?? data?.ProgramCourseId;
 
+  // IDs of the other sections of the same course.
   const validSiblingIds = useMemo(
     () => siblingSections.map((s) => Number(s.offeredCourseId)).filter((id) => id > 0),
     [siblingSections]
   );
 
+  // Marks topics done/not done in this section and, if chosen, in the other sections too.
   const applyTopicsProgress = async (topics, isCompleted, alsoOfferedCourseIds = [], { remember = false } = {}) => {
     const list = (topics || []).filter(Boolean);
     if (list.length === 0) return;
@@ -271,6 +287,7 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Opens the "also apply to other sections" popup for a topic change.
   const openApplyModal = (topics, nextCompleted) => {
     const pref = readSyncPref(programCourseIdForPref);
     const preferred = (pref?.siblingIds || []).filter((id) => validSiblingIds.includes(id));
@@ -279,6 +296,7 @@ export default function WeeklyContentScreen() {
     setApplyModal({ topics, nextCompleted });
   };
 
+  // Ticks/unticks one topic (weekly content must be approved by the HOD first).
   const handleToggleTopic = async (topic) => {
     if (!isWeeklyApproved) {
       showAlert(
@@ -329,8 +347,10 @@ export default function WeeklyContentScreen() {
     await applyTopicsProgress([topic], nextCompleted, []);
   };
 
+  // All lowest-level topics.
   const allLeafTopics = useMemo(() => collectLeafTopics(data?.weeks ?? []), [data?.weeks]);
 
+  // Topics unticked in multi-select mode (were done, now not done).
   const toMarkIncomplete = useMemo(
     () =>
       allLeafTopics.filter(
@@ -339,6 +359,7 @@ export default function WeeklyContentScreen() {
     [allLeafTopics, initialBulkIds, bulkSelectedIds]
   );
 
+  // Topics ticked in multi-select mode (were not done, now done).
   const toMarkComplete = useMemo(
     () =>
       allLeafTopics.filter(
@@ -349,6 +370,7 @@ export default function WeeklyContentScreen() {
 
   const bulkHasChanges = toMarkIncomplete.length > 0 || toMarkComplete.length > 0;
 
+  // Saves multi-select changes in this section and the chosen other sections.
   const applyBatchChanges = async (
     toCompleteList,
     toIncompleteList,
@@ -409,6 +431,7 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Opens the "also apply to other sections" popup for multi-select changes.
   const openBatchApplyModal = (toCompleteList, toIncompleteList) => {
     const pref = readSyncPref(programCourseIdForPref);
     const preferred = (pref?.siblingIds || []).filter((id) => validSiblingIds.includes(id));
@@ -423,6 +446,7 @@ export default function WeeklyContentScreen() {
     });
   };
 
+  // Saves multi-select changes (uses the saved section choice or asks).
   const handleSaveBulkChanges = async () => {
     if (!isWeeklyApproved) {
       showAlert(
@@ -450,11 +474,13 @@ export default function WeeklyContentScreen() {
     await applyBatchChanges(toMarkComplete, toMarkIncomplete, []);
   };
 
+  // Label for another section: "PROGRAM - Section".
   const siblingLabel = (section) => {
     const program = section.programCode || section.programName;
     return program ? `${program} · ${section.sectionName}` : section.sectionName;
   };
 
+  // Closes the "load from earlier scheme" popup.
   const closeLoadSchemeModal = () => {
     setLoadSchemeModal(false);
     setLoadSchemes([]);
@@ -463,6 +489,7 @@ export default function WeeklyContentScreen() {
     setSelectedTopicIds([]);
   };
 
+  // Opens the "load from earlier scheme" popup and loads the schemes.
   const openLoadSchemeModal = async () => {
     setActionModal(false);
     setLoadSchemeModal(true);
@@ -481,6 +508,7 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Loads the topics of the chosen earlier scheme.
   const handleSelectLoadScheme = async (scheme) => {
     const sourceSessionId = Number(scheme.sessionId ?? scheme.SessionId);
     if (!sourceSessionId) return;
@@ -509,6 +537,7 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Selects or unselects a topic to copy.
   const toggleTopicSelection = (topicId) => {
     const id = Number(topicId);
     setSelectedTopicIds((prev) =>
@@ -516,6 +545,7 @@ export default function WeeklyContentScreen() {
     );
   };
 
+  // Copies the selected topics from the earlier scheme and reloads.
   const handleApplyLoadScheme = async () => {
     const sourceSessionId = Number(
       selectedLoadScheme?.sessionId ?? selectedLoadScheme?.SessionId
@@ -556,6 +586,7 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Adds a new topic (week number and title required).
   const handleSaveTopic = async () => {
     if (!weekNo || !topicTitle.trim()) {
       showAlert("Validation", "Week number and topic are required.");
@@ -584,6 +615,7 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Opens the popup to add a sub-topic under a topic.
   const openSubTopicModal = (parentTopicId, weekNum, parentTitle) => {
     if (!weekNum || weekNum <= 0) {
       showAlert("Validation", "This week has no week number; add sub-topics from the main Add flow.");
@@ -595,6 +627,7 @@ export default function WeeklyContentScreen() {
     setSubTopicModal(true);
   };
 
+  // Adds the sub-topic under its parent topic.
   const handleSaveSubTopic = async () => {
     if (!subTopicContext || !subTopicTitle.trim()) {
       showAlert("Validation", "Sub-topic title is required.");
@@ -602,6 +635,7 @@ export default function WeeklyContentScreen() {
     }
     try {
       const parentTopicId = subTopicContext.parentTopicId;
+      // Finds a topic by ID in the tree.
       const findNode = (nodes, id) => {
         for (const n of nodes || []) {
           if (n.topicId === id) return n;
@@ -640,6 +674,7 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Keeps the chosen upload file (only .xlsx or .docx).
   const pickFile = (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
@@ -652,6 +687,7 @@ export default function WeeklyContentScreen() {
     setSelectedFile(f);
   };
 
+  // Sends the weekly content for HOD review.
   const handleSubmitWeeklyForReview = async () => {
     if (!canUploadWeeklyContent) {
       showAlert("Permission Denied", "Only teachers authorized by HOD can submit weekly content.");
@@ -702,6 +738,7 @@ export default function WeeklyContentScreen() {
     }
   };
 
+  // Uploads weekly content from the chosen file and reloads.
   const handleUploadFile = async () => {
     if (!selectedFile) {
       showAlert("File", "Please select an Excel (.xlsx) or Word (.docx) file.");
@@ -1494,6 +1531,7 @@ export default function WeeklyContentScreen() {
   );
 }
 
+/** Lets the teacher tick which CLO codes a topic covers. */
 function CloCodePicker({ clos = [], selectedCodes = [], onChange }) {
   const selected = Array.isArray(selectedCodes) ? selectedCodes : [];
   const selectedSet = new Set(selected);
@@ -1545,6 +1583,7 @@ function CloCodePicker({ clos = [], selectedCodes = [], onChange }) {
   );
 }
 
+/** Dark background behind a popup (click closes it). */
 function ModalBackdrop({ children, onClose }) {
   return (
     <div
@@ -1563,6 +1602,7 @@ function ModalBackdrop({ children, onClose }) {
   );
 }
 
+/** Covered / total lowest-level topics under a topic. */
 function getTopicCoverageDetails(topic) {
   const children = topic.children ?? [];
   if (children.length === 0) {
@@ -1578,6 +1618,7 @@ function getTopicCoverageDetails(topic) {
   let doneCount = 0;
   let totalCount = 0;
 
+  // Counts lowest-level topics (and covered ones) recursively.
   function countLeaves(t) {
     const subs = t.children ?? [];
     if (subs.length === 0) {
@@ -1604,6 +1645,7 @@ function getTopicCoverageDetails(topic) {
   return { status: "pending", label: "Not complete", doneCount, totalCount };
 }
 
+/** Groups topics by week number. */
 function groupTopicsByWeek(topics = []) {
   const map = new Map();
   for (const topic of topics) {
@@ -1616,6 +1658,7 @@ function groupTopicsByWeek(topics = []) {
     .map(([weekNo, items]) => ({ weekNo, topics: items }));
 }
 
+/** Done / total topics and percent for a week. */
 function getWeekGroupCoverage(topics = []) {
   let doneCount = 0;
   let totalCount = 0;
@@ -1641,6 +1684,7 @@ function getWeekGroupCoverage(topics = []) {
   return { status: "pending", label: "Not complete", doneCount, totalCount };
 }
 
+/** Done checkbox of a topic (or a multi-select tick box). */
 function TopicCompleteCheckbox({
   topic,
   onToggle,
@@ -1764,6 +1808,7 @@ function WeekGroup({
   );
 }
 
+/** Card for one main topic of a week with its sub-topics. */
 function TopicCard({
   topic,
   weekNo,
@@ -1879,6 +1924,7 @@ function TopicCard({
   );
 }
 
+/** One topic row (and its children) inside a topic card. */
 function TopicNode({
   topic,
   level,

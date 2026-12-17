@@ -1,3 +1,4 @@
+/** HOD page listing the files inside one section of a submitted folder, grouped by category, with download. */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { getHodSubmittedFolderFiles } from "../../api/hodFolderReviewApi";
@@ -7,6 +8,7 @@ import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 import { folderDisplayName } from "../../utils/helpers";
 
+/** Formats a date for display (null when invalid). */
 function formatDate(value) {
   if (!value) return null;
   const date = new Date(value);
@@ -30,6 +32,7 @@ function displayRemarks(value) {
   return parts.join(" · ");
 }
 
+/** The submitted folder files page. */
 export default function HodSubmittedFolderFilesScreen() {
   const { offeredCourseId, directoryId } = useParams();
   const location = useLocation();
@@ -42,10 +45,12 @@ export default function HodSubmittedFolderFilesScreen() {
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
 
+  // Uses the folder passed from the previous page (or just its ID from the URL).
   useEffect(() => {
     setActiveFolder(folder || { directoryId: Number(directoryId) });
   }, [folder, directoryId]);
 
+  // Loads the files of the folder section.
   const loadFiles = useCallback(async () => {
     const id = activeFolder?.directoryId ?? activeFolder?.DirectoryId ?? Number(directoryId);
     if (!id || !offeredCourseId) {
@@ -70,10 +75,12 @@ export default function HodSubmittedFolderFilesScreen() {
     }
   }, [activeFolder?.directoryId, activeFolder?.DirectoryId, directoryId, offeredCourseId]);
 
+  // Loads files when the page opens.
   useEffect(() => {
     loadFiles();
   }, [loadFiles]);
 
+  // Downloads one file.
   const handleDownload = async (file) => {
     const fileId = file.fileId ?? file.FileId;
     if (!fileId) {
@@ -94,6 +101,7 @@ export default function HodSubmittedFolderFilesScreen() {
     }
   };
 
+  // Files grouped by category.
   const filesByCategory = useMemo(() => {
     const grouped = {};
     for (const file of files) {

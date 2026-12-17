@@ -1,6 +1,8 @@
+/** API calls for a course section's attendance sheet (view, import, save). */
 import request from "./apiClient";
 import { appendFormFile } from "../utils/appendFormFile";
 
+/** Makes the attendance sheet reply use the same field names (camelCase) whatever the server sent. */
 function normalizeSheet(raw) {
   if (!raw || typeof raw !== "object") return raw;
   return {
@@ -22,6 +24,7 @@ function normalizeSheet(raw) {
   };
 }
 
+/** Get attendance sheet (GET /Attendance/offered-course/{offeredCourseId}). */
 export async function getAttendanceSheet(offeredCourseId, teacherUserId) {
   const data = await request(
     `/Attendance/offered-course/${offeredCourseId}?teacherUserId=${teacherUserId || ""}`
@@ -29,6 +32,7 @@ export async function getAttendanceSheet(offeredCourseId, teacherUserId) {
   return normalizeSheet(data);
 }
 
+/** Import attendance sheet (POST /Attendance/offered-course/{offeredCourseId}/import). */
 export async function importAttendanceSheet(offeredCourseId, teacherUserId, file) {
   const formData = new FormData();
   formData.append("teacherUserId", String(teacherUserId));
@@ -48,6 +52,7 @@ export async function importAttendanceSheet(offeredCourseId, teacherUserId, file
   };
 }
 
+/** Update attendance sheet (PUT /Attendance/offered-course/{offeredCourseId}). */
 export async function updateAttendanceSheet(offeredCourseId, teacherUserId, updates) {
   const data = await request(`/Attendance/offered-course/${offeredCourseId}`, {
     method: "PUT",

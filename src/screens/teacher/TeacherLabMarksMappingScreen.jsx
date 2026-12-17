@@ -1,3 +1,4 @@
+/** Teacher page to split the 20 lab marks into parts and extra items (total must not go over 20). */
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { getLabMarkScheme, saveLabMarkScheme } from "../../api/courseResultsApi";
@@ -19,11 +20,13 @@ const COLUMNS = [
   { key: "examMarks", label: "Exam" },
 ];
 
+/** Reads a value as text by its camelCase or PascalCase name. */
 function str(data, camel, pascal) {
   const v = data?.[camel] ?? data?.[pascal];
   return v == null || v === "" ? "" : String(v);
 }
 
+/** The lab marks mapping page (can be shown inside another page). */
 export default function TeacherLabMarksMappingScreen({ embedded = false }) {
   const { user } = useContext(AuthContext);
   const { offeredCourseId: ocParam } = useParams();
@@ -48,6 +51,7 @@ export default function TeacherLabMarksMappingScreen({ embedded = false }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // Loads the saved lab scheme.
   const load = useCallback(async () => {
     try {
       setLoading(true);
@@ -69,11 +73,13 @@ export default function TeacherLabMarksMappingScreen({ embedded = false }) {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads data when the page opens.
   useEffect(() => {
     load();
   }, [load]);
 
   const target = Number(scheme?.targetMarks ?? scheme?.TargetMarks) || 20;
+  // Marks assigned so far (fixed columns + extra items).
   const assigned = useMemo(
     () =>
       COLUMNS.reduce((sum, col) => sum + parseMark(values[col.key]), 0) +
@@ -82,16 +88,19 @@ export default function TeacherLabMarksMappingScreen({ embedded = false }) {
   );
   const remaining = Math.round((target - assigned) * 100) / 100;
 
+  // Warns that the marks limit was reached.
   const warnLimit = () => {
     showAlert("Marks limit", `You cannot enter extra marks above ${target}.`);
   };
 
+  // Sets one value, cut down so the total stays within the limit.
   const setCappedValue = (key, raw) => {
     const others = assigned - parseMark(values[key]);
     const next = capMarksInput(raw, others, target, warnLimit);
     setValues((prev) => ({ ...prev, [key]: next }));
   };
 
+  // Saves the lab scheme (not allowed above the limit).
   const handleSave = async () => {
     if (remaining < 0) {
       showAlert("Marks limit", `You cannot enter extra marks above ${target}.`);

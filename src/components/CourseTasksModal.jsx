@@ -1,7 +1,9 @@
+/** Popup listing every task of one course section (HOD-allocated tasks and course work) with done / not done. */
 import React, { useEffect, useState } from "react";
 import { getCourseChecklist } from "../api/hodUploadAllocationApi";
 import { getCourseFolderOverview } from "../api/teacherApi";
 
+/** Green tick for done tasks, empty circle for open ones. */
 function StatusIcon({ done }) {
   return done ? (
     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
@@ -42,6 +44,7 @@ export default function CourseTasksModal({ course, teacherUserId, onClose }) {
   const [groups, setGroups] = useState(null);
   const [error, setError] = useState("");
 
+  // Loads the section's task checklist and folder overview when the popup opens.
   useEffect(() => {
     let cancelled = false;
     Promise.all([
@@ -61,7 +64,9 @@ export default function CourseTasksModal({ course, teacherUserId, onClose }) {
     };
   }, [course.offeredCourseId, teacherUserId]);
 
+  // Closes the popup on Escape.
   useEffect(() => {
+    // Closes on the Escape key.
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

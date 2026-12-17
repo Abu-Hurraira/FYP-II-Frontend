@@ -1,6 +1,8 @@
+/** Helpers to import students from an Excel/Word file into a section. */
 import { createStudent } from "../api/studentsApi";
 import { parseExcelRows } from "./graderHelpers";
 
+/** Reads a value from an imported row by any of the possible column names (case-insensitive). */
 function pickRowValue(row, keys) {
   const entries = Object.entries(row || {});
   for (const key of keys) {
@@ -49,6 +51,7 @@ export const STUDENT_IMPORT_SAMPLE_ROWS = [
   },
 ];
 
+/** Reads name, ARID number and email from one imported row. */
 export function parseStudentImportRow(row) {
   const fullName = pickRowValue(row, NAME_COLUMN_KEYS);
   const aridNo = pickRowValue(row, ARID_COLUMN_KEYS);
@@ -61,6 +64,7 @@ export function parseStudentImportRow(row) {
   };
 }
 
+/** Creates a student for every valid row of the file; returns inserted/skipped counts and errors. */
 export async function importStudentsFromExcelFile(sectionId, file) {
   const rows = await parseExcelRows(file);
   let insertedCount = 0;

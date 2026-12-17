@@ -1,13 +1,19 @@
+/**
+ * Lets the teacher add extra mark items (e.g. Practical, Presentation) to a homework/lab scheme, without
+ * going over the marks limit.
+ */
 import React, { useState } from "react";
 import { showAlert } from "../utils/dialogs";
 
 const SUGGESTIONS = ["Practical", "Presentation", "Viva", "Report"];
 
+/** Reads a mark from text (0 when empty or invalid). */
 export function parseMark(value) {
   const num = Number(String(value ?? "").trim() || 0);
   return Number.isFinite(num) ? num : 0;
 }
 
+/** Limits a typed mark so all items together do not go over the target (calls onExceed when cut down). */
 export function capMarksInput(proposed, othersTotal, target, onExceed) {
   const cleaned = String(proposed ?? "").replace(/[^0-9.]/g, "");
   if (cleaned === "" || cleaned === ".") return cleaned;
@@ -18,6 +24,7 @@ export function capMarksInput(proposed, othersTotal, target, onExceed) {
   return max === 0 ? "" : String(max);
 }
 
+/** Turns an item name into a short key like "class-test". */
 function slugName(name) {
   return (
     name
@@ -28,6 +35,7 @@ function slugName(name) {
   );
 }
 
+/** Reads the extra items saved in a scheme from the server. */
 export function extrasFromScheme(data) {
   const list = data?.extraItems ?? data?.ExtraItems ?? [];
   return (Array.isArray(list) ? list : []).map((x, i) => ({
@@ -37,14 +45,17 @@ export function extrasFromScheme(data) {
   }));
 }
 
+/** The list of extra items with name and marks inputs, plus an "add item" field. */
 export default function ExtraMappingFields({ extras, onChange, target, assigned }) {
   const [draftName, setDraftName] = useState("");
   const limit = Number(target) || 0;
 
+  // Warns that the marks limit was reached.
   const warnLimit = () => {
     showAlert("Marks limit", `You cannot enter extra marks above ${limit}.`);
   };
 
+  // Adds a new extra item with the typed name.
   const add = (rawName) => {
     const name = String(rawName ?? draftName).trim();
     if (!name) {

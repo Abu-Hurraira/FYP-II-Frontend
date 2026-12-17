@@ -1,4 +1,6 @@
-﻿const ListRowActions = ({ onEdit, onDelete, editLabel = "Edit", deleteLabel = "Delete" }) => (
+﻿/** Edit and Delete buttons used at the end of list rows. */
+/** Edit/Delete buttons (each shown only when its handler is given). */
+const ListRowActions = ({ onEdit, onDelete, editLabel = "Edit", deleteLabel = "Delete" }) => (
   <div className="flex shrink-0 items-center gap-2">
     {onEdit ? (
       <button

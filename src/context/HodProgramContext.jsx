@@ -1,9 +1,14 @@
+/**
+ * Shared "selected program" for HOD, Teacher and Admin screens: loads the programs, remembers the choice in
+ * localStorage.
+ */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getPrograms } from "../api/programsApi";
 
 const STORAGE_KEY = "hodSelectedProgramId";
 export const COURSES_CACHE_KEY = "hodWelcomeCoursesCache.v5";
 
+/** Reads the remembered program ID from localStorage. */
 function readStoredProgramId(storageKey = STORAGE_KEY) {
   try {
     const raw = localStorage.getItem(storageKey);
@@ -14,6 +19,7 @@ function readStoredProgramId(storageKey = STORAGE_KEY) {
   }
 }
 
+/** Saves (or clears) the remembered program ID in localStorage. */
 function writeStoredProgramId(id, storageKey = STORAGE_KEY) {
   try {
     if (id == null) localStorage.removeItem(storageKey);
@@ -23,6 +29,7 @@ function writeStoredProgramId(id, storageKey = STORAGE_KEY) {
   }
 }
 
+/** Clears the cached HOD welcome-page course list (it depends on the program). */
 function clearWelcomeCoursesCache() {
   try {
     sessionStorage.removeItem(COURSES_CACHE_KEY);
@@ -32,6 +39,7 @@ function clearWelcomeCoursesCache() {
   }
 }
 
+/** Makes a program from the server use the same field names (camelCase). */
 function normalizeProgram(raw) {
   if (!raw) return null;
   return {
@@ -60,6 +68,7 @@ export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPro
   const [selectedProgramId, setSelectedProgramIdState] = useState(() => readStoredProgramId(storageKey));
   const [loading, setLoading] = useState(true);
 
+  // Loads the list of programs the user may choose.
   const refreshPrograms = useCallback(async () => {
     const data = await loadPrograms();
     const list = (Array.isArray(data) ? data : [])
@@ -70,6 +79,8 @@ export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPro
     return list;
   }, [loadPrograms]);
 
+  // On load: fetches programs and keeps the remembered choice if still valid, otherwise picks the first
+  // program.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -93,6 +104,7 @@ export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPro
     };
   }, [refreshPrograms, storageKey]);
 
+  // Changes the selected program and remembers it.
   const setSelectedProgramId = useCallback((nextId) => {
     const id = Number(nextId);
     const valid = Number.isFinite(id) && id > 0 ? id : null;
@@ -104,11 +116,13 @@ export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPro
     });
   }, [storageKey]);
 
+  // The full object of the selected program.
   const selectedProgram = useMemo(
     () => programs.find((p) => p.programId === selectedProgramId) ?? null,
     [programs, selectedProgramId]
   );
 
+  // Values shared with all screens inside this provider.
   const value = useMemo(
     () => ({
       programs,
@@ -124,6 +138,7 @@ export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPro
   return <HodProgramContext.Provider value={value}>{children}</HodProgramContext.Provider>;
 }
 
+/** Hook to read the selected program and the program list. */
 export function useHodProgram() {
   return useContext(HodProgramContext);
 }

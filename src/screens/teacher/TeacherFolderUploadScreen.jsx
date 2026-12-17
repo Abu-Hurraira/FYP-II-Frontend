@@ -1,3 +1,7 @@
+/**
+ * Teacher page for one course-folder section: list files by category, upload, delete, open sub-folders and
+ * upload sample packs.
+ */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { deleteCourseFolderFile, downloadTeacherFile, getCourseFolderOverview, getFolderFiles, uploadFileToCourseFolder } from "../../api/teacherApi";
@@ -15,6 +19,7 @@ const EXAM_SAMPLE_TYPES = [
   { key: "final", label: "Final", category: "Final Exam Samples Pack" },
 ];
 
+/** True for the samples folder (template "i"). */
 function isSamplesFolder(folder) {
   const code = (folder?.templateCode ?? folder?.TemplateCode ?? "").toLowerCase();
   const name = folderDisplayName(folder).toLowerCase();
@@ -30,12 +35,14 @@ function resolveSamplesBucketKind(activeFolder) {
   return null;
 }
 
+/** Sample pack category for a bucket (assignment / quiz / exams). */
 function samplesPackCategoryForBucket(kind) {
   if (kind === "assignment") return "Assignment Samples Pack";
   if (kind === "quiz") return "Quiz Samples Pack";
   return null;
 }
 
+/** The folder upload page. */
 export default function TeacherFolderUploadScreen() {
   const { user } = useContext(AuthContext);
   const location = useLocation();
@@ -54,6 +61,7 @@ export default function TeacherFolderUploadScreen() {
   const [statusLoading, setStatusLoading] = useState(Boolean(offeredCourseId));
   const [liveRejectionReason, setLiveRejectionReason] = useState(rejectionReason || "");
 
+  // Loads the folder status (locked or not).
   useEffect(() => {
     if (!offeredCourseId) {
       setStatusLoading(false);
@@ -100,10 +108,12 @@ export default function TeacherFolderUploadScreen() {
   const samplesInputRef = useRef(null);
   const bucketInputRef = useRef(null);
 
+  // Uses the folder passed from the previous page.
   useEffect(() => {
     setActiveFolder(folder || null);
   }, [folder]);
 
+  // Loads the files of the open folder.
   const loadFiles = useCallback(async () => {
     const directoryId = activeFolder?.directoryId ?? activeFolder?.DirectoryId;
     if (!directoryId) {
@@ -127,10 +137,12 @@ export default function TeacherFolderUploadScreen() {
     }
   }, [activeFolder?.directoryId, activeFolder?.DirectoryId, offeredCourseId]);
 
+  // Loads files when the folder changes.
   useEffect(() => {
     loadFiles();
   }, [loadFiles]);
 
+  // Files grouped by category.
   const filesByCategory = useMemo(() => {
     const grouped = {};
     for (const file of files) {
@@ -141,6 +153,7 @@ export default function TeacherFolderUploadScreen() {
     return grouped;
   }, [files]);
 
+  // Opens a sub-folder.
   const openChildFolder = (child) => {
     setSelectedByCategory({});
     setBucketPickFile(null);
@@ -150,6 +163,7 @@ export default function TeacherFolderUploadScreen() {
     setActiveFolder(child);
   };
 
+  // Goes back to the parent folder.
   const goToParentFolder = () => {
     if (!folder) return;
     setSelectedByCategory({});
@@ -170,12 +184,14 @@ export default function TeacherFolderUploadScreen() {
   const samplesRootDirectoryId = folder?.directoryId ?? folder?.DirectoryId;
   const samplesBucketKind = samplesMode && isNestedBucket ? resolveSamplesBucketKind(activeFolder) : null;
 
+  // Closes the exam type dialog.
   const closeExamDialog = () => {
     setExamDialogOpen(false);
     setExamType(null);
     setExamFile(null);
   };
 
+  // Uploads a samples pack file for a category.
   const uploadSamplePack = async (category, file, label) => {
     if (!file) {
       showAlert("Select file", "Choose a PDF or document first.");
@@ -228,6 +244,7 @@ export default function TeacherFolderUploadScreen() {
     );
   }
 
+  // Keeps the chosen file for a category (not allowed when the folder is locked).
   const pickFile = (category, e) => {
     if (readOnly) {
       showAlert("Locked", "This folder is locked and cannot be changed.");
@@ -239,6 +256,7 @@ export default function TeacherFolderUploadScreen() {
     setSelectedByCategory((prev) => ({ ...prev, [category]: f }));
   };
 
+  // Uploads the chosen file for a category and reloads.
   const upload = async (category) => {
     if (readOnly) {
       showAlert("Locked", "This folder is locked and cannot be changed.");
@@ -272,6 +290,7 @@ export default function TeacherFolderUploadScreen() {
     }
   };
 
+  // Deletes a file after confirmation and reloads.
   const deleteFile = async (fileId) => {
     if (readOnly) {
       showAlert("Locked", "This folder is locked and cannot be changed.");
@@ -297,6 +316,7 @@ export default function TeacherFolderUploadScreen() {
     ? categories.filter((c) => String(c).toLowerCase().includes("samples pack"))
     : categories;
 
+  // One file row with download/delete buttons.
   const renderFileRow = (file) => {
     const fileId = file.fileId ?? file.FileId;
     return (
@@ -341,6 +361,7 @@ export default function TeacherFolderUploadScreen() {
     );
   };
 
+  // Upload area of the samples folder (best/average/worst packs).
   const renderSamplesBucketBody = () => {
     const canUpload = !readOnly && !statusLoading;
 

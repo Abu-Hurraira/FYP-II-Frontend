@@ -1,3 +1,4 @@
+/** Login page: email/ARID and password, then opens the user's home page. */
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -7,6 +8,7 @@ import ThemeToggle from "../../components/ThemeToggle.jsx";
 import { showAlert } from "../../utils/dialogs";
 import logoUrl from "../../../assets/BIITLogo.png";
 
+/** The login page. */
 const LoginScreen = () => {
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -17,10 +19,12 @@ const LoginScreen = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
 
+  // Stops the page from scrolling on large screens while the login page is open.
   useEffect(() => {
     const previousHtmlOverflow = document.documentElement.style.overflow;
     const previousBodyOverflow = document.body.style.overflow;
 
+    // Turns page scrolling off on wide screens and back on for small ones.
     const handleOverflow = () => {
       if (window.innerWidth >= 1024) {
         document.documentElement.style.overflow = "hidden";
@@ -42,6 +46,7 @@ const LoginScreen = () => {
     };
   }, []);
 
+  // Logs in with the API, saves the session and goes to the home page.
   const handleLogin = async (event) => {
     event?.preventDefault?.();
 

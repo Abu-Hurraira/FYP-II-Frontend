@@ -1,3 +1,7 @@
+/**
+ * Grader page for uploading Mid/Final best/average/worst samples (only if the exam samples task is assigned
+ * to them).
+ */
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getGraderTasksMine } from "../../api/graderTasksApi";
@@ -19,6 +23,7 @@ const EXAM_OPTIONS = [
   },
 ];
 
+/** The grader exam samples page. */
 export default function GraderExamSamplesScreen() {
   const { offeredCourseId: ocParam } = useParams();
   const offeredCourseId = Number(ocParam);
@@ -28,6 +33,7 @@ export default function GraderExamSamplesScreen() {
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Checks the grader has the exam samples task for this course; otherwise goes back to the course menu.
   useEffect(() => {
     let cancelled = false;
     (async () => {

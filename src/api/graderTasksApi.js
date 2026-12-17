@@ -1,5 +1,7 @@
+/** API calls for grader tasks: the grader's own tasks and the teacher's grader tasks page. */
 import request from "./apiClient";
 
+/** Converts one task from the server reply into the shape the screen uses. */
 function mapTask(t) {
   return {
     taskCode: t.taskCode ?? t.TaskCode ?? "",
@@ -11,6 +13,7 @@ function mapTask(t) {
   };
 }
 
+/** Converts one course (with its tasks) from the server reply into the shape the screen uses. */
 function mapCourse(c) {
   return {
     graderAllocationId: c.graderAllocationId ?? c.GraderAllocationId,
@@ -25,6 +28,7 @@ function mapCourse(c) {
   };
 }
 
+/** Converts one grader workspace from the server reply into the shape the screen uses. */
 function mapWorkspace(g) {
   return {
     graderAllocationId: g.graderAllocationId ?? g.GraderAllocationId,
@@ -35,11 +39,13 @@ function mapWorkspace(g) {
   };
 }
 
+/** Get grader tasks mine (GET /GraderTasks/mine). */
 export async function getGraderTasksMine() {
   const data = await request("/GraderTasks/mine");
   return (Array.isArray(data) ? data : []).map(mapCourse);
 }
 
+/** Gets a teacher's grader tasks page (GET /GraderTasks/teacher/{teacherUserId}). */
 export async function getTeacherGraderTasks(teacherUserId, programId) {
   const pid = Number(programId);
   const qs = Number.isFinite(pid) && pid > 0 ? `?programId=${pid}` : "";
@@ -53,6 +59,7 @@ export async function getTeacherGraderTasks(teacherUserId, programId) {
   };
 }
 
+/** Save grader tasks (PUT /GraderTasks). */
 export async function saveGraderTasks(payload) {
   const data = await request("/GraderTasks", {
     method: "PUT",

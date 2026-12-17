@@ -1,3 +1,7 @@
+/**
+ * Teacher (or grader) attendance page: choose a course, view the students x dates sheet, mark P/A/L, add
+ * dates, import a file and save.
+ */
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
@@ -23,6 +27,7 @@ const ARID_COL = "var(--arid-col-w, 10.5rem)";
 const NAME_COL = "var(--name-col-w, 13rem)";
 const DATE_COL = "var(--date-col-w, 4.75rem)";
 
+/** Cell colours by attendance status. */
 function statusClass(status) {
   if (status === "Present") return "bg-emerald-50 text-emerald-800";
   if (status === "Absent") return "bg-red-50 text-red-800";
@@ -30,12 +35,14 @@ function statusClass(status) {
   return "bg-white text-gray-600";
 }
 
+/** Date as "YYYY-MM-DD" (first 10 characters). */
 function dateKey(value) {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
   return raw.slice(0, 10);
 }
 
+/** Short date label like "05 Mar". */
 function formatDateLabel(value) {
   const key = dateKey(value);
   if (!key) return "";
@@ -44,6 +51,7 @@ function formatDateLabel(value) {
   return d.toLocaleDateString(undefined, { day: "2-digit", month: "short" });
 }
 
+/** The attendance page. */
 export default function TeacherAttendanceScreen() {
   const { user } = useContext(AuthContext);
   const [searchParams] = useSearchParams();
@@ -68,6 +76,7 @@ export default function TeacherAttendanceScreen() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [newDate, setNewDate] = useState("");
 
+  // Loads the courses the teacher (or grader) can take attendance for.
   const loadCourses = useCallback(async () => {
     if (!teacherUserId && !isGraderWorkspace) {
       setLoading(false);
@@ -107,15 +116,18 @@ export default function TeacherAttendanceScreen() {
     }
   }, [teacherUserId, isGraderWorkspace, selectedProgramId, programsLoading]);
 
+  // Loads courses when the page opens.
   useEffect(() => {
     loadCourses();
   }, [loadCourses]);
 
+  // Selects the first course automatically.
   useEffect(() => {
     if (offeredCourseId || !courses.length) return;
     setOfferedCourseId(String(courses[0].offeredCourseId ?? courses[0].OfferedCourseId));
   }, [courses, offeredCourseId]);
 
+  // Loads the attendance sheet of the selected course.
   const loadSheet = useCallback(async () => {
     if (!offeredCourseId || !teacherUserId) {
       setSheet(null);
@@ -135,10 +147,12 @@ export default function TeacherAttendanceScreen() {
     }
   }, [offeredCourseId, teacherUserId]);
 
+  // Loads the sheet when the course changes.
   useEffect(() => {
     loadSheet();
   }, [loadSheet]);
 
+  // All date columns: saved dates plus dates added in this edit.
   const dates = useMemo(() => {
     const fromSheet = (sheet?.dates || []).map(dateKey).filter(Boolean);
     const extra = Object.keys(draft)
@@ -147,11 +161,13 @@ export default function TeacherAttendanceScreen() {
     return Array.from(new Set([...fromSheet, ...extra])).sort();
   }, [sheet, draft]);
 
+  // CSS grid column sizes (ARID, name, one column per date).
   const gridTemplate = useMemo(() => {
     const dateCols = dates.length > 0 ? `repeat(${dates.length}, ${DATE_COL})` : DATE_COL;
     return `${ARID_COL} ${NAME_COL} ${dateCols}`;
   }, [dates.length]);
 
+  // Current status of a cell (edited value, or the saved one).
   const cellValue = (studentId, date) => {
     const key = `${studentId}|${date}`;
     if (Object.prototype.hasOwnProperty.call(draft, key)) return draft[key];
@@ -160,12 +176,14 @@ export default function TeacherAttendanceScreen() {
     return cell?.status || "";
   };
 
+  // Changes the status of one cell.
   const setCell = (studentId, date, status) => {
     setDraft((prev) => ({ ...prev, [`${studentId}|${date}`]: status }));
   };
 
   const dirtyCount = Object.keys(draft).length;
 
+  // Keeps the chosen import file (only .xlsx or .docx).
   const pickFile = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -177,6 +195,7 @@ export default function TeacherAttendanceScreen() {
     setSelectedFile(file);
   };
 
+  // Imports attendance from the file and reloads the sheet.
   const handleUpload = async () => {
     if (!offeredCourseId) {
       showAlert("Select course", "Please select a course first.");
@@ -211,6 +230,7 @@ export default function TeacherAttendanceScreen() {
     }
   };
 
+  // Adds a new date column (warns if it already exists).
   const handleAddDate = () => {
     if (!newDate) {
       showAlert("Date required", "Choose a date to add.");
@@ -228,6 +248,7 @@ export default function TeacherAttendanceScreen() {
     setNewDate("");
   };
 
+  // Saves all changed cells.
   const handleSave = async () => {
     if (!offeredCourseId || dirtyCount === 0) return;
     const updates = Object.entries(draft).map(([key, status]) => {

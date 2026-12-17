@@ -21,6 +21,7 @@ function GraduationCapIcon({ className = "w-6 h-6" }) {
   );
 }
 
+/** Clipboard icon. */
 function ClipboardListIcon({ className = "w-6 h-6" }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -31,6 +32,7 @@ function ClipboardListIcon({ className = "w-6 h-6" }) {
   );
 }
 
+/** Clock icon. */
 function ClockIcon({ className = "w-6 h-6" }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -40,6 +42,7 @@ function ClockIcon({ className = "w-6 h-6" }) {
   );
 }
 
+/** Atom icon (decoration). */
 function AtomIcon({ className = "w-8 h-8" }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
@@ -51,6 +54,7 @@ function AtomIcon({ className = "w-8 h-8" }) {
   );
 }
 
+/** User icon. */
 function UserIcon({ className = "w-4 h-4" }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -60,6 +64,7 @@ function UserIcon({ className = "w-4 h-4" }) {
   );
 }
 
+/** Right arrow icon. */
 function ChevronRightIcon({ className = "w-5 h-5", strokeWidth = 2.5 }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
@@ -68,6 +73,7 @@ function ChevronRightIcon({ className = "w-5 h-5", strokeWidth = 2.5 }) {
   );
 }
 
+/** Grader home: their assigned courses and tasks with simple statistics. */
 export default function GraderHomeScreen() {
   const { user } = useContext(AuthContext);
   const { isDark } = useTheme();
@@ -76,6 +82,7 @@ export default function GraderHomeScreen() {
   const [courseAssessments, setCourseAssessments] = useState({});
   const [loading, setLoading] = useState(true);
 
+  // Loads the grader's assigned courses and tasks.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -110,6 +117,7 @@ export default function GraderHomeScreen() {
     };
   }, []);
 
+  // Counts courses, tasks and tasks in progress for the stat cards.
   const stats = useMemo(() => {
     const courses = rows.length;
     let tasks = 0;
@@ -135,12 +143,14 @@ export default function GraderHomeScreen() {
 
   const displayName = getAuthDisplayName(user, "Grader");
 
+  // Opens the grader menu of a course.
   const navigateToCourse = (row) => {
     navigate(
       `/grader/course/${row.offeredCourseId}/menu?teacherUserId=${row.teacherUserId || ""}`
     );
   };
 
+  // Opens the page for one task (attendance, assignment marks, exam marks, samples ...).
   const navigateToTask = (row, task) => {
     const oc = row.offeredCourseId;
     const qs = `teacherUserId=${row.teacherUserId || ""}`;

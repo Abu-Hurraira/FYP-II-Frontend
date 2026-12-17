@@ -1,6 +1,8 @@
+/** Button that switches between light and dark mode. */
 import React from "react";
 import { useTheme } from "../context/ThemeContext.jsx";
 
+/** Sun icon. */
 function SunIcon({ className = "h-5 w-5" }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>
@@ -14,6 +16,7 @@ function SunIcon({ className = "h-5 w-5" }) {
   );
 }
 
+/** Moon icon. */
 function MoonIcon({ className = "h-5 w-5" }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>

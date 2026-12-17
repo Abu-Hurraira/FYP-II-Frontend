@@ -1,3 +1,7 @@
+/**
+ * Page frame for Teacher screens: sidebar menu, program switcher (only the teacher's programs), header and
+ * logout.
+ */
 import React, { useCallback, useContext } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
@@ -11,6 +15,7 @@ import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
 import { useSidebarDrawer } from "../hooks/useSidebarDrawer";
 
+/** Sidebar icon: dashboard. */
 function SidebarIconDashboard() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -19,6 +24,7 @@ function SidebarIconDashboard() {
   );
 }
 
+/** Sidebar icon: attendance clipboard. */
 function SidebarIconAttendance() {
   return (
     <svg className="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -27,11 +33,13 @@ function SidebarIconAttendance() {
   );
 }
 
+/** Dropdown to choose which of the teacher's programs to work on. */
 function TeacherProgramSwitcher() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { programs, selectedProgramId, loading, setSelectedProgramId } = useHodProgram();
 
+  // Changes the selected program.
   const handleChange = (e) => {
     const nextId = Number(e.target.value);
     if (!Number.isFinite(nextId) || nextId <= 0 || nextId === selectedProgramId) return;
@@ -52,9 +60,11 @@ function TeacherProgramSwitcher() {
   );
 }
 
+/** Teacher layout wrapped in a program provider that only lists the teacher's programs. */
 export default function TeacherLayout() {
   const { user } = useContext(AuthContext);
   const userId = user?.userId;
+  // Loads the programs this teacher teaches in.
   const loadPrograms = useCallback(
     () => (userId ? getTeacherPrograms(userId) : Promise.resolve([])),
     [userId]
@@ -71,6 +81,7 @@ export default function TeacherLayout() {
   );
 }
 
+/** The sidebar, top bar and page area for Teacher screens. */
 function TeacherLayoutInner() {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -79,6 +90,7 @@ function TeacherLayoutInner() {
   const displayName = getAuthDisplayName(user, "Teacher");
   const roleLabel = getAuthRoleLabel(user, "Teacher");
 
+  // Logs out and goes to the login page.
   const handleLogout = async () => {
     closeSidebar();
     await logout();

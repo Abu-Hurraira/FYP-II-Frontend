@@ -1,5 +1,7 @@
+/** API calls for CLO/PLO attainment: marks sheets, CLO design grid, calculation, results and dashboards. */
 import request from "./apiClient";
 
+/** Get CLO attainment students (GET /CloAttainment/offered-course/{offeredCourseId}/students). */
 export async function getCloAttainmentStudents(offeredCourseId, teacherUserId) {
   return await request(
     `/CloAttainment/offered-course/${offeredCourseId}/students?teacherUserId=${encodeURIComponent(
@@ -8,6 +10,7 @@ export async function getCloAttainmentStudents(offeredCourseId, teacherUserId) {
   );
 }
 
+/** Get assessment marks sheet (GET /CloAttainment/assessments/{assessmentId}/marks-sheet). */
 export async function getAssessmentMarksSheet(assessmentId, offeredCourseId, teacherUserId) {
   return await request(
     `/CloAttainment/assessments/${assessmentId}/marks-sheet?offeredCourseId=${encodeURIComponent(
@@ -16,6 +19,7 @@ export async function getAssessmentMarksSheet(assessmentId, offeredCourseId, tea
   );
 }
 
+/** Save assessment marks sheet (PUT /CloAttainment/assessments/{assessmentId}/marks-sheet). */
 export async function saveAssessmentMarksSheet(assessmentId, offeredCourseId, payload) {
   return await request(
     `/CloAttainment/assessments/${assessmentId}/marks-sheet?offeredCourseId=${encodeURIComponent(
@@ -28,6 +32,7 @@ export async function saveAssessmentMarksSheet(assessmentId, offeredCourseId, pa
   );
 }
 
+/** Get CLO assessment design (GET /CloAttainment/offered-course/{offeredCourseId}/design). */
 export async function getCloAssessmentDesign(offeredCourseId, teacherUserId) {
   return await request(
     `/CloAttainment/offered-course/${offeredCourseId}/design?teacherUserId=${encodeURIComponent(
@@ -36,6 +41,7 @@ export async function getCloAssessmentDesign(offeredCourseId, teacherUserId) {
   );
 }
 
+/** Save CLO assessment design cell (PUT /CloAttainment/offered-course/{offeredCourseId}/design/cell). */
 export async function saveCloAssessmentDesignCell(offeredCourseId, payload) {
   return await request(`/CloAttainment/offered-course/${offeredCourseId}/design/cell`, {
     method: "PUT",
@@ -43,6 +49,7 @@ export async function saveCloAssessmentDesignCell(offeredCourseId, payload) {
   });
 }
 
+/** Calculate CLO attainment (POST /CloAttainment/offered-course/{offeredCourseId}/calculate). */
 export async function calculateCloAttainment(offeredCourseId, teacherUserId) {
   return await request(`/CloAttainment/offered-course/${offeredCourseId}/calculate`, {
     method: "POST",
@@ -50,6 +57,7 @@ export async function calculateCloAttainment(offeredCourseId, teacherUserId) {
   });
 }
 
+/** Get CLO attainment results (GET /CloAttainment/offered-course/{offeredCourseId}/results). */
 export async function getCloAttainmentResults(offeredCourseId, teacherUserId) {
   return await request(
     `/CloAttainment/offered-course/${offeredCourseId}/results?teacherUserId=${encodeURIComponent(
@@ -58,6 +66,7 @@ export async function getCloAttainmentResults(offeredCourseId, teacherUserId) {
   );
 }
 
+/** Get PLO attainment results (GET /CloAttainment/offered-course/{offeredCourseId}/plo-results). */
 export async function getPloAttainmentResults(offeredCourseId, teacherUserId) {
   return await request(
     `/CloAttainment/offered-course/${offeredCourseId}/plo-results?teacherUserId=${encodeURIComponent(
@@ -66,6 +75,7 @@ export async function getPloAttainmentResults(offeredCourseId, teacherUserId) {
   );
 }
 
+/** Get subject attainment dashboard (GET /CloAttainment/offered-course/{offeredCourseId}/dashboard). */
 export async function getSubjectAttainmentDashboard(offeredCourseId, teacherUserId) {
   return await request(
     `/CloAttainment/offered-course/${offeredCourseId}/dashboard?teacherUserId=${encodeURIComponent(
@@ -74,6 +84,10 @@ export async function getSubjectAttainmentDashboard(offeredCourseId, teacherUser
   );
 }
 
+/**
+ * Get assessment folder overview (GET /CloAttainment/offered-course/{offeredCourseId}/assessment-folder-
+ * overview).
+ */
 export async function getAssessmentFolderOverview(offeredCourseId, teacherUserId) {
   return await request(
     `/CloAttainment/offered-course/${offeredCourseId}/assessment-folder-overview?teacherUserId=${encodeURIComponent(
@@ -82,6 +96,7 @@ export async function getAssessmentFolderOverview(offeredCourseId, teacherUserId
   );
 }
 
+/** Get student PLO results (GET /CloAttainment/offered-course/{offeredCourseId}/student-plo-results). */
 export async function getStudentPloResults(offeredCourseId, teacherUserId) {
   return await request(
     `/CloAttainment/offered-course/${offeredCourseId}/student-plo-results?teacherUserId=${encodeURIComponent(
@@ -97,6 +112,10 @@ export async function getStudentPloMatrix(programId, studentId) {
   );
 }
 
+/**
+ * Gets a student's PLO summary across the program (GET
+ * /CloAttainment/program/{programId}/student/{studentId}/plo-summary).
+ */
 export async function getStudentProgramPloSummary(programId, studentId) {
   return await request(
     `/CloAttainment/program/${encodeURIComponent(programId)}/student/${encodeURIComponent(studentId)}/plo-summary`

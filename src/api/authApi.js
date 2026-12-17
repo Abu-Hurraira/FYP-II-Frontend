@@ -1,5 +1,7 @@
+/** API call for logging in. */
 import request from "./apiClient";
 
+/** Login user (POST /Auth/login). */
 export const loginUser = async (email, password) => {
   return await request("/Auth/login", {
     method: "POST",

@@ -12,6 +12,7 @@ import { showAlert } from "../../utils/dialogs";
  * Only assessments the teacher has marked for this student are listed.
  */
 
+/** Outline icon drawn from the given SVG paths. */
 function Icon({ d }) {
   return (
     <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
@@ -42,6 +43,7 @@ const SECTIONS = {
   result: { title: "Result" },
 };
 
+/** Formats a number (dash when empty). */
 function num(value) {
   if (value == null || value === "") return "–";
   const n = Number(value);
@@ -49,12 +51,14 @@ function num(value) {
   return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2)));
 }
 
+/** Obtained as a percentage of max (null when max is 0). */
 function percentOf(obtained, max) {
   const o = Number(obtained);
   const m = Number(max);
   return m > 0 && Number.isFinite(o) ? (o / m) * 100 : null;
 }
 
+/** Display title of an assessment (e.g. "Mid Exam", "Final Lab Exam"). */
 function assessmentTitle(item) {
   if (item.type === "Final" && Number(item.assessmentNo) === 2) return "Final Lab Exam";
   if (item.type === "Final") return "Final Exam";
@@ -62,6 +66,7 @@ function assessmentTitle(item) {
   return `${item.type} ${item.assessmentNo ?? ""}`.trim();
 }
 
+/** Colours by score: red below 50%, amber below 70%, green otherwise. */
 function tone(p) {
   if (p == null) return { text: "text-gray-500", bar: "bg-gray-300", chip: "bg-gray-100 text-gray-600" };
   if (p < 50) return { text: "text-red-600 dark:text-red-400", bar: "bg-red-500", chip: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300" };
@@ -69,6 +74,7 @@ function tone(p) {
   return { text: "text-emerald-700 dark:text-emerald-400", bar: "bg-emerald-500", chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" };
 }
 
+/** Progress bar coloured by the percentage. */
 function ProgressBar({ percent }) {
   const t = tone(percent);
   return (
@@ -78,6 +84,7 @@ function ProgressBar({ percent }) {
   );
 }
 
+/** Empty-state box with a message. */
 function Empty({ children }) {
   return (
     <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-sm font-medium text-gray-500 dark:border-[#1b2c2e] dark:bg-[#0c181a]">
@@ -86,6 +93,7 @@ function Empty({ children }) {
   );
 }
 
+/** Loading spinner. */
 function Spinner() {
   return (
     <div className="flex min-h-[30vh] items-center justify-center">
@@ -98,7 +106,9 @@ function Spinner() {
 function CourseMenu({ marks, papers, plo, onOpen }) {
   const assessments = marks?.assessments ?? [];
   const components = marks?.components ?? [];
+  // Number of assessments of a type.
   const countOf = (type) => assessments.filter((a) => a.type === type).length;
+  // Number of question papers of a type.
   const papersOf = (type) => (papers?.papers ?? []).filter((p) => p.type === type).length;
 
   const tiles = ["assignments", "quizzes", "mid", "final"].map((key) => {
@@ -235,6 +245,7 @@ function AssessmentDetail({ assessment, paper }) {
   const p = percentOf(assessment.obtained, assessment.totalMarks);
   const t = tone(p);
 
+  // Downloads the question paper of this assessment.
   const download = async () => {
     setDownloading(true);
     try {
@@ -459,6 +470,7 @@ function CoursePlo({ plo, onOverall }) {
 /* ---------- Result ---------- */
 function ResultView({ offeredCourseId }) {
   const [state, setState] = useState({ loading: true, data: null });
+  // Loads the student's result for the course.
   useEffect(() => {
     let cancelled = false;
     getStudentResult(offeredCourseId)
@@ -526,6 +538,7 @@ function ResultView({ offeredCourseId }) {
   );
 }
 
+/** Student course page: menu, marks of each assessment, result and PLO view. */
 export default function StudentCourseScreen() {
   const { offeredCourseId, section, assessmentId } = useParams();
   const navigate = useNavigate();
@@ -535,6 +548,7 @@ export default function StudentCourseScreen() {
   const [plo, setPlo] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Loads the student's marks, papers and PLO results for the course.
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -558,10 +572,12 @@ export default function StudentCourseScreen() {
 
   const cfg = section ? SECTIONS[section] : null;
   const base = `/student/course/${offeredCourseId}`;
+  // The assessment opened from the URL.
   const assessment = useMemo(
     () => (marks?.assessments ?? []).find((a) => String(a.assessmentId) === String(assessmentId)) || null,
     [marks, assessmentId]
   );
+  // The question paper of that assessment.
   const paper = useMemo(
     () => (papers?.papers ?? []).find((p) => String(p.assessmentId) === String(assessmentId)) || null,
     [papers, assessmentId]

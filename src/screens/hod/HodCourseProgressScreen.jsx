@@ -1,3 +1,4 @@
+/** HOD page showing one section's weekly topic progress compared with the other sections of the same course. */
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getTeacherSynchronization } from "../../api/teacherApi";
@@ -12,6 +13,7 @@ const COMPARE_COLORS = [
   "compare-card compare-card--violet",
 ];
 
+/** Covered / total topics and percent for one section from the sync matrix. */
 function teacherProgressFromMatrix(matrix, offeredCourseId) {
   if (!matrix?.length) return { covered: 0, total: 0, pct: 0 };
 
@@ -29,6 +31,7 @@ function teacherProgressFromMatrix(matrix, offeredCourseId) {
   return { covered, total, pct };
 }
 
+/** The course progress page. */
 export default function HodCourseProgressScreen() {
   const { offeredCourseId: oc } = useParams();
   const offeredCourseId = Number(oc);
@@ -36,6 +39,7 @@ export default function HodCourseProgressScreen() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Loads the synchronization data of the section.
   useEffect(() => {
     (async () => {
       try {
@@ -49,16 +53,19 @@ export default function HodCourseProgressScreen() {
     })();
   }, [offeredCourseId]);
 
+  // The teacher of this section.
   const currentTeacher = useMemo(
     () => (data?.teachers ?? []).find((t) => t.offeredCourseId === offeredCourseId),
     [data, offeredCourseId]
   );
 
+  // Progress of this section.
   const currentProgress = useMemo(
     () => teacherProgressFromMatrix(data?.matrix ?? [], offeredCourseId),
     [data, offeredCourseId]
   );
 
+  // Teachers of the other sections.
   const otherTeachers = useMemo(
     () => (data?.teachers ?? []).filter((t) => t.offeredCourseId !== offeredCourseId),
     [data, offeredCourseId]

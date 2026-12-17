@@ -1,6 +1,8 @@
+/** Full-page loading spinner. */
 import React from "react";
 import theme from "../../styles/theme";
 
+/** The loading spinner. */
 const LoadingScreen = () => {
   return (
     <div className="flex min-h-full flex-col items-center justify-center bg-page">
