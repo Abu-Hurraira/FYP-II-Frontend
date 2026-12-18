@@ -168,6 +168,15 @@ export default function TeacherCourseMenuScreen() {
       onPress: () =>
         navigate(`/teacher/course/${offeredCourseId}/final-exams?${teacherQs}`),
     },
+    /* QUESTION-POOL (switched off): the menu button. TO SWITCH ON: add one more / before this line's first /.
+    {
+      title: "Question Pool",
+      icon: <span className="text-xl">💡</span>,
+      disabled: false,
+      subtitle: "Suggest Mid / Final questions to the paper setter",
+      onPress: () => navigate(`/teacher/course/${offeredCourseId}/question-pool`),
+    },
+    //*/
     {
       title: "Assessment",
       icon: (

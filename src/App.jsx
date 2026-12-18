@@ -15,6 +15,8 @@ import { getHodWorkMode } from "./components/WorkModeToggle.jsx";
 /* Lazy: screens load only when the route is visited */
 const TeacherHomeScreen = lazy(() => import("./screens/teacher/TeacherHomeScreen.jsx"));
 const TeacherCourseMenuScreen = lazy(() => import("./screens/teacher/TeacherCourseMenuScreen.jsx"));
+// QUESTION-POOL (switched off). TO SWITCH ON: remove the // from the next line.
+// const TeacherQuestionPoolScreen = lazy(() => import("./screens/teacher/TeacherQuestionPoolScreen.jsx"));
 const TeacherClosScreen = lazy(() => import("./screens/teacher/TeacherClosScreen.jsx"));
 const TeacherAssessmentScreen = lazy(() => import("./screens/teacher/TeacherAssessmentScreen.jsx"));
 const TeacherAssignmentsScreen = lazy(() => import("./screens/teacher/TeacherAssignmentsScreen.jsx"));
@@ -196,6 +198,8 @@ const App = () => {
         <Route path="course/:offeredCourseId/quizzes" element={<LazyPage><TeacherAssignmentsScreen key="quizzes" variant="Quiz" /></LazyPage>} />
         <Route path="course/:offeredCourseId/mid-exams" element={<LazyPage><TeacherAssignmentsScreen key="mid-exams" variant="Mid" /></LazyPage>} />
         <Route path="course/:offeredCourseId/final-exams" element={<LazyPage><TeacherAssignmentsScreen key="final-exams" variant="Final" /></LazyPage>} />
+        {/* QUESTION-POOL (switched off). TO SWITCH ON: remove {/* and the closing mark around the next line. */}
+        {/* <Route path="course/:offeredCourseId/question-pool" element={<LazyPage><TeacherQuestionPoolScreen /></LazyPage>} /> */}
         <Route path="course/:offeredCourseId/assessments/:assessmentId/marks" element={<LazyPage><TeacherAssessmentMarksScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/results" element={<LazyPage><TeacherCloResultsScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/course-result" element={<LazyPage><TeacherCourseResultsScreen /></LazyPage>} />
