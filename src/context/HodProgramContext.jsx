@@ -54,6 +54,7 @@ const HodProgramContext = createContext({
   selectedProgramId: null,
   selectedProgram: null,
   loading: true,
+  loadFailed: false,
   setSelectedProgramId: () => {},
   refreshPrograms: async () => {},
 });
@@ -61,12 +62,14 @@ const HodProgramContext = createContext({
 /**
  * Program selection shared by HOD, Teacher and Admin layouts.
  * - storageKey: where the selected ProgramId is remembered (per role / user).
- * - loadPrograms: which programs the user may select (default: all programs).
+ * - loadPrograms: which programs the user may select (default: all the API returns;
+ *   for an HOD the API returns only the programs they head).
  */
 export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPrograms = getPrograms }) {
   const [programs, setPrograms] = useState([]);
   const [selectedProgramId, setSelectedProgramIdState] = useState(() => readStoredProgramId(storageKey));
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Loads the list of programs the user may choose.
   const refreshPrograms = useCallback(async () => {
@@ -76,6 +79,7 @@ export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPro
       .filter((p) => p && Number.isFinite(p.programId) && p.programId > 0)
       .sort((a, b) => String(a.programName).localeCompare(String(b.programName)));
     setPrograms(list);
+    setLoadFailed(false);
     return list;
   }, [loadPrograms]);
 
@@ -94,7 +98,10 @@ export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPro
           return first;
         });
       } catch {
-        if (!cancelled) setPrograms([]);
+        if (!cancelled) {
+          setPrograms([]);
+          setLoadFailed(true);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -129,10 +136,11 @@ export function HodProgramProvider({ children, storageKey = STORAGE_KEY, loadPro
       selectedProgramId,
       selectedProgram,
       loading,
+      loadFailed,
       setSelectedProgramId,
       refreshPrograms,
     }),
-    [programs, selectedProgramId, selectedProgram, loading, setSelectedProgramId, refreshPrograms]
+    [programs, selectedProgramId, selectedProgram, loading, loadFailed, setSelectedProgramId, refreshPrograms]
   );
 
   return <HodProgramContext.Provider value={value}>{children}</HodProgramContext.Provider>;

@@ -95,17 +95,23 @@ function SidebarIconCheck() {
 function HodProgramSwitcher() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { programs, selectedProgramId, selectedProgram, loading, setSelectedProgramId } = useHodProgram();
+  const { programs, selectedProgramId, loading, loadFailed, setSelectedProgramId } = useHodProgram();
 
-  // Keep context in sync when browsing nested /hod/program/:programId routes
+  // Keep context in sync when browsing nested /hod/program/:programId routes.
+  // A program that is not this HOD's own sends them back to their home page.
   useEffect(() => {
     const match = pathname.match(/^\/hod\/program\/(\d+)/);
     if (!match) return;
     const id = Number(match[1]);
+    if (loading || loadFailed) return;
+    if (!programs.some((p) => p.programId === id)) {
+      navigate("/hod", { replace: true });
+      return;
+    }
     if (Number.isFinite(id) && id > 0 && id !== selectedProgramId) {
       setSelectedProgramId(id);
     }
-  }, [pathname, selectedProgramId, setSelectedProgramId]);
+  }, [pathname, selectedProgramId, setSelectedProgramId, programs, loading, loadFailed, navigate]);
 
   // Changes the selected program (and refreshes the page data for it).
   const handleChange = (e) => {
@@ -138,6 +144,7 @@ function HodLayoutInner() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { sidebarOpen, openSidebar, closeSidebar } = useSidebarDrawer();
+  const { programs, loading: programsLoading, loadFailed } = useHodProgram();
 
   const displayName = getAuthDisplayName(user, "HOD");
   const roleLabel = getAuthRoleLabel(user, "HOD");
@@ -246,6 +253,11 @@ function HodLayoutInner() {
           }
           onMenuClick={openSidebar}
         />
+        {!programsLoading && !loadFailed && programs.length === 0 ? (
+          <p className="mx-4 mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 sm:mx-6 lg:mx-8 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+            You have no programs yet. Open Programs and add your first program.
+          </p>
+        ) : null}
         <Outlet />
       </main>
     </div>

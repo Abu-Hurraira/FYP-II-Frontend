@@ -82,6 +82,9 @@ const StudentCourseScreen = lazy(() => import("./screens/student/StudentCourseSc
 const StudentPloResultsScreen = lazy(() => import("./screens/student/StudentPloResultsScreen.jsx"));
 const StudentProfileScreen = lazy(() => import("./screens/student/StudentProfileScreen.jsx"));
 
+/* DUMMY (learning example) */
+const DummyScreen = lazy(() => import("./screens/dummy/DummyScreen.jsx"));
+
 /** Works out the user's role name (Admin, HOD, Teacher, Grader, Student) from the user object. */
 export const normalizeRole = (user) => {
   const rawRoleId =
@@ -168,6 +171,7 @@ const App = () => {
     <Routes>
       <Route path="/login" element={<LoginScreen />} />
       <Route path="/" element={<RoleHomeRedirect />} />
+      <Route path="/dummy" element={<LazyPage><DummyScreen /></LazyPage>} />
 
       <Route
         path="/teacher"
