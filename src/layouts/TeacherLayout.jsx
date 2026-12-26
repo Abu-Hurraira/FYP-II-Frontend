@@ -141,6 +141,10 @@ function TeacherLayoutInner() {
             <span className="text-lg leading-none">✓</span>
             My Graders
           </NavLink>
+          <NavLink to="/teacher/paper-questions" className={sidebarNavClass}>
+            <span className="text-lg leading-none">✎</span>
+            Paper Questions
+          </NavLink>
 
           <div className="my-3 border-t border-white/10" />
 

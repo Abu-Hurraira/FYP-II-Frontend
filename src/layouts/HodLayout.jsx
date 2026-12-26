@@ -208,9 +208,17 @@ function HodLayoutInner() {
             <SidebarIconClipboard />
             Allocation
           </NavLink>
+          <NavLink to="/hod/paper-questions" className={sidebarNavClassFromActive(isExactPath(pathname, "/hod/paper-questions"))}>
+            <span className="w-5 text-center text-lg leading-none">✎</span>
+            Paper Questions
+          </NavLink>
           <NavLink to="/hod/plo-results" className={sidebarNavClassFromActive(isExactPath(pathname, "/hod/plo-results"))}>
             <SidebarIconChart />
             PLO Results
+          </NavLink>
+          <NavLink to="/hod/clo-trend" className={sidebarNavClassFromActive(isExactPath(pathname, "/hod/clo-trend"))}>
+            <span className="w-5 text-center text-lg leading-none">↗</span>
+            CLO Trend
           </NavLink>
           <NavLink
             to="/hod/submitted-folders"

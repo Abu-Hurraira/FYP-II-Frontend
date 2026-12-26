@@ -7,6 +7,7 @@ export default function TeacherNotificationsScreen() {
   return (
     <NotificationsScreen
       title="Notifications"
+      questionAllocationBase="/teacher"
       emptyText="No notifications yet. HOD approvals and review results will appear here."
     />
   );

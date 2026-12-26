@@ -93,6 +93,13 @@ const MENU = [
     icon: IconLink,
     path: "mapping",
   },
+  {
+    key: "quality",
+    title: "Quality Settings",
+    subtitle: "Optional: short attendance %, PLO pass targets and folder deadlines.",
+    icon: IconTarget,
+    path: "quality",
+  },
 ];
 
 /** The program menu page. */

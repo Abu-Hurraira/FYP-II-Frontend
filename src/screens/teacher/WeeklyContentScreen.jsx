@@ -1,6 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { getCLOsByProgramCourse } from "../../api/closApi";
 import { getOfferedCourseUploadPermissions } from "../../api/hodUploadAllocationApi";
 import {
   addWeeklyTopic,
@@ -17,14 +16,10 @@ import { findTeacherSiblingSections } from "../../utils/weeklyContentSharing";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import AddHeaderButton from "../../components/AddHeaderButton.jsx";
-import AppSelect from "../../components/AppSelect.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import { asList, getAuthUserId } from "../../utils/helpers";
-import { sortClos } from "../../utils/outcomeHelpers";
 import {
-  canManageClosFromPermissions,
   canUploadWeeklyContentFromPermissions,
-  filterClosForViewer,
   pickContentTypeStatus,
   pickContentTypeStatusRow,
   pickHodFeedback,
@@ -123,22 +118,15 @@ export default function WeeklyContentScreen() {
   const [uploadPermissions, setUploadPermissions] = useState(null);
   const [loading, setLoading] = useState(true);
   const canUploadWeeklyContent = canUploadWeeklyContentFromPermissions(uploadPermissions);
-  const canManageClos = canManageClosFromPermissions(uploadPermissions);
-  const isAllocatedTeacher = Boolean(
-    uploadPermissions?.isAllocatedTeacher ?? uploadPermissions?.IsAllocatedTeacher
-  );
   const [actionModal, setActionModal] = useState(false);
   const [addModal, setAddModal] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [weekNo, setWeekNo] = useState("");
   const [topicTitle, setTopicTitle] = useState("");
-  const [cloCodes, setCloCodes] = useState([]);
-  const [courseClos, setCourseClos] = useState([]);
   const [subTopicModal, setSubTopicModal] = useState(false);
   const [subTopicContext, setSubTopicContext] = useState(null);
   const [subTopicTitle, setSubTopicTitle] = useState("");
-  const [subTopicCloCodes, setSubTopicCloCodes] = useState([]);
   const [isSubmittingWeekly, setIsSubmittingWeekly] = useState(false);
   const [applyModal, setApplyModal] = useState(null);
   const [selectedSiblingIds, setSelectedSiblingIds] = useState([]);
@@ -156,17 +144,6 @@ export default function WeeklyContentScreen() {
   const [loadTopicsLoading, setLoadTopicsLoading] = useState(false);
   const [selectedTopicIds, setSelectedTopicIds] = useState([]);
   const [isApplyingLoadScheme, setIsApplyingLoadScheme] = useState(false);
-  // Approved CLOs that topics can be linked to.
-  const uploadedCloOptions = useMemo(() => {
-    const list = filterClosForViewer(courseClos, canManageClos, isAllocatedTeacher)
-      .map((item) => ({
-        cloId: item.cloId ?? item.CloId,
-        cloCode: String(item.cloCode ?? item.CloCode ?? "").trim(),
-        cloDescription: String(item.cloDescription ?? item.CloDescription ?? "").trim(),
-      }))
-      .filter((item) => item.cloCode);
-    return sortClos(list);
-  }, [courseClos, canManageClos, isAllocatedTeacher]);
   const programCourseId = data?.programCourseId ?? data?.ProgramCourseId;
   const weeklyStatusRow = pickContentTypeStatusRow(data?.contentStatuses ?? data?.ContentStatuses, "WeeklyContent");
   const weeklyStatus = pickContentTypeStatus(data?.contentStatuses ?? data?.ContentStatuses, "WeeklyContent");
@@ -214,17 +191,6 @@ export default function WeeklyContentScreen() {
       setSiblingSections(fromApi.length > 0 ? fromApi : fromCourses);
       setData(result);
       setUploadPermissions(permissions);
-
-      const pcId = result?.programCourseId ?? result?.ProgramCourseId;
-      if (pcId && teacherUserId) {
-        const clos = await getCLOsByProgramCourse(pcId, {
-          offeredCourseId,
-          teacherUserId,
-        }).catch(() => []);
-        setCourseClos(asList(clos));
-      } else {
-        setCourseClos([]);
-      }
     } catch (error) {
       showAlert("Error", error.message);
     } finally {
@@ -601,7 +567,6 @@ export default function WeeklyContentScreen() {
         teacherUserId,
         weekNo: Number(weekNo),
         topicTitle: topicTitle.trim(),
-        cloCodes,
         displayOrder: rootMax + 1,
       };
       const result = await addWeeklyTopic(offeredCourseId, payload);
@@ -609,7 +574,6 @@ export default function WeeklyContentScreen() {
       setAddModal(false);
       setWeekNo("");
       setTopicTitle("");
-      setCloCodes([]);
     } catch (error) {
       showAlert("Error", error.message);
     }
@@ -623,7 +587,6 @@ export default function WeeklyContentScreen() {
     }
     setSubTopicContext({ parentTopicId, weekNo: weekNum, parentTitle });
     setSubTopicTitle("");
-    setSubTopicCloCodes([]);
     setSubTopicModal(true);
   };
 
@@ -654,7 +617,6 @@ export default function WeeklyContentScreen() {
         weekNo: Number(subTopicContext.weekNo),
         parentTopicId,
         topicTitle: subTopicTitle.trim(),
-        cloCodes: subTopicCloCodes,
         displayOrder: sibMax + 1,
       };
       const result = await addWeeklyTopic(offeredCourseId, payload);
@@ -662,7 +624,6 @@ export default function WeeklyContentScreen() {
       setSubTopicModal(false);
       setSubTopicContext(null);
       setSubTopicTitle("");
-      setSubTopicCloCodes([]);
       requestAnimationFrame(() => {
         const el =
           document.getElementById(`topic-children-${parentTopicId}`) ||
@@ -1081,7 +1042,6 @@ export default function WeeklyContentScreen() {
                 setActionModal(false);
                 setWeekNo("");
                 setTopicTitle("");
-                setCloCodes([]);
                 setAddModal(true);
               }}
             >
@@ -1117,12 +1077,6 @@ export default function WeeklyContentScreen() {
               value={topicTitle}
               onChange={(e) => setTopicTitle(e.target.value)}
               placeholder="e.g., Graph Algorithms"
-            />
-            <label className="mt-2 block text-sm font-bold text-gray-700 dark:text-gray-300">CLO Codes</label>
-            <CloCodePicker
-              clos={uploadedCloOptions}
-              selectedCodes={cloCodes}
-              onChange={setCloCodes}
             />
             <button
               type="button"
@@ -1166,12 +1120,6 @@ export default function WeeklyContentScreen() {
               value={subTopicTitle}
               onChange={(e) => setSubTopicTitle(e.target.value)}
               placeholder="e.g., Measurement errors"
-            />
-            <label className="mt-2 block text-sm font-bold text-gray-700 dark:text-gray-300">CLO codes (optional)</label>
-            <CloCodePicker
-              clos={uploadedCloOptions}
-              selectedCodes={subTopicCloCodes}
-              onChange={setSubTopicCloCodes}
             />
             <button
               type="button"
@@ -1527,58 +1475,6 @@ export default function WeeklyContentScreen() {
           </div>
         </ModalBackdrop>
       )}
-    </div>
-  );
-}
-
-/** Lets the teacher tick which CLO codes a topic covers. */
-function CloCodePicker({ clos = [], selectedCodes = [], onChange }) {
-  const selected = Array.isArray(selectedCodes) ? selectedCodes : [];
-  const selectedSet = new Set(selected);
-
-  return (
-    <div className="mb-4">
-      <AppSelect
-        className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
-        value=""
-        emptyLabel="No CLOs uploaded yet"
-        onChange={(e) => {
-          const code = String(e.target.value || "").trim();
-          if (!code || selectedSet.has(code)) return;
-          onChange([...selected, code]);
-        }}
-      >
-        <option value="">
-          {clos.length ? "Select CLO code" : "No CLOs uploaded yet"}
-        </option>
-        {clos.map((item) => {
-          const code = item.cloCode;
-          const picked = selectedSet.has(code);
-          const desc = item.cloDescription ? ` — ${item.cloDescription.slice(0, 42)}` : "";
-          return (
-            <option key={item.cloId || code} value={code} disabled={picked}>
-              {code}
-              {desc}
-              {picked ? " (selected)" : ""}
-            </option>
-          );
-        })}
-      </AppSelect>
-      {selected.length > 0 ? (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {selected.map((code) => (
-            <button
-              key={code}
-              type="button"
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800"
-              onClick={() => onChange(selected.filter((item) => item !== code))}
-            >
-              {code}
-              <span aria-hidden="true">×</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

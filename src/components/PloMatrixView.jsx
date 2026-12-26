@@ -169,9 +169,9 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
                       {plo.resultCourseCount} of {plo.mappedCourseCount} with results
                     </td>
                     <td
-                      className={`border-b border-gray-100 px-4 py-3.5 text-center dark:border-[#1b2c2e] ${cellTone(plo.percent, threshold)}`}
+                      className={`border-b border-gray-100 px-4 py-3.5 text-center dark:border-[#1b2c2e] ${cellTone(plo.percent, plo.passTargetPercent ?? threshold)}`}
                     >
-                      <span className={`text-lg font-black ${valueTone(plo.percent, threshold)}`}>{formatPct(plo.percent)}</span>
+                      <span className={`text-lg font-black ${valueTone(plo.percent, plo.passTargetPercent ?? threshold)}`}>{formatPct(plo.percent)}</span>
                       {pct(plo.percent) == null && <p className="text-[11px] font-semibold text-gray-400">No marks yet</p>}
                     </td>
                   </tr>
@@ -204,9 +204,9 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
             <h3 className="text-base font-extrabold text-gray-900 dark:text-white">{selectedPlo.ploCode} course detail</h3>
             <p className="text-xs text-gray-500 dark:text-gray-400">{studentLabel}</p>
           </div>
-          <div className={`rounded-xl px-4 py-2 text-right ${cellTone(selectedPlo.percent, threshold) || "bg-emerald-50 dark:bg-emerald-950/30"}`}>
+          <div className={`rounded-xl px-4 py-2 text-right ${cellTone(selectedPlo.percent, selectedPlo.passTargetPercent ?? threshold) || "bg-emerald-50 dark:bg-emerald-950/30"}`}>
             <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{selectedPlo.ploCode} attainment</p>
-            <p className={`text-lg font-black ${valueTone(selectedPlo.percent, threshold)}`}>{formatPct(selectedPlo.percent)}</p>
+            <p className={`text-lg font-black ${valueTone(selectedPlo.percent, selectedPlo.passTargetPercent ?? threshold)}`}>{formatPct(selectedPlo.percent)}</p>
           </div>
         </div>
 
@@ -265,11 +265,11 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
                         title={cell?.mapped ? (pct(cell.percent) == null ? "Mapped — no marks yet" : undefined) : "Not mapped to this PLO"}
                         className={`border-b border-r border-gray-100 px-3 py-3 text-center last:border-r-0 dark:border-[#1b2c2e] ${cellTone(
                           cell?.mapped ? cell.percent : null,
-                          threshold,
+                          plo.passTargetPercent ?? threshold,
                           { selected: active }
                         )}`}
                       >
-                        <span className={`text-base font-black ${valueTone(cell?.mapped ? cell.percent : null, threshold)}`}>
+                        <span className={`text-base font-black ${valueTone(cell?.mapped ? cell.percent : null, plo.passTargetPercent ?? threshold)}`}>
                           {cell?.mapped ? formatNum(cell.percent) : "–"}
                         </span>
                       </td>
@@ -285,9 +285,9 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
                 {studentPlos.map((plo) => (
                   <td
                     key={plo.ploId}
-                    className={`border-r border-gray-200 px-3 py-3 text-center last:border-r-0 dark:border-[#1b2c2e] ${cellTone(plo.percent, threshold)}`}
+                    className={`border-r border-gray-200 px-3 py-3 text-center last:border-r-0 dark:border-[#1b2c2e] ${cellTone(plo.percent, plo.passTargetPercent ?? threshold)}`}
                   >
-                    <span className={`text-base font-black ${valueTone(plo.percent, threshold)}`}>{formatPct(plo.percent)}</span>
+                    <span className={`text-base font-black ${valueTone(plo.percent, plo.passTargetPercent ?? threshold)}`}>{formatPct(plo.percent)}</span>
                   </td>
                 ))}
               </tr>

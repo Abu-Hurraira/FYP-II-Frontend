@@ -15,6 +15,8 @@ import { showAlert } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 import theme from "../../styles/theme";
 import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
+import AttendanceSummaryPanel from "../../components/AttendanceSummaryPanel.jsx";
+import { getAttendanceSummary } from "../../api/qualityApi";
 
 const STATUS_OPTIONS = [
   { value: "", label: "—" },
@@ -26,6 +28,9 @@ const STATUS_OPTIONS = [
 const ARID_COL = "var(--arid-col-w, 10.5rem)";
 const NAME_COL = "var(--name-col-w, 13rem)";
 const DATE_COL = "var(--date-col-w, 4.75rem)";
+const PCT_COL = "var(--pct-col-w, 6.5rem)";
+/** Default minimum attendance for the final exam (the HOD can change it in Quality Settings). */
+const DEFAULT_MIN_ATTENDANCE = 75;
 
 /** Cell colours by attendance status. */
 function statusClass(status) {
@@ -75,6 +80,8 @@ export default function TeacherAttendanceScreen() {
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [newDate, setNewDate] = useState("");
+  // Minimum attendance % for the final exam (HOD rule of the program; 75 when not set).
+  const [minPercent, setMinPercent] = useState(DEFAULT_MIN_ATTENDANCE);
 
   // Loads the courses the teacher (or grader) can take attendance for.
   const loadCourses = useCallback(async () => {
@@ -164,7 +171,7 @@ export default function TeacherAttendanceScreen() {
   // CSS grid column sizes (ARID, name, one column per date).
   const gridTemplate = useMemo(() => {
     const dateCols = dates.length > 0 ? `repeat(${dates.length}, ${DATE_COL})` : DATE_COL;
-    return `${ARID_COL} ${NAME_COL} ${dateCols}`;
+    return `${ARID_COL} ${NAME_COL} ${PCT_COL} ${dateCols}`;
   }, [dates.length]);
 
   // Current status of a cell (edited value, or the saved one).
@@ -174,6 +181,36 @@ export default function TeacherAttendanceScreen() {
     const student = (sheet?.students || []).find((s) => Number(s.studentId) === Number(studentId));
     const cell = student?.cells?.find((c) => dateKey(c.date) === date);
     return cell?.status || "";
+  };
+
+  // Loads the program's minimum attendance rule (falls back to 75%).
+  useEffect(() => {
+    if (!offeredCourseId) return undefined;
+    let alive = true;
+    getAttendanceSummary(offeredCourseId)
+      .then((res) => {
+        const v = Number(res?.shortAttendancePercent);
+        if (alive) setMinPercent(Number.isFinite(v) && v > 0 ? v : DEFAULT_MIN_ATTENDANCE);
+      })
+      .catch(() => alive && setMinPercent(DEFAULT_MIN_ATTENDANCE));
+    return () => {
+      alive = false;
+    };
+  }, [offeredCourseId]);
+
+  // Attendance % of one student from the marks on screen (unsaved edits included).
+  // Present / marked classes; Leave counts as not attended; empty cells are not counted.
+  const studentPercent = (studentId) => {
+    let present = 0;
+    let marked = 0;
+    dates.forEach((date) => {
+      const v = cellValue(studentId, date);
+      if (v === "Present" || v === "Absent" || v === "Leave") {
+        marked += 1;
+        if (v === "Present") present += 1;
+      }
+    });
+    return { present, marked, percent: marked === 0 ? null : (present * 100) / marked };
   };
 
   // Changes the status of one cell.
@@ -379,7 +416,7 @@ export default function TeacherAttendanceScreen() {
               </div>
             </div>
 
-            <div className="attendance-table-container mt-3 w-full max-w-full overflow-auto rounded-2xl border border-gray-100 bg-white shadow-card dark:border-[#1b2c2e] dark:bg-[#0c181a] [--arid-col-w:6.25rem] sm:[--arid-col-w:10.5rem] [--name-col-w:7.5rem] sm:[--name-col-w:13rem] [--date-col-w:3.75rem] sm:[--date-col-w:4.75rem]">
+            <div className="attendance-table-container mt-3 w-full max-w-full overflow-auto rounded-2xl border border-gray-100 bg-white shadow-card dark:border-[#1b2c2e] dark:bg-[#0c181a] [--arid-col-w:6.25rem] sm:[--arid-col-w:10.5rem] [--name-col-w:7.5rem] sm:[--name-col-w:13rem] [--date-col-w:3.75rem] sm:[--date-col-w:4.75rem] [--pct-col-w:5.5rem] sm:[--pct-col-w:6.5rem]">
               <div className="min-w-max">
                 <div
                   className="sticky top-0 z-20 grid border-b border-gray-200 bg-gray-50 dark:border-[#1b2c2e] dark:bg-[#122427]"
@@ -393,6 +430,14 @@ export default function TeacherAttendanceScreen() {
                     style={{ left: ARID_COL }}
                   >
                     Student
+                  </div>
+                  <div
+                    className="sticky z-30 border-r border-gray-200 bg-gray-50 px-2 py-2 text-center text-xs font-extrabold text-gray-700 shadow-[4px_0_8px_-6px_rgba(0,0,0,0.25)] dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-gray-200"
+                    style={{ left: `calc(${ARID_COL} + ${NAME_COL})` }}
+                    title={`Below ${minPercent}% = not allowed to appear in the final exam`}
+                  >
+                    Attendance
+                    <span className="block text-[10px] font-semibold text-gray-500">min {minPercent}%</span>
                   </div>
                   {dates.length === 0 ? (
                     <div className="px-3 py-2 text-xs font-semibold text-gray-400">No dates yet</div>
@@ -425,6 +470,34 @@ export default function TeacherAttendanceScreen() {
                     >
                       {student.fullName}
                     </div>
+                    {(() => {
+                      const { present, marked, percent } = studentPercent(student.studentId);
+                      const short = percent != null && percent < minPercent;
+                      return (
+                        <div
+                          className={`sticky z-10 border-r border-gray-100 px-1 py-1 text-center shadow-[4px_0_8px_-6px_rgba(0,0,0,0.25)] dark:border-[#1b2c2e] ${
+                            percent == null
+                              ? "bg-white dark:bg-[#0c181a]"
+                              : short
+                                ? "bg-red-50 dark:bg-[#2a1214]"
+                                : "bg-emerald-50 dark:bg-[#0f2a20]"
+                          }`}
+                          style={{ left: `calc(${ARID_COL} + ${NAME_COL})` }}
+                          title={
+                            percent == null
+                              ? "No class marked yet"
+                              : `${present} present of ${marked} class(es)${short ? ` — below ${minPercent}%: not allowed to appear in the final exam` : ""}`
+                          }
+                        >
+                          <span className={`block text-xs font-extrabold ${percent == null ? "text-gray-400" : short ? "text-red-700" : "text-emerald-800"}`}>
+                            {percent == null ? "—" : `${Math.round(percent * 10) / 10}%`}
+                          </span>
+                          {short ? (
+                            <span className="block text-[9px] font-bold leading-tight text-red-700">Not allowed in final</span>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
                     {dates.length === 0 ? (
                       <div className="px-3 py-1.5 text-xs text-gray-400">—</div>
                     ) : (
@@ -453,7 +526,13 @@ export default function TeacherAttendanceScreen() {
                 ))}
               </div>
             </div>
-            <p className="mt-2 text-xs text-gray-500">P = Present · A = Absent · L = Leave</p>
+            <p className="mt-2 text-xs text-gray-500">
+              P = Present · A = Absent · L = Leave · Attendance = Present ÷ marked classes (Leave is not counted as attended).{" "}
+              <span className="font-semibold text-red-700">
+                Below {minPercent}%: not allowed to appear in the final exam.
+              </span>
+            </p>
+            <AttendanceSummaryPanel offeredCourseId={offeredCourseId} refreshKey={sheet} />
           </>
         )}
       </div>

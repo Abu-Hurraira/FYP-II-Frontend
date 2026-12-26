@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { downloadStudentPaper, getStudentCoursePlo, getStudentMarks, getStudentPapers, getStudentResult } from "../../api/studentPortalApi";
 import { showAlert } from "../../utils/dialogs";
+import { CloTopics, countTopics, pct as topicPct, scrollToId, useTopicsToStudy } from "./StudentTopicsToStudy.jsx";
+import StudentCourseExtras from "../../components/StudentCourseExtras.jsx";
 
 /*
  * Student course pages
@@ -344,37 +346,75 @@ function ComponentMarks({ marks }) {
 }
 
 /* ---------- PLO attainment in this course ---------- */
-function CoursePlo({ plo, onOverall }) {
+function CoursePlo({ plo, onOverall, offeredCourseId }) {
   const plos = plo?.plos ?? [];
   const threshold = Number(plo?.failThresholdPercent ?? 50) || 50;
+  // Topics to study: failed PLO -> failed CLOs -> topics (only HOD-approved Topic-CLO mappings).
+  const topicsState = useTopicsToStudy(offeredCourseId);
+  const topicPlos = topicsState.data?.plos ?? [];
+  const topicClosOf = (ploId) => topicPlos.find((x) => String(x.ploId) === String(ploId))?.clos ?? [];
+  const topicCountOfClo = (ploId, cloId) =>
+    topicClosOf(ploId).find((c) => String(c.cloId) === String(cloId))?.topics?.length ?? 0;
+  const totalTopics = topicPlos.reduce((n, x) => n + countTopics(x.clos ?? []), 0);
+  const failedCount = plos.filter((p) => p.failed).length;
+  const passedCount = plos.filter((p) => !p.failed && p.percent != null).length;
+
   if (plos.length === 0) {
     return <Empty>This course has no approved CLO-PLO mapping yet, so it does not contribute to any PLO.</Empty>;
   }
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-600 shadow-card sm:flex-row sm:items-center sm:justify-between dark:border-[#1b2c2e] dark:bg-[#0d181a] dark:text-gray-300">
-        <p>
+      {/* Summary: counts + jump to topics */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-card dark:border-[#1b2c2e] dark:bg-[#0d181a]">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span className="rounded-lg bg-gray-100 px-2.5 py-1 text-gray-700 dark:bg-[#102023] dark:text-gray-200">
+              {plos.length} PLO{plos.length === 1 ? "" : "s"} in this course
+            </span>
+            <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              {passedCount} achieved
+            </span>
+            {failedCount > 0 && (
+              <span className="rounded-lg bg-red-100 px-2.5 py-1 text-red-800 dark:bg-red-950 dark:text-red-300">
+                {failedCount} below {threshold}%
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {failedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => scrollToId("topics-to-study")}
+                className="rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-amber-600"
+              >
+                ↓ Topics to study{totalTopics > 0 ? ` (${totalTopics})` : ""}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOverall}
+              className="rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs font-bold text-gray-800 transition hover:bg-gray-50 dark:border-gray-600 dark:bg-[#0a1517] dark:text-gray-100"
+            >
+              Overall PLO results (all courses) →
+            </button>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
           Your attainment of each PLO <b>in this course only</b>. Course PLO % = Σ (CLO attainment × CLO→PLO mapping %).
           A value below {threshold}% is shown in red.
         </p>
-        <button
-          type="button"
-          onClick={onOverall}
-          className="shrink-0 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs font-bold text-gray-800 transition hover:bg-gray-50 dark:border-gray-600 dark:bg-[#0a1517] dark:text-gray-100"
-        >
-          Overall PLO results (all courses) →
-        </button>
       </div>
 
       {plos.map((p) => {
         const value = p.percent == null ? null : Number(p.percent);
-        const t = value == null ? tone(null) : value < threshold ? tone(0) : tone(100);
+        const t = value == null ? tone(null) : value < (p.passTargetPercent ?? threshold) ? tone(0) : tone(100);
         const clos = p.clos ?? [];
         return (
           <section
             key={p.ploId}
-            className={`overflow-hidden rounded-2xl border bg-white shadow-card dark:bg-[#0d181a] ${
+            id={`plo-card-${p.ploId}`}
+            className={`scroll-mt-24 overflow-hidden rounded-2xl border bg-white shadow-card transition-shadow dark:bg-[#0d181a] ${
               p.failed ? "border-red-200 dark:border-red-900/50" : "border-gray-200 dark:border-[#1b2c2e]"
             }`}
           >
@@ -399,8 +439,7 @@ function CoursePlo({ plo, onOverall }) {
               </div>
             </div>
 
-            <div className="grid gap-0 lg:grid-cols-2">
-              <div className="overflow-x-auto">
+            <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 text-left text-[11px] font-black uppercase tracking-wide text-gray-500 dark:bg-[#0a1517] dark:text-gray-400">
@@ -418,6 +457,15 @@ function CoursePlo({ plo, onOverall }) {
                         <tr key={c.cloId} className="border-t border-gray-100 dark:border-[#1b2c2e]">
                           <td className="px-5 py-2.5 font-bold text-gray-900 dark:text-white" title={c.cloDescription}>
                             {c.cloCode || c.label}
+                            {p.failed && topicCountOfClo(p.ploId, c.cloId) > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => scrollToId(`topics-plo-${p.ploId}`)}
+                                className="ml-2 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-200"
+                              >
+                                {topicCountOfClo(p.ploId, c.cloId)} topics ↓
+                              </button>
+                            )}
                           </td>
                           <td className={`px-3 py-2.5 text-right font-mono font-bold ${att == null ? "text-gray-400" : att < threshold ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
                             {att == null ? "–" : `${num(att)}%`}
@@ -437,32 +485,96 @@ function CoursePlo({ plo, onOverall }) {
                     </tr>
                   </tbody>
                 </table>
-              </div>
+            </div>
 
-              <div className="border-t border-gray-100 p-5 lg:border-l lg:border-t-0 dark:border-[#1b2c2e]">
-                {p.failed && (p.suggestions ?? []).length > 0 ? (
-                  <>
-                    <h4 className="text-sm font-extrabold text-amber-900 dark:text-amber-300">CLOs to improve for {p.ploCode}</h4>
-                    <ul className="mt-2 space-y-2">
-                      {p.suggestions.map((text) => (
-                        <li key={text} className="rounded-xl bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
-                          {text}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : value == null ? (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">No marks have been entered yet for the CLOs mapped to {p.ploCode}.</p>
-                ) : (
-                  <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                    You achieved {p.ploCode} in this course ({num(value)}%). No improvement needed.
+            {/* One line under the CLO table: what to improve + jump to the topics */}
+            <div className="flex flex-col gap-2 border-t border-gray-100 px-5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-[#1b2c2e]">
+              {p.failed && (p.suggestions ?? []).length > 0 ? (
+                <>
+                  <p className="min-w-0 text-amber-950 dark:text-amber-100">
+                    <b className="text-amber-900 dark:text-amber-300">To improve:</b> {p.suggestions.join(" ")}
                   </p>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => scrollToId(`topics-plo-${p.ploId}`)}
+                    className="shrink-0 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-amber-600"
+                  >
+                    ↓ See {countTopics(topicClosOf(p.ploId)) || ""} topics to revise
+                  </button>
+                </>
+              ) : value == null ? (
+                <p className="text-gray-500 dark:text-gray-400">No marks have been entered yet for the CLOs mapped to {p.ploCode}.</p>
+              ) : (
+                <p className="font-semibold text-emerald-800 dark:text-emerald-300">
+                  You achieved {p.ploCode} in this course ({num(value)}%). No improvement needed.
+                </p>
+              )}
             </div>
           </section>
         );
       })}
+
+      {/* Topics to study: one block per PLO below the pass mark (jumped to by the buttons above) */}
+      {failedCount > 0 && (
+        <section id="topics-to-study" className="scroll-mt-24 space-y-4 rounded-2xl transition-shadow">
+          <div>
+            <h2 className="text-lg font-extrabold text-gray-900 dark:text-white">Topics to Study</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Under each PLO below {threshold}% are the CLOs you did not pass and the weekly topics that teach them.{" "}
+              <b>Revise these topics</b> to improve the CLO and the PLO.
+            </p>
+          </div>
+
+          {topicsState.loading ? (
+            <div className="flex justify-center py-6">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-emerald-600" />
+            </div>
+          ) : topicsState.error ? (
+            <p className="text-sm font-medium text-red-600 dark:text-red-400">{topicsState.error}</p>
+          ) : (
+            plos
+              .filter((p) => p.failed)
+              .map((p) => {
+                const clos = topicClosOf(p.ploId);
+                return (
+                  <div
+                    key={p.ploId}
+                    id={`topics-plo-${p.ploId}`}
+                    className="scroll-mt-24 overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-card transition-shadow dark:border-amber-900/50 dark:bg-[#0d181a]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 bg-amber-50/70 px-5 py-3 dark:border-amber-900/40 dark:bg-amber-950/20">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-lg border border-gray-300 bg-white px-2.5 py-0.5 text-xs font-black text-gray-900 dark:border-gray-600 dark:bg-[#0a1517] dark:text-white">
+                          {p.ploCode}
+                        </span>
+                        <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-800 dark:bg-red-950 dark:text-red-300">
+                          {topicPct(p.percent)} · below {p.passTargetPercent ?? threshold}%
+                        </span>
+                        <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                          {countTopics(clos)} topic{countTopics(clos) === 1 ? "" : "s"} to revise
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => scrollToId(`plo-card-${p.ploId}`)}
+                        className="text-xs font-bold text-emerald-800 hover:underline dark:text-emerald-300"
+                      >
+                        ↑ Back to {p.ploCode}
+                      </button>
+                    </div>
+                    <div className="space-y-5 p-5">
+                      {clos.length === 0 ? (
+                        <p className="text-sm text-gray-500 dark:text-gray-400">No CLO marks below {threshold}% for this PLO.</p>
+                      ) : (
+                        clos.map((c) => <CloTopics key={c.cloId} clo={c} />)
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+          )}
+        </section>
+      )}
     </div>
   );
 }
@@ -631,11 +743,14 @@ export default function StudentCourseScreen() {
         {loading ? (
           <Spinner />
         ) : !section ? (
-          <CourseMenu marks={marks} papers={papers} plo={plo} onOpen={(key) => navigate(`${base}/${key}`)} />
+          <>
+            <CourseMenu marks={marks} papers={papers} plo={plo} onOpen={(key) => navigate(`${base}/${key}`)} />
+            <StudentCourseExtras offeredCourseId={offeredCourseId} />
+          </>
         ) : section === "components" ? (
           <ComponentMarks marks={marks} />
         ) : section === "plo" ? (
-          <CoursePlo plo={plo} onOverall={() => navigate("/student/plo-results")} />
+          <CoursePlo plo={plo} offeredCourseId={offeredCourseId} onOverall={() => navigate("/student/plo-results")} />
         ) : section === "result" ? (
           <ResultView offeredCourseId={offeredCourseId} />
         ) : !cfg ? (

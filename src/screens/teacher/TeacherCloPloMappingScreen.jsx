@@ -19,6 +19,7 @@ import { canManageCloPloFromPermissions, pickContentTypeStatus, pickHodFeedback 
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
 import PercentInput from "../../components/PercentInput.jsx";
 
+
 /** Makes the CLO-PLO matrix from the server use the same field names. */
 function normalizeCloPloMatrix(raw) {
   if (!raw || typeof raw !== "object") return { plos: [], clos: [] };

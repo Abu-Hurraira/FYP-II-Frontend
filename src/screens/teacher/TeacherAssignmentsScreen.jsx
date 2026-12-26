@@ -3,7 +3,7 @@
  * assessments, questions and parts with CLO %, upload paper/solution/samples, complete setup, enter marks and
  * send Mid/Final papers to the HOD.
  */
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   getAssessmentsList,
@@ -36,6 +36,8 @@ import {
 } from "../../utils/uploadAllocationHelpers";
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
 import { asList } from "../../utils/helpers";
+import QuestionAllocationLauncher from "../../components/QuestionAllocationBox.jsx";
+import WriterQuestionAllocation from "../../components/WriterQuestionAllocation.jsx";
 
 /** Makes CLO mappings from the server use the same field names. */
 function mapCloMappings(list) {
@@ -380,6 +382,15 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
 
   // Question editing state within detail view
   const [questionsDraft, setQuestionsDraft] = useState([]);
+  // Teacher-wise paper: { questionId: row } from the "Allocate questions" panel (Main Teacher only).
+  const [allocationMap, setAllocationMap] = useState({});
+  const handleAllocationRows = useCallback((map) => setAllocationMap(map || {}), []);
+  useEffect(() => setAllocationMap({}), [selectedAssessmentId]);
+  // The allocation row when another teacher writes this question (the editor then shows it read-only).
+  const writtenByOther = (q) => {
+    const row = q?.questionId ? allocationMap[q.questionId] : null;
+    return row && row.status !== "Own" ? row : null;
+  };
   const [isSavingQuestions, setIsSavingQuestions] = useState(false);
   const [expandedQuestions, setExpandedQuestions] = useState({});
 
@@ -550,6 +561,17 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     setSelectedAssessmentId(assessmentId);
     loadDetail(assessmentId);
   };
+
+  // Opens the paper named in the link (?assessment=ID, e.g. from a "question submitted" notification) once.
+  const focusAssessmentId = Number(searchParams.get("assessment")) || null;
+  const focusDoneRef = useRef(false);
+  useEffect(() => {
+    if (!focusAssessmentId || focusDoneRef.current || selectedAssessmentId) return;
+    if (!assessments.some((a) => Number(a.assessmentId) === focusAssessmentId)) return;
+    focusDoneRef.current = true;
+    setSelectedAssessmentId(focusAssessmentId);
+    loadDetail(focusAssessmentId);
+  }, [focusAssessmentId, assessments, selectedAssessmentId, loadDetail]);
 
   // Creates a new assessment.
   const handleCreateTemplate = async (e) => {
@@ -1106,6 +1128,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
       setIsSavingQuestions(true);
       let latestDetail = selectedAssessmentDetail;
       for (const q of questionsDraft) {
+        if (writtenByOther(q)) continue; // written by another teacher on their "Paper Questions" page
         const hasParts = (q.parts || []).length > 0;
         const stemClo = hasParts
           ? q.parts[0].cloMappings || []
@@ -1550,6 +1573,11 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
               </div>
             )}
 
+            {/* Teacher-wise paper: questions the Main Teacher of this course gave to me (read-only box + editor) */}
+            {isExamHodFlow && !isGraderWorkspace ? (
+              <WriterQuestionAllocation offeredCourseId={offeredCourseId} examType={variant} teacherUserId={teacherUserId} />
+            ) : null}
+
             {isExamHodFlow && !canManageExam && !isExamApproved ? (
               <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-12 text-center shadow-card dark:border-[#1b2c2e] dark:bg-[#0c181a]">
                 <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
@@ -1759,6 +1787,18 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                 </div>
                 ) : null}
 
+                {/* Teacher-wise paper: Main Teacher chooses who writes each question */}
+                {isExamHodFlow && canManageExam && !isGraderWorkspace && selectedAssessmentId ? (
+                  <QuestionAllocationLauncher
+                    key={selectedAssessmentId}
+                    assessmentId={selectedAssessmentId}
+                    teacherUserId={teacherUserId}
+                    refreshKey={selectedAssessmentDetail}
+                    onRowsChange={handleAllocationRows}
+                    onSaved={() => loadDetail(selectedAssessmentId)}
+                  />
+                ) : null}
+
                 {/* Card 4: Questions & CLO Mapping */}
                 {!isGraderWorkspace && (
                 <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a] space-y-4">
@@ -1839,6 +1879,8 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
 
                     {questionsDraft.map((q, idx) => {
                       const isExpanded = Boolean(expandedQuestions[idx]);
+                      const allocRow = writtenByOther(q);
+                      const qEditable = canEditPaper && !allocRow;
                       const hasParts = (q.parts || []).length > 0;
                       const questionCloMappings = q.cloMappings || [];
                       // Text badge listing a question's CLOs and their %.
@@ -1876,6 +1918,14 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                               <span className="shrink-0 text-sm font-black text-gray-900 dark:text-white">
                                 {q.questionNo}
                               </span>
+                              {allocRow && (
+                                <span
+                                  className="shrink-0 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-extrabold text-indigo-800 dark:border-indigo-800/50 dark:bg-indigo-950/40 dark:text-indigo-200"
+                                  title="Another teacher writes this question. You can return it from Allocate questions."
+                                >
+                                  ✎ {allocRow.allocatedToName} · {allocRow.status === "Assigned" ? "writing" : allocRow.status.toLowerCase()}
+                                </span>
+                              )}
                               <p className="truncate text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-300">
                                 {q.questionText ? q.questionText : <span className="italic text-gray-400">See question paper</span>}
                               </p>
@@ -1935,7 +1985,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                 <textarea
                                   rows={2}
                                   value={q.questionText}
-                                  disabled={!canEditPaper}
+                                  disabled={!qEditable}
                                   onChange={(e) => handleQuestionChange(idx, "questionText", e.target.value)}
                                   placeholder="Question text (optional if you upload the question paper)"
                                   className="w-full rounded-xl border border-gray-200 bg-white p-2.5 text-xs sm:text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white"
@@ -1960,7 +2010,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                     max="100"
                                     placeholder="e.g. 5"
                                     value={q.marks}
-                                    disabled={!canEditPaper}
+                                    disabled={!qEditable}
                                     onChange={(e) => handleQuestionChange(idx, "marks", e.target.value)}
                                     className="w-20 rounded-lg border border-gray-200 bg-white py-1 px-2 text-xs sm:text-sm font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white"
                                   />
@@ -1973,7 +2023,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                   <span className="text-xs font-black text-[#15803d] dark:text-[#34d399]">
                                     Map CLO
                                   </span>
-                                  {canEditPaper && (
+                                  {qEditable && (
                                     <button
                                       type="button"
                                       disabled={!canAddQuestionClo}
@@ -2001,7 +2051,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                       <div key={`q-${idx}-clo-${mapIdx}`} className="flex items-center gap-2">
                                         <AppSelect
                                           value={selectedCloId}
-                                          disabled={!canEditPaper}
+                                          disabled={!qEditable}
                                           onChange={(e) => {
                                             const nextCloId = e.target.value;
                                             const rem = remainingFor(nextCloId, idx);
@@ -2043,7 +2093,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                         <PercentInput
                                           min={0}
                                           max={cloRemaining}
-                                          disabled={!canEditPaper || !selectedCloId}
+                                          disabled={!qEditable || !selectedCloId}
                                           value={
                                             currentPct === "" || currentPct == null
                                               ? ""
@@ -2056,7 +2106,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                           className="w-16 rounded-lg border border-gray-200 bg-white py-1.5 px-1 text-center text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white"
                                         />
                                         <span className="text-xs font-bold text-gray-500">%</span>
-                                        {canEditPaper && questionCloMappings.length > 1 && (
+                                        {qEditable && questionCloMappings.length > 1 && (
                                           <button
                                             type="button"
                                             onClick={() => handleRemoveQuestionCloMapping(idx, mapIdx)}
@@ -2078,7 +2128,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                   <span className="text-xs font-black text-gray-700 dark:text-gray-300">
                                     Question parts
                                   </span>
-                                  {canEditPaper && (
+                                  {qEditable && (
                                     <button
                                       type="button"
                                       onClick={() => handleAddPart(idx)}
@@ -2108,7 +2158,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                           <span className="text-xs font-black text-violet-800 dark:text-violet-200">
                                             {part.questionNo}
                                           </span>
-                                          {canEditPaper && !part.questionId && (
+                                          {qEditable && !part.questionId && (
                                             <button
                                               type="button"
                                               onClick={() => handleRemovePart(idx, pIdx)}
@@ -2121,7 +2171,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                         <textarea
                                           rows={2}
                                           value={part.questionText}
-                                          disabled={!canEditPaper}
+                                          disabled={!qEditable}
                                           onChange={(e) =>
                                             handlePartChange(idx, pIdx, "questionText", e.target.value)
                                           }
@@ -2137,7 +2187,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                             min="1"
                                             max="100"
                                             value={part.marks}
-                                            disabled={!canEditPaper}
+                                            disabled={!qEditable}
                                             onChange={(e) =>
                                               handlePartChange(idx, pIdx, "marks", e.target.value)
                                             }
@@ -2149,7 +2199,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                             <span className="text-xs font-black text-[#15803d] dark:text-[#34d399]">
                                               Map CLO
                                             </span>
-                                            {canEditPaper && (
+                                            {qEditable && (
                                               <button
                                                 type="button"
                                                 disabled={!canAddPartClo}
@@ -2181,7 +2231,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                               >
                                                 <AppSelect
                                                   value={partCloId}
-                                                  disabled={!canEditPaper}
+                                                  disabled={!qEditable}
                                                   onChange={(e) => {
                                                     const nextCloId = e.target.value;
                                                     const rem = remainingFor(
@@ -2233,7 +2283,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                                 <PercentInput
                                                   min={0}
                                                   max={partRemaining}
-                                                  disabled={!canEditPaper || !partCloId}
+                                                  disabled={!qEditable || !partCloId}
                                                   value={
                                                     partPct === "" || partPct == null
                                                       ? ""
@@ -2252,7 +2302,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                                                   className="w-16 rounded-lg border border-gray-200 bg-white py-1.5 px-1 text-center text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-[#1b2c2e] dark:bg-[#122427] dark:text-white"
                                                 />
                                                 <span className="text-xs font-bold text-gray-500">%</span>
-                                                {canEditPaper && partCloMappings.length > 1 && (
+                                                {qEditable && partCloMappings.length > 1 && (
                                                   <button
                                                     type="button"
                                                     onClick={() =>

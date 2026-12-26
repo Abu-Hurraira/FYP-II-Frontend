@@ -15,12 +15,14 @@ import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 const FACULTY_ROLES = [
   { roleId: ROLE_IDS.TEACHER, label: "Teacher" },
   { roleId: ROLE_IDS.HOD, label: "HOD" },
+  { roleId: ROLE_IDS.DIRECTOR, label: "Director" },
 ];
 
 /** Role of a faculty member: HOD if their role is HOD, otherwise Teacher. */
 function facultyRoleId(item) {
   const id = Number(item?.roleId ?? item?.RoleId);
-  return id === ROLE_IDS.HOD ? ROLE_IDS.HOD : ROLE_IDS.TEACHER;
+  if (id === ROLE_IDS.HOD || id === ROLE_IDS.DIRECTOR) return id;
+  return ROLE_IDS.TEACHER;
 }
 
 const STANDARD_RANKS = [
@@ -57,7 +59,7 @@ const FacultyScreen = () => {
   const loadFaculty = async () => {
     try {
       setLoading(true);
-      const data = await getFaculty();
+      const data = await getFaculty(true);
       setFaculty(data || []);
     } catch (error) {
       showAlert("Error", error.message);
@@ -130,8 +132,8 @@ const FacultyScreen = () => {
       showAlert("Validation Error", "Password is required.");
       return false;
     }
-    if (Number(roleId) !== ROLE_IDS.TEACHER && Number(roleId) !== ROLE_IDS.HOD) {
-      showAlert("Validation Error", "Select Teacher or HOD.");
+    if (![ROLE_IDS.TEACHER, ROLE_IDS.HOD, ROLE_IDS.DIRECTOR].includes(Number(roleId))) {
+      showAlert("Validation Error", "Select Teacher, HOD or Director.");
       return false;
     }
     return true;

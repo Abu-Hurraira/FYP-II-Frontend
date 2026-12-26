@@ -15,6 +15,14 @@ import {
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
+import {
+  CopyFromLastSession,
+  FolderDeadlineBanner,
+  FolderHistoryPanel,
+  FolderSectionReviews,
+  RatingChip,
+  useFolderReviews,
+} from "../../components/FolderQualityPanels.jsx";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import theme from "../../styles/theme";
 import { folderDisplayName } from "../../utils/helpers";
@@ -38,6 +46,8 @@ export default function TeacherCourseFolderScreen() {
   const [customName, setCustomName] = useState("");
   const [creatingCustom, setCreatingCustom] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  // Optional: HOD ratings / feedback per section (hidden when there are none).
+  const { data: reviewsData } = useFolderReviews(offeredCourseId);
 
   // Loads the folder overview.
   const loadOverview = useCallback(async () => {
@@ -249,6 +259,15 @@ export default function TeacherCourseFolderScreen() {
             </div>
           ) : null}
 
+          <FolderDeadlineBanner
+            offeredCourseId={offeredCourseId}
+            submitted={folderStatus === "Submitted" || folderStatus === "Approved"}
+          />
+
+          {!courseReadOnly ? (
+            <CopyFromLastSession offeredCourseId={offeredCourseId} onCopied={loadOverview} />
+          ) : null}
+
           {(overview.folders ?? overview.Folders ?? []).map((folder) => {
             const folderLocked = courseReadOnly;
             const fileCount = folder.fileCount ?? folder.FileCount ?? 0;
@@ -286,6 +305,7 @@ export default function TeacherCourseFolderScreen() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2.5">
+                  <RatingChip review={(reviewsData?.reviews || []).find((r) => r.directoryId === folder.directoryId)} />
                   <span
                     className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                       fileCount > 0
@@ -300,6 +320,14 @@ export default function TeacherCourseFolderScreen() {
               </button>
             );
           })}
+
+          <FolderSectionReviews
+            offeredCourseId={offeredCourseId}
+            folders={overview.folders ?? overview.Folders ?? []}
+            reviewsData={reviewsData}
+            readOnly
+          />
+          <FolderHistoryPanel offeredCourseId={offeredCourseId} />
         </div>
       )}
     </div>

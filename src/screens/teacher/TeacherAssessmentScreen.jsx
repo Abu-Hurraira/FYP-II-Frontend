@@ -1,6 +1,8 @@
 /**
  * Teacher page for CLO-Task mapping: the % of each CLO given to Assignment, Quiz, Mid, Final (and custom
  * tasks), saved and sent to the HOD.
+ * Also has the "Topic-CLO map" tab: each weekly topic (with its sub-topics) ticked against CLOs, with its own
+ * HOD approval (see components/TopicCloMappingTab.jsx).
  */
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -19,6 +21,7 @@ import { showConfirm, showAlert } from "../../utils/dialogs";
 import { canManageCloTaskFromPermissions, pickContentTypeStatus, pickHodFeedback } from "../../utils/uploadAllocationHelpers";
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
 import PercentInput from "../../components/PercentInput.jsx";
+import TopicCloMappingTab from "../../components/TopicCloMappingTab.jsx";
 
 /** Reads a dictionary field by its camelCase or PascalCase name. */
 function pickDict(row, camel, pascal) {
@@ -53,7 +56,9 @@ export default function TeacherAssessmentScreen() {
       ? Number(routeTeacher) || user?.userId
       : user?.userId;
 
-  const [activeTab, setActiveTab] = useState("matrix"); // "matrix" | "completion" | "remaining"
+  // "matrix" | "topics" | "completion" | "remaining"  (?tab=topics opens the Topic-CLO tab directly)
+  const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "topics" ? "topics" : "matrix");
+  const isTopicsTab = activeTab === "topics";
   const [summary, setSummary] = useState(null);
   const [uploadPermissions, setUploadPermissions] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -377,7 +382,7 @@ export default function TeacherAssessmentScreen() {
             </div>
           </div>
 
-          <div>
+          <div className={isTopicsTab ? "hidden" : ""}>
             {isApproved ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/60 dark:text-emerald-300 shadow-sm">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -403,7 +408,7 @@ export default function TeacherAssessmentScreen() {
       </div>
 
       <div className="w-full px-4 pb-8 pt-3 sm:px-6 lg:px-8 space-y-4">
-        {isRejected ? <HodRejectionBanner title="CLO-Task mapping" reason={summary?.hodFeedback} /> : null}
+        {isRejected && !isTopicsTab ? <HodRejectionBanner title="CLO-Task mapping" reason={summary?.hodFeedback} /> : null}
 
         {/* Sub Tabs Segmented Control */}
         <div className="flex items-center justify-between gap-1 rounded-2xl border border-gray-100 bg-white p-1.5 shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
@@ -417,6 +422,17 @@ export default function TeacherAssessmentScreen() {
             }`}
           >
             Task-CLO map
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("topics")}
+            className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all text-center ${
+              activeTab === "topics"
+                ? "bg-[#15803d] text-white shadow-sm dark:bg-[#166534]"
+                : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white font-semibold"
+            }`}
+          >
+            Topic-CLO map
           </button>
           <button
             type="button"
@@ -442,8 +458,8 @@ export default function TeacherAssessmentScreen() {
           </button>
         </div>
 
-        {/* Permission Info Notice */}
-        {isPending ? (
+        {/* Permission Info Notice (CLO-Task only; the Topic-CLO tab shows its own) */}
+        {isTopicsTab ? null : isPending ? (
           <div className="rounded-xl border border-amber-200/80 bg-amber-50/90 px-4 py-3 text-xs sm:text-sm font-medium text-amber-900 shadow-sm dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300">
             Submitted to HOD. Editing is locked until the HOD approves or rejects this mapping.
           </div>
@@ -463,7 +479,7 @@ export default function TeacherAssessmentScreen() {
         ) : null}
 
         {/* Warning Banner */}
-        {warnings.length > 0 && (
+        {!isTopicsTab && warnings.length > 0 && (
           <div className="rounded-xl border border-amber-200/80 bg-amber-50/90 px-4 py-3 text-xs sm:text-sm font-semibold text-amber-900 shadow-sm dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300 space-y-1">
             {warnings.map((warn, idx) => (
               <div key={idx} className="flex items-center gap-2">
@@ -609,6 +625,11 @@ export default function TeacherAssessmentScreen() {
             </div>
             )}
           </div>
+        )}
+
+        {/* Tab: Topic-CLO map (ticks only, one matrix per topic, own HOD approval) */}
+        {isTopicsTab && (
+          <TopicCloMappingTab offeredCourseId={offeredCourseId} teacherUserId={teacherUserId} />
         )}
 
         {/* Tab 2: Completion */}

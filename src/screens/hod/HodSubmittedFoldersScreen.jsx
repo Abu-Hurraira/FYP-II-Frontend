@@ -5,6 +5,7 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getHodSubmittedFolders } from "../../api/hodApi";
+import { getFolderReviewSummary } from "../../api/qualityApi";
 import { downloadApprovedFolderZip } from "../../api/teacherApi";
 import { approveSubmittedFolder, rejectSubmittedFolder, unlockSubmittedFolder } from "../../api/hodFolderReviewApi";
 import { AuthContext } from "../../context/AuthContext.jsx";
@@ -13,6 +14,7 @@ import theme from "../../styles/theme";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 import HodMintHeader from "../../components/HodMintHeader.jsx";
+import { FolderDeadlinesBox } from "./HodQualitySettingsScreen.jsx";
 
 /** True when the folder is approved. */
 function isApprovedFolder(item) {
@@ -26,6 +28,8 @@ export default function HodSubmittedFoldersScreen() {
   const hodUserId = getAuthUserId(user);
   const navigate = useNavigate();
   const [folders, setFolders] = useState([]);
+  // Optional: average HOD rating (out of 5) per folder; empty when nothing is rated.
+  const [ratings, setRatings] = useState({});
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState(null);
   const [downloadingId, setDownloadingId] = useState(null);
@@ -72,6 +76,29 @@ export default function HodSubmittedFoldersScreen() {
   useEffect(() => {
     loadFolders();
   }, [loadFolders]);
+
+  // Loads the average ratings of the listed folders in one call (ignored if it fails).
+  useEffect(() => {
+    const ids = folders.map((f) => f.offeredCourseId).filter(Boolean);
+    if (ids.length === 0) {
+      setRatings({});
+      return;
+    }
+    let alive = true;
+    getFolderReviewSummary(ids)
+      .then((rows) => {
+        if (!alive) return;
+        const map = {};
+        (Array.isArray(rows) ? rows : []).forEach((r) => {
+          map[r.offeredCourseId] = r;
+        });
+        setRatings(map);
+      })
+      .catch(() => alive && setRatings({}));
+    return () => {
+      alive = false;
+    };
+  }, [folders]);
 
   // Approves a submitted folder and reloads.
   const handleApprove = async (item) => {
@@ -151,6 +178,11 @@ export default function HodSubmittedFoldersScreen() {
       />
 
       <div className="w-full px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+        {selectedProgramId ? (
+          <div className="mb-4">
+            <FolderDeadlinesBox programId={selectedProgramId} />
+          </div>
+        ) : null}
         {loading ? (
           <div className="flex justify-center py-20">
             <div
@@ -188,6 +220,14 @@ export default function HodSubmittedFoldersScreen() {
                           Pending review
                         </span>
                       )}
+                      {ratings[item.offeredCourseId] ? (
+                        <span
+                          title={`Average of ${ratings[item.offeredCourseId].ratedCount} rated section(s)`}
+                          className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
+                        >
+                          ★ {Number(ratings[item.offeredCourseId].averageRating).toFixed(1)} / 5
+                        </span>
+                      ) : null}
                     </div>
                     <p className="mt-0.5 text-sm text-gray-600">
                       {[item.sectionName, item.courseTitle].filter(Boolean).join(" · ") || "—"}

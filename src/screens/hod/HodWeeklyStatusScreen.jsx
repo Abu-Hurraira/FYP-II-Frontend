@@ -1,6 +1,6 @@
 /** HOD page showing a section's weekly topics (read-only) with which topics are covered. */
 import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getWeeklyContentShared } from "../../api/teacherApi";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import theme from "../../styles/theme";
@@ -55,6 +55,7 @@ function getTopicCoverageDetails(topic) {
 export default function HodWeeklyStatusScreen() {
   const { offeredCourseId: oc } = useParams();
   const navigate = useNavigate();
+  const isDirector = useLocation().pathname.startsWith("/director");
   const offeredCourseId = Number(oc);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -130,7 +131,7 @@ export default function HodWeeklyStatusScreen() {
           </div>
           <button
             type="button"
-            onClick={() => navigate("/hod/clo-approvals")}
+            onClick={() => navigate(isDirector ? "/director/program-details" : "/hod/clo-approvals")}
             className="app-btn-primary rounded-xl px-4 py-2 text-xs font-bold shadow-sm"
           >
             Review & Approve →

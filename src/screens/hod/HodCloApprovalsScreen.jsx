@@ -19,6 +19,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import theme from "../../styles/theme";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
+import { groupTopicRows, normalizeCloColumn } from "../../utils/topicCloGroups";
 
 /** Returns the first of the given keys that has a value in the object. */
 function pick(obj, ...keys) {
@@ -36,6 +37,68 @@ function SubmissionDetailsBody({ details }) {
   const weeks = pick(details, "weeks", "Weeks") || [];
   const cloPlo = pick(details, "cloPloMatrix", "CloPloMatrix");
   const cloTask = pick(details, "cloTaskMatrix", "CloTaskMatrix");
+  const topicClo = pick(details, "topicCloMatrix", "TopicCloMatrix");
+
+  // Topic-CLO mapping: one small matrix per topic (topic row + its "-> sub-topic" rows), ✓ = mapped.
+  if (topicClo) {
+    const columns = (pick(topicClo, "clos", "Clos") || []).map(normalizeCloColumn);
+    const groups = groupTopicRows(pick(topicClo, "topics", "Topics") || []);
+    if (!groups.length || !columns.length) {
+      return <p className="mt-4 text-sm text-gray-500">No topics or CLOs to show.</p>;
+    }
+    return (
+      <div className="mt-4 max-h-[28rem] space-y-3 overflow-y-auto pr-1">
+        <div className="flex flex-wrap gap-1.5">
+          {columns.map((c) => (
+            <span key={c.cloId} title={c.description} className="rounded-full bg-lime-100 px-2 py-0.5 text-[11px] font-semibold text-green-800">
+              {c.cloCode}
+            </span>
+          ))}
+        </div>
+        {groups.map((group) => (
+          <div key={group.topic.topicId} className="overflow-hidden rounded-xl border border-gray-100">
+            <div className="flex items-center gap-2 bg-gray-50 px-3 py-2">
+              <span className="rounded bg-green-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                Week {group.topic.weekNo ?? "-"}
+              </span>
+              <span className="truncate text-sm font-bold text-gray-900">{group.topic.topicTitle}</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-xs">
+                <thead>
+                  <tr className="border-t border-gray-100">
+                    <th className="px-3 py-1.5 text-left font-semibold text-gray-500">Topic / Sub-topic</th>
+                    {columns.map((c) => (
+                      <th key={c.cloId} title={c.description} className="w-14 px-2 py-1.5 text-center font-semibold text-gray-500">
+                        {c.cloCode}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.rows.map((r) => (
+                    <tr key={r.topicId} className="border-t border-gray-100">
+                      <td
+                        className={`py-1.5 pr-3 ${r.level === 0 ? "font-semibold text-gray-900" : "text-gray-700"}`}
+                        style={{ paddingLeft: `${12 + r.level * 16}px` }}
+                      >
+                        {r.displayTitle}
+                      </td>
+                      {columns.map((c) => (
+                        <td key={c.cloId} className="px-2 py-1.5 text-center font-bold text-green-700">
+                          {r.mappedCloIds.includes(c.cloId) ? "✓" : ""}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (clos.length) {
     return (
@@ -183,6 +246,9 @@ function SubmissionDetailsBody({ details }) {
                 {pick(q, "questionText", "QuestionText")}
                 {pick(q, "marks", "Marks") != null ? ` (${pick(q, "marks", "Marks")} marks)` : ""}
                 {cloCodes.length ? ` · ${cloCodes.join(", ")}` : ""}
+                {pick(q, "writtenBy", "WrittenBy") ? (
+                  <span className="ml-1 font-semibold text-indigo-700"> · written by {pick(q, "writtenBy", "WrittenBy")}</span>
+                ) : null}
               </p>
               );
             })}

@@ -16,8 +16,8 @@ export const getUsers = async () => {
 };
 
 /** Get faculty (GET /Users/faculty). */
-export const getFaculty = async () => {
-  return await request("/Users/faculty");
+export const getFaculty = async (includeDirectors = false) => {
+  return await request(`/Users/faculty${includeDirectors ? "?includeDirectors=true" : ""}`);
 };
 
 /** Get users by role (GET /Users/by-role/{roleName}). */

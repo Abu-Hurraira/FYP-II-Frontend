@@ -8,6 +8,7 @@ import { getTeacherCoursesPage } from "../../api/teacherApi";
 import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import DashboardWelcomeBanner from "../../components/DashboardWelcomeBanner.jsx";
+import { TeacherDeadlineReminder } from "../../components/FolderQualityPanels.jsx";
 import CourseTasksModal from "../../components/CourseTasksModal.jsx";
 import { showAlert } from "../../utils/dialogs";
 import {
@@ -227,6 +228,8 @@ export default function TeacherHomeScreen() {
     <div className="min-h-full bg-page">
       <div className="w-full px-4 pb-8 pt-4 sm:px-6 lg:px-8">
         <DashboardWelcomeBanner name={displayName} />
+        {/* Optional: upcoming folder deadlines set by the HOD (hidden when there is none). */}
+        <TeacherDeadlineReminder onOpenCourse={(c) => navigate(`/teacher/course/${c.offeredCourseId}/folder`)} />
 
         <div className="mt-4">
           {loading ? (

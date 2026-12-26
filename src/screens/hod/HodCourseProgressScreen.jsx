@@ -1,6 +1,6 @@
 /** HOD page showing one section's weekly topic progress compared with the other sections of the same course. */
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getTeacherSynchronization } from "../../api/teacherApi";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import theme from "../../styles/theme";
@@ -36,6 +36,8 @@ export default function HodCourseProgressScreen() {
   const { offeredCourseId: oc } = useParams();
   const offeredCourseId = Number(oc);
   const navigate = useNavigate();
+  // The Director opens this page under /director (read only).
+  const roleBase = useLocation().pathname.startsWith("/director") ? "/director" : "/hod";
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -123,7 +125,7 @@ export default function HodCourseProgressScreen() {
 
             <button
               type="button"
-              onClick={() => navigate(`/hod/offered-course/${offeredCourseId}/weekly`)}
+              onClick={() => navigate(`${roleBase}/offered-course/${offeredCourseId}/weekly`)}
               className="mt-5 w-full rounded-lg border border-brand/30 bg-brand-muted py-2.5 text-sm font-semibold text-brand-dark transition hover:bg-brand-light"
             >
               View weekly topic status
@@ -144,7 +146,7 @@ export default function HodCourseProgressScreen() {
                     <button
                       key={teacher.offeredCourseId}
                       type="button"
-                      onClick={() => navigate(`/hod/offered-course/${teacher.offeredCourseId}/progress`)}
+                      onClick={() => navigate(`${roleBase}/offered-course/${teacher.offeredCourseId}/progress`)}
                       className={`flex w-full items-center justify-between rounded-xl border p-4 text-left shadow-sm transition hover:opacity-90 ${color}`}
                     >
                       <div>

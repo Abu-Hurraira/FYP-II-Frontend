@@ -15,6 +15,10 @@ function notificationTypeLabel(type) {
       return "CLO-Task Mapping";
     case "CourseFolder":
       return "Course Folder";
+    case "DirectorAnnouncement":
+      return "From Director";
+    case "DirectorReview":
+      return "Director Review";
     default:
       return type || "";
   }

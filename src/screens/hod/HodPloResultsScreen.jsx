@@ -112,7 +112,7 @@ export default function HodPloResultsScreen() {
         }
       />
 
-      <div className="mx-auto w-full max-w-7xl space-y-6 px-4 pt-4 sm:px-6 lg:px-8">
+      <div className="w-full space-y-6 px-4 pt-4 sm:px-6 lg:px-8">
         {/* STUDENT SEARCH */}
         <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
           <div className="mb-2 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">

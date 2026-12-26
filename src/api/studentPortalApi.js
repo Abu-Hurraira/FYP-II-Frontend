@@ -24,6 +24,10 @@ export const getStudentResult = (offeredCourseId) =>
 export const getStudentCoursePlo = (offeredCourseId) =>
   request(`/StudentPortal/courses/${encodeURIComponent(offeredCourseId)}/plo`);
 
+/** Topics to revise: failed PLO -> failed CLOs -> mapped topics (GET /StudentPortal/courses/{id}/topics-to-study). */
+export const getStudentTopicsToStudy = (offeredCourseId) =>
+  request(`/StudentPortal/courses/${encodeURIComponent(offeredCourseId)}/topics-to-study`);
+
 /** Gets the student's PLO matrix, optionally for one program (GET /StudentPortal/plo-matrix). */
 export const getStudentPloMatrixForMe = (programId) =>
   request(`/StudentPortal/plo-matrix${programId ? `?programId=${encodeURIComponent(programId)}` : ""}`);

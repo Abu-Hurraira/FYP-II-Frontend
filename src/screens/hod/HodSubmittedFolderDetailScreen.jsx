@@ -3,10 +3,16 @@
  * see its files.
  */
 import React, { useCallback, useContext, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getHodSubmittedFolderOverview } from "../../api/hodFolderReviewApi";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
+import {
+  FolderHistoryPanel,
+  FolderSectionReviews,
+  RatingChip,
+  useFolderReviews,
+} from "../../components/FolderQualityPanels.jsx";
 import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 import { folderDisplayName, formatSubmittedFolderLabel } from "../../utils/helpers";
@@ -23,10 +29,15 @@ export default function HodSubmittedFolderDetailScreen() {
   const { offeredCourseId: oc } = useParams();
   const offeredCourseId = Number(oc);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // The Director opens this page under /director/folders, the HOD under /hod/submitted-folders.
+  const folderBase = pathname.startsWith("/director") ? "/director/folders" : "/hod/submitted-folders";
 
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Optional: HOD rating + feedback per section (the Director sees it read only).
+  const { data: reviewsData, reload: reloadReviews } = useFolderReviews(offeredCourseId);
 
   // Loads the submitted folder overview.
   const loadOverview = useCallback(async () => {
@@ -106,7 +117,7 @@ export default function HodSubmittedFolderDetailScreen() {
               key={pick(folder, "directoryId", "DirectoryId")}
               type="button"
               onClick={() =>
-                navigate(`/hod/submitted-folders/${offeredCourseId}/folder/${pick(folder, "directoryId", "DirectoryId")}`, {
+                navigate(`${folderBase}/${offeredCourseId}/folder/${pick(folder, "directoryId", "DirectoryId")}`, {
                   state: {
                     folder,
                     courseTitle,
@@ -128,6 +139,11 @@ export default function HodSubmittedFolderDetailScreen() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2.5">
+                      <RatingChip
+                        review={(reviewsData?.reviews || []).find(
+                          (r) => r.directoryId === pick(folder, "directoryId", "DirectoryId"),
+                        )}
+                      />
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           count > 0
@@ -149,6 +165,14 @@ export default function HodSubmittedFolderDetailScreen() {
         {folders.length === 0 && (
           <p className="py-10 text-center text-sm text-gray-500">No folder sections found.</p>
         )}
+
+        <FolderSectionReviews
+          offeredCourseId={offeredCourseId}
+          folders={folders}
+          reviewsData={reviewsData}
+          onChanged={reloadReviews}
+        />
+        <FolderHistoryPanel offeredCourseId={offeredCourseId} />
       </div>
     </div>
   );

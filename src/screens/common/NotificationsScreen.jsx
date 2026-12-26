@@ -16,6 +16,7 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
+import { getAllocationOpenTarget } from "../../api/examQuestionAllocationApi";
 
 /** Formats a notification date/time for display. */
 function formatDate(value) {
@@ -35,6 +36,9 @@ function getNotificationIntent(item) {
   const message = String(item.message || item.notificationMessage || "").toLowerCase();
   const type = String(item.type || item.notificationType || "").toLowerCase();
   const text = `${title} ${message} ${type}`;
+
+  // Director announcements / reviews are one-way notices.
+  if (type.startsWith("director")) return "info";
 
   if (/reject|returned|revision|declined|failed|error|denied/.test(text)) {
     return "rejected";
@@ -136,6 +140,8 @@ export default function NotificationsScreen({
   emptyText = "No notifications yet.",
   cloApprovalPath = null,
   folderReviewPath = null,
+  // Teacher: base path ("/teacher") to open "Question Allocation" notifications on the Mid / Final page.
+  questionAllocationBase = null,
 }) {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -201,6 +207,24 @@ export default function NotificationsScreen({
     const notificationTitle = String(
       notification.notificationTitle || notification.title || ""
     ).toLowerCase();
+
+    // A Mid / Final question given to me (or submitted to me): open the paper page of my section.
+    if (questionAllocationBase && type === "examquestionallocation") {
+      const allocationId = notification.relatedId ?? notification.RelatedId;
+      if (allocationId) {
+        try {
+          const t = await getAllocationOpenTarget(allocationId, userId);
+          if (t?.offeredCourseId) {
+            navigate(
+              `${questionAllocationBase}/course/${t.offeredCourseId}/${t.examPath}${t.isMainTeacher ? `?assessment=${t.assessmentId}` : ""}`
+            );
+          }
+        } catch (error) {
+          showAlert("Question Allocation", error.message);
+        }
+      }
+      return;
+    }
 
     if (folderReviewPath && type === "coursefoldersubmitted") {
       navigate(folderReviewPath);
