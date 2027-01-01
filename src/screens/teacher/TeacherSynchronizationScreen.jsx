@@ -1,13 +1,18 @@
 /**
  * Teacher page comparing weekly topic coverage of this section with other sections of the same course
  * (matrix, common topics, gaps).
+ * The HOD opens the same page for any course of the program: /hod/offered-course/:offeredCourseId/compare
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { getTeacherSynchronization } from "../../api/teacherApi";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 import theme from "../../styles/theme";
+// Sync Insights (optional view behind the button).
+import SyncInsightsToggle from "../../components/SyncInsightsToggle.jsx";
+import SyncInsightsPanel from "../../components/SyncInsightsPanel.jsx";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Done / total sections and percent for one topic row. */
 function rowCoverage(row) {
@@ -56,7 +61,9 @@ function TeacherColumnHeader({ teacher }) {
 export default function TeacherSynchronizationScreen() {
   const { offeredCourseId: oc } = useParams();
   const offeredCourseId = Number(oc);
+  const isHod = useLocation().pathname.startsWith("/hod"); // only changes "Your section" wording
   const [activeTab, setActiveTab] = useState("matrix");
+  const [insights, setInsights] = useState(false); // OFF = the normal page
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -95,9 +102,14 @@ export default function TeacherSynchronizationScreen() {
                 : ""}
             </p>
           </div>
+          <SyncInsightsToggle on={insights} onChange={setInsights} />
         </div>
       </div>
 
+      {insights ? (
+        <SyncInsightsPanel offeredCourseId={offeredCourseId} />
+      ) : (
+      <>
       <div className="flex gap-2.5 px-4 pt-3 sm:px-6 lg:px-8">
         <TabButton title="All Matrix" active={activeTab === "matrix"} onPress={() => setActiveTab("matrix")} />
         <TabButton title="Common" active={activeTab === "common"} onPress={() => setActiveTab("common")} />
@@ -114,9 +126,11 @@ export default function TeacherSynchronizationScreen() {
       ) : (
         <>
           {activeTab === "matrix" && <MatrixTab data={data} />}
-          {activeTab === "common" && <CommonTab data={data} />}
-          {activeTab === "gaps" && <GapsTab data={data} currentOfferedCourseId={currentOc} />}
+          {activeTab === "common" && <CommonTab data={data} isHod={isHod} />}
+          {activeTab === "gaps" && <GapsTab data={data} currentOfferedCourseId={currentOc} isHod={isHod} />}
         </>
+      )}
+      </>
       )}
     </div>
   );
@@ -151,6 +165,7 @@ function MatrixTab({ data }) {
   return (
     <div className="w-full max-w-full overflow-x-auto px-4 py-4 sm:px-6 lg:px-8">
       <table className="min-w-max w-full border-collapse">
+        <MatrixTools id="sync-matrix" />
         <thead>
           <tr className="border-b border-gray-100 dark:border-[#1b2c2e]">
             <th className="sticky left-0 z-10 w-44 min-w-[11rem] max-w-[16rem] bg-gray-50 px-3 py-2 text-left text-xs font-black uppercase text-gray-500 shadow-[2px_0_4px_rgba(0,0,0,0.05)] dark:bg-[#071113] dark:text-gray-400 sm:w-56 sm:px-4">
@@ -159,6 +174,7 @@ function MatrixTab({ data }) {
             {teachers.map((teacher) => (
               <TeacherColumnHeader key={teacher.offeredCourseId} teacher={teacher} />
             ))}
+            {/* MATRIX sync-matrix: new heading goes above this line */}
           </tr>
         </thead>
         <tbody className="space-y-1">
@@ -170,8 +186,10 @@ function MatrixTab({ data }) {
               {(row.statuses ?? []).map((status) => (
                 <StatusCell key={status.offeredCourseId} status={status} />
               ))}
+              {/* MATRIX sync-matrix: new cell goes above this line */}
             </tr>
           ))}
+          {/* MATRIX sync-matrix: new row goes above this line */}
         </tbody>
       </table>
     </div>
@@ -179,10 +197,10 @@ function MatrixTab({ data }) {
 }
 
 /** Tab "Common": topic coverage of this teacher's sections compared with all sections. */
-function CommonTab({ data }) {
+function CommonTab({ data, isHod = false }) {
   const matrix = data?.matrix ?? [];
   const teachers = data?.teachers ?? [];
-  const [scope, setScope] = useState("my");
+  const [scope, setScope] = useState("all"); // "all" = topics done by every teacher; "my" = only this teacher's sections
 
   // Identify current teacher's sections vs all sections
   const mySections = useMemo(() => {
@@ -227,7 +245,7 @@ function CommonTab({ data }) {
                 : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:text-gray-300"
             }`}
           >
-            My Sections ({mySections.length})
+            {isHod ? "This Teacher's Sections" : "My Sections"} ({mySections.length})
           </button>
           <button
             type="button"
@@ -247,12 +265,13 @@ function CommonTab({ data }) {
         <EmptyMessage
           text={
             scope === "my"
-              ? "No topics completed by all your sections yet."
+              ? `No topics completed by all ${isHod ? "this teacher's" : "your"} sections yet.`
               : "No topics completed by all sections yet."
           }
         />
       ) : (
         <table className="min-w-max w-full border-collapse">
+          <MatrixTools id="sync-common" />
           <thead>
             <tr className="border-b border-gray-100 dark:border-[#1b2c2e]">
               <th className="sticky left-0 z-10 w-44 min-w-[11rem] max-w-[16rem] bg-gray-50 px-3 py-2 text-left text-xs font-black uppercase text-gray-500 shadow-[2px_0_4px_rgba(0,0,0,0.05)] dark:bg-[#071113] dark:text-gray-400 sm:w-56 sm:px-4">
@@ -261,6 +280,7 @@ function CommonTab({ data }) {
               {activeTeachers.map((teacher) => (
                 <TeacherColumnHeader key={teacher.offeredCourseId} teacher={teacher} />
               ))}
+              {/* MATRIX sync-common: new heading goes above this line */}
             </tr>
           </thead>
           <tbody className="space-y-1">
@@ -273,8 +293,10 @@ function CommonTab({ data }) {
                   const status = (row.statuses ?? []).find((s) => s.offeredCourseId === teacher.offeredCourseId);
                   return <StatusCell key={teacher.offeredCourseId} status={status || { isCompleted: true }} />;
                 })}
+                {/* MATRIX sync-common: new cell goes above this line */}
               </tr>
             ))}
+            {/* MATRIX sync-common: new row goes above this line */}
           </tbody>
         </table>
       )}
@@ -283,7 +305,7 @@ function CommonTab({ data }) {
 }
 
 /** Tab "Gaps": topics this section has not done but another section has. */
-function GapsTab({ data, currentOfferedCourseId }) {
+function GapsTab({ data, currentOfferedCourseId, isHod = false }) {
   const matrix = data?.matrix ?? [];
   const teachers = data?.teachers ?? [];
   const [filter, setFilter] = useState("my");
@@ -325,7 +347,7 @@ function GapsTab({ data, currentOfferedCourseId }) {
                 : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-[#1b2c2e] dark:bg-[#0c181a] dark:text-gray-300"
             }`}
           >
-            Missing in Your Section ({myGaps.length})
+            Missing in {isHod ? "This" : "Your"} Section ({myGaps.length})
           </button>
           <button
             type="button"
@@ -345,12 +367,13 @@ function GapsTab({ data, currentOfferedCourseId }) {
         <EmptyMessage
           text={
             filter === "my"
-              ? "No gaps for your section: your section is not behind on any topic that other sections have completed."
+              ? `No gaps for ${isHod ? "this" : "your"} section: ${isHod ? "this" : "your"} section is not behind on any topic that other sections have completed.`
               : "No gaps across sections: all topics are either completed by all sections or incomplete by all."
           }
         />
       ) : (
         <table className="min-w-max w-full border-collapse">
+          <MatrixTools id="sync-gaps" />
           <thead>
             <tr className="border-b border-gray-100 dark:border-[#1b2c2e]">
               <th className="sticky left-0 z-10 w-44 min-w-[11rem] max-w-[16rem] bg-gray-50 px-3 py-2 text-left text-xs font-black uppercase text-gray-500 shadow-[2px_0_4px_rgba(0,0,0,0.05)] dark:bg-[#071113] dark:text-gray-400 sm:w-56 sm:px-4">
@@ -359,6 +382,7 @@ function GapsTab({ data, currentOfferedCourseId }) {
               {teachers.map((teacher) => (
                 <TeacherColumnHeader key={teacher.offeredCourseId} teacher={teacher} />
               ))}
+              {/* MATRIX sync-gaps: new heading goes above this line */}
             </tr>
           </thead>
           <tbody className="space-y-1">
@@ -370,8 +394,10 @@ function GapsTab({ data, currentOfferedCourseId }) {
                 {(row.statuses ?? []).map((status) => (
                   <StatusCell key={status.offeredCourseId} status={status} />
                 ))}
+                {/* MATRIX sync-gaps: new cell goes above this line */}
               </tr>
             ))}
+            {/* MATRIX sync-gaps: new row goes above this line */}
           </tbody>
         </table>
       )}

@@ -20,6 +20,7 @@ import theme from "../../styles/theme";
 import { showAlert, showConfirm } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
 import { groupTopicRows, normalizeCloColumn } from "../../utils/topicCloGroups";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Returns the first of the given keys that has a value in the object. */
 function pick(obj, ...keys) {
@@ -65,6 +66,7 @@ function SubmissionDetailsBody({ details }) {
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full text-xs">
+                <MatrixTools id="approval-topic-clo" />
                 <thead>
                   <tr className="border-t border-gray-100">
                     <th className="px-3 py-1.5 text-left font-semibold text-gray-500">Topic / Sub-topic</th>
@@ -73,6 +75,7 @@ function SubmissionDetailsBody({ details }) {
                         {c.cloCode}
                       </th>
                     ))}
+                    {/* MATRIX approval-topic-clo: new heading goes above this line */}
                   </tr>
                 </thead>
                 <tbody>
@@ -89,8 +92,10 @@ function SubmissionDetailsBody({ details }) {
                           {r.mappedCloIds.includes(c.cloId) ? "✓" : ""}
                         </td>
                       ))}
+                      {/* MATRIX approval-topic-clo: new cell goes above this line */}
                     </tr>
                   ))}
+                  {/* MATRIX approval-topic-clo: new row goes above this line */}
                 </tbody>
               </table>
             </div>
@@ -142,6 +147,7 @@ function SubmissionDetailsBody({ details }) {
     return (
       <div className="mt-4 max-h-80 overflow-auto">
         <table className="min-w-full text-xs">
+          <MatrixTools id="approval-clo-plo" />
           <thead>
             <tr className="bg-gray-100">
               <th className="px-2 py-2 text-left">CLO</th>
@@ -150,6 +156,7 @@ function SubmissionDetailsBody({ details }) {
                   {pick(p, "ploCode", "PloCode")}
                 </th>
               ))}
+              {/* MATRIX approval-clo-plo: new heading goes above this line */}
             </tr>
           </thead>
           <tbody>
@@ -170,9 +177,11 @@ function SubmissionDetailsBody({ details }) {
                       </td>
                     );
                   })}
+                  {/* MATRIX approval-clo-plo: new cell goes above this line */}
                 </tr>
               );
             })}
+            {/* MATRIX approval-clo-plo: new row goes above this line */}
           </tbody>
         </table>
       </div>
@@ -185,6 +194,7 @@ function SubmissionDetailsBody({ details }) {
     return (
       <div className="mt-4 max-h-80 overflow-auto">
         <table className="min-w-full text-xs">
+          <MatrixTools id="approval-clo-task" />
           <thead>
             <tr className="bg-gray-100">
               <th className="px-2 py-2 text-left">CLO</th>
@@ -194,6 +204,7 @@ function SubmissionDetailsBody({ details }) {
                     pick(t, "assessmentTypeName", "AssessmentTypeName")}
                 </th>
               ))}
+              {/* MATRIX approval-clo-task: new heading goes above this line */}
             </tr>
           </thead>
           <tbody>
@@ -214,9 +225,11 @@ function SubmissionDetailsBody({ details }) {
                       </td>
                     );
                   })}
+                  {/* MATRIX approval-clo-task: new cell goes above this line */}
                 </tr>
               );
             })}
+            {/* MATRIX approval-clo-task: new row goes above this line */}
           </tbody>
         </table>
       </div>

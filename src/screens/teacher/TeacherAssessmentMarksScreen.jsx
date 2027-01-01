@@ -8,6 +8,7 @@ import {
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Number rounded to 2 decimals (dash when empty). */
 function formatNumber(value) {
@@ -257,6 +258,7 @@ export default function TeacherAssessmentMarksScreen() {
 
             <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
               <table className="min-w-max w-full text-xs">
+                <MatrixTools id="marks-sheet" />
                 <thead className="bg-[#166534] text-white">
                   <tr>
                     <th className="sticky left-0 z-20 w-44 min-w-[10.5rem] bg-[#166534] px-3 py-3 text-left align-middle font-black shadow-[2px_0_4px_rgba(0,0,0,0.15)] sm:w-56 sm:min-w-[14rem] sm:px-4">
@@ -270,6 +272,7 @@ export default function TeacherAssessmentMarksScreen() {
                     ))}
                     <th className="w-20 min-w-[4.5rem] px-2 py-3 text-center align-middle font-black sm:w-28">Total</th>
                     <th className="w-20 min-w-[4.5rem] px-2 py-3 text-center align-middle font-black sm:w-28">%</th>
+                    {/* MATRIX marks-sheet: new heading goes above this line */}
                   </tr>
                 </thead>
                 <tbody>
@@ -313,9 +316,11 @@ export default function TeacherAssessmentMarksScreen() {
                         <td className="px-2 py-2 text-center align-middle font-black text-emerald-800 dark:text-emerald-400">
                           {stats.percentage == null ? "—" : `${formatNumber(stats.percentage)}%`}
                         </td>
+                        {/* MATRIX marks-sheet: new cell goes above this line */}
                       </tr>
                     );
                   })}
+                  {/* MATRIX marks-sheet: new row goes above this line */}
                 </tbody>
               </table>
             </div>

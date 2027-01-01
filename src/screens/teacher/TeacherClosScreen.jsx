@@ -3,7 +3,7 @@
  * approval.
  */
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   createCLO,
   deleteCLO,
@@ -56,6 +56,7 @@ function approvalBadgeClass(status) {
 
 /** The CLOs page. */
 export default function TeacherClosScreen() {
+  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const teacherUserId = getAuthUserId(user);
   const { offeredCourseId: ocParam } = useParams();
@@ -365,6 +366,13 @@ export default function TeacherClosScreen() {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold text-gray-900">CLOs</h1>
           <p className="mt-0.5 text-xs text-gray-500">{title}</p>
+          {/* <button
+  type="button"
+  className="app-btn-primary"
+  onClick={() => navigate(`/teacher/course/${offeredCourseId}/clos/details`)}
+>
+  CLO Details
+</button> */}
         </div>
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">

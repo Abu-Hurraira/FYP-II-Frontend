@@ -5,6 +5,7 @@ import request from "../../api/apiClient";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 import { checkTeacherTaskCompleteness, showIncompleteTaskAlert } from "../../utils/graderTaskStatus";
+import { limitedPaperNames } from "../../utils/graderPapers";
 
 // Task visual icons
 function TaskIcon({ code, isIncomplete }) {
@@ -107,6 +108,24 @@ const TASK_ITEMS = [
     title: "Exam samples",
     hint: "Upload Mid / Final sample PDFs",
     path: (oc, qs) => `/grader/course/${oc}/exam-samples?${qs}`,
+  },
+  {
+    code: "AssignmentSolution",
+    title: "Assignment solution",
+    hint: "Upload assignment solutions",
+    path: (oc, qs) => `/grader/course/${oc}/assignments?${qs}&focus=solution`,
+  },
+  {
+    code: "QuizSolution",
+    title: "Quiz solution",
+    hint: "Upload quiz solutions",
+    path: (oc, qs) => `/grader/course/${oc}/quizzes?${qs}&focus=solution`,
+  },
+  {
+    code: "ExamSolution",
+    title: "Exam solution",
+    hint: "Upload Mid / Final solutions",
+    path: (oc, qs) => `/grader/course/${oc}/exam-solution?${qs}`,
   },
 ];
 
@@ -223,6 +242,7 @@ export default function GraderCourseMenuScreen() {
               const task = (course?.tasks || []).find((t) => t.taskCode === item.code);
               const check = checkTeacherTaskCompleteness(task, assessments);
               const isIncomplete = check.isIncomplete;
+              const onlyPapers = limitedPaperNames(task, course?.papers);
 
               return (
                 <button
@@ -260,6 +280,11 @@ export default function GraderCourseMenuScreen() {
                         {item.hint}
                         {task?.progressText ? ` · ${task.progressText}` : ""}
                       </p>
+                      {onlyPapers && (
+                        <p className="mt-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                          Your papers: {onlyPapers}
+                        </p>
+                      )}
                     </div>
                   </div>
 

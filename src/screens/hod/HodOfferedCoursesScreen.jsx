@@ -276,6 +276,13 @@ Errors: ${result.errorCount || 0}${errorPreview}`
                   </p>
                   <p className="mt-0.5 text-xs text-gray-500">{item.teacherName}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/hod/offered-course/${item.offeredCourseId}/compare`)}
+                  className="app-btn-primary h-9 shrink-0 rounded-lg px-3 text-sm"
+                >
+                  Compare
+                </button>
                 <ListRowActions
                   onEdit={() => openManualModal(item)}
                   onDelete={() => handleDeleteOfferedCourse(item)}

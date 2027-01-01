@@ -4,7 +4,7 @@
  *   loadTopicsToStudy(offeredCourseId) the same, as a plain promise (for many courses at once)
  *   TopicList / CloTopics              the "Week N  topic -> sub-topic" rows of one CLO
  *   scrollToId(id)                     smooth scroll to a block (used by the "Topics to study" buttons)
- * Used on the course "PLO Attainment" page and on the "PLO Results" page.
+ * Used on the course "PLO Attainment" page, the "PLO Results" page and the teacher "Fail Students" page.
  */
 import React, { useEffect, useState } from "react";
 import { getStudentTopicsToStudy } from "../../api/studentPortalApi";
@@ -53,9 +53,9 @@ export function countTopics(clos = []) {
 }
 
 /** The topic rows of one CLO. */
-export function TopicList({ topics = [] }) {
+export function TopicList({ topics = [], emptyText = "Your teacher has not mapped topics to this CLO yet." }) {
   if (topics.length === 0) {
-    return <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Your teacher has not mapped topics to this CLO yet.</p>;
+    return <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{emptyText}</p>;
   }
   return (
     <ul className="mt-2 space-y-1.5">
@@ -74,8 +74,8 @@ export function TopicList({ topics = [] }) {
   );
 }
 
-/** One failed CLO with its topics. */
-export function CloTopics({ clo }) {
+/** One failed CLO with its topics (emptyText: shown when there are none). */
+export function CloTopics({ clo, emptyText }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
@@ -83,7 +83,7 @@ export function CloTopics({ clo }) {
         <span className="font-mono text-xs font-bold text-red-600 dark:text-red-400">{pct(clo.attainmentPercent)}</span>
         {clo.cloDescription && <span className="text-xs text-gray-500 dark:text-gray-400">· {clo.cloDescription}</span>}
       </div>
-      <TopicList topics={clo.topics ?? []} />
+      <TopicList topics={clo.topics ?? []} emptyText={emptyText} />
     </div>
   );
 }

@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { getCloTrend, getCloTrendCourses } from "../../api/qualityApi";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 function cellTone(p) {
   if (p == null) return "text-gray-400";
@@ -94,6 +95,7 @@ export default function CloTrendView({ programId }) {
           ) : (
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm">
+                <MatrixTools id="clo-trend" />
                 <thead className="bg-gray-50 text-xs text-gray-600">
                   <tr>
                     <th className="px-3 py-2">CLO</th>
@@ -103,6 +105,7 @@ export default function CloTrendView({ programId }) {
                       </th>
                     ))}
                     <th className="px-3 py-2 text-center">Change</th>
+                    {/* MATRIX clo-trend: new heading goes above this line */}
                   </tr>
                 </thead>
                 <tbody>
@@ -126,9 +129,11 @@ export default function CloTrendView({ programId }) {
                             {row.change != null ? ` ${row.change > 0 ? "+" : ""}${Number(row.change).toFixed(1)}` : ""}
                           </span>
                         </td>
+                        {/* MATRIX clo-trend: new cell goes above this line */}
                       </tr>
                     );
                   })}
+                  {/* MATRIX clo-trend: new row goes above this line */}
                 </tbody>
               </table>
             </div>

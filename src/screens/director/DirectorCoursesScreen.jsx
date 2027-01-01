@@ -5,6 +5,9 @@ import { getDirectorProgramCourses } from "../../api/directorApi";
 import { showAlert } from "../../utils/dialogs";
 import useDirectorPrograms from "./useDirectorPrograms";
 import { Card, DirectorHeader, ProgramSelect, ProgressBar, Spinner } from "./DirectorUi.jsx";
+// Sync Insights (optional view behind the button): sync of every course on one page.
+import SyncInsightsToggle from "../../components/SyncInsightsToggle.jsx";
+import SyncOverviewPanel from "../../components/SyncOverviewPanel.jsx";
 
 export default function DirectorCoursesScreen() {
   const location = useLocation();
@@ -14,6 +17,7 @@ export default function DirectorCoursesScreen() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(null);
+  const [insights, setInsights] = useState(false); // OFF = the normal page
 
   // Pick the first program when none is chosen yet.
   useEffect(() => {
@@ -35,10 +39,17 @@ export default function DirectorCoursesScreen() {
       <DirectorHeader
         title="Courses"
         subtitle="Each course with its sections, teachers and weekly content progress."
-        right={<ProgramSelect programs={programs} value={programId} onChange={setProgramId} />}
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            <ProgramSelect programs={programs} value={programId} onChange={setProgramId} />
+            <SyncInsightsToggle on={insights} onChange={setInsights} />
+          </div>
+        }
       />
       <div className="w-full space-y-3 px-4 pt-4 sm:px-6 lg:px-8">
-        {loading ? (
+        {insights ? (
+          <SyncOverviewPanel programId={programId} basePath="/director" />
+        ) : loading ? (
           <Spinner />
         ) : courses.length === 0 ? (
           <Card>No offered courses in this program.</Card>

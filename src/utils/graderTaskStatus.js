@@ -1,4 +1,5 @@
 import { showAlert } from "./dialogs";
+import { taskCoversPaper } from "./graderPapers";
 
 /**
  * Checks whether the teacher has completed the required setup for a given task.
@@ -8,6 +9,9 @@ import { showAlert } from "./dialogs";
  */
 export function checkTeacherTaskCompleteness(task, assessments = []) {
   if (!task) return { isIncomplete: false, reason: "" };
+
+  // When the teacher picked only some papers, only those decide whether the setup is ready.
+  const isMine = (a) => !task.limitToSelected || taskCoversPaper(task, a.assessmentId ?? a.AssessmentId);
 
   const code = task.taskCode;
   const progress = String(task.progressText || "").trim().toLowerCase();
@@ -42,7 +46,7 @@ export function checkTeacherTaskCompleteness(task, assessments = []) {
     }
     if (assessments && assessments.length > 0) {
       const typeAssessments = assessments.filter(
-        (a) => String(a.assessmentTypeName || a.AssessmentTypeName || "").toLowerCase() === "assignment"
+        (a) => isMine(a) && String(a.assessmentTypeName || a.AssessmentTypeName || "").toLowerCase() === "assignment"
       );
       if (
         typeAssessments.length > 0 &&
@@ -71,7 +75,7 @@ export function checkTeacherTaskCompleteness(task, assessments = []) {
     }
     if (assessments && assessments.length > 0) {
       const typeAssessments = assessments.filter(
-        (a) => String(a.assessmentTypeName || a.AssessmentTypeName || "").toLowerCase() === "quiz"
+        (a) => isMine(a) && String(a.assessmentTypeName || a.AssessmentTypeName || "").toLowerCase() === "quiz"
       );
       if (
         typeAssessments.length > 0 &&
@@ -101,7 +105,7 @@ export function checkTeacherTaskCompleteness(task, assessments = []) {
     if (assessments && assessments.length > 0) {
       const typeAssessments = assessments.filter((a) => {
         const t = String(a.assessmentTypeName || a.AssessmentTypeName || "").toLowerCase();
-        return t.includes("mid") || t.includes("final");
+        return isMine(a) && (t.includes("mid") || t.includes("final"));
       });
       if (
         typeAssessments.length > 0 &&
@@ -120,8 +124,10 @@ export function checkTeacherTaskCompleteness(task, assessments = []) {
     }
   }
 
-  // 6. Sample upload tasks (Assignment, Quiz, ExamSamples)
-  if (code === "Assignment" || code === "Quiz" || code === "ExamSamples") {
+  // 6. Sample upload tasks and solution upload tasks
+  if (
+    ["Assignment", "Quiz", "ExamSamples", "AssignmentSolution", "QuizSolution", "ExamSolution"].includes(code)
+  ) {
     if (progress.includes("no papers") || task.total === 0) {
       return {
         isIncomplete: true,

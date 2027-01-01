@@ -6,6 +6,7 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 import { getAuthUserId } from "../../utils/helpers";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Value as text ("" when empty). */
 function numOrEmpty(v) {
@@ -243,6 +244,7 @@ export default function TeacherComponentMarksScreen() {
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-card">
             <table className="min-w-full text-sm">
+              <MatrixTools id="component-marks" />
               <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                 <tr>
                   <th className="px-3 py-3">ARID</th>
@@ -252,6 +254,7 @@ export default function TeacherComponentMarksScreen() {
                       {col.label}
                     </th>
                   ))}
+                  {/* MATRIX component-marks: new heading goes above this line */}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -290,9 +293,11 @@ export default function TeacherComponentMarksScreen() {
                           </td>
                         );
                       })}
+                      {/* MATRIX component-marks: new cell goes above this line */}
                     </tr>
                   );
                 })}
+                {/* MATRIX component-marks: new row goes above this line */}
               </tbody>
             </table>
           </div>

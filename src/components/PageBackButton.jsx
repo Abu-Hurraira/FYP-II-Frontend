@@ -9,9 +9,11 @@ const MAIN_TAB_PATHS = new Set([
   "/admin/enrollment",
   "/admin/grader-allocations",
   "/admin/audit",
+  "/admin/transcripts",
   "/teacher",
   "/teacher/attendance",
   "/teacher/graders",
+  "/teacher/fail-students",
   "/teacher/submit-folders",
   "/grader",
   "/section-admin",
@@ -22,6 +24,7 @@ const MAIN_TAB_PATHS = new Set([
   "/hod/graders",
   "/hod/allocation",
   "/hod/plo-results",
+  "/hod/transcripts",
   "/hod/submitted-folders",
 ]);
 

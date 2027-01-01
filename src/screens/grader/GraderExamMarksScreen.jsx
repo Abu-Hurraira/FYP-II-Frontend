@@ -4,16 +4,19 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getGraderTasksMine } from "../../api/graderTasksApi";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
+import { taskCoversType } from "../../utils/graderPapers";
 
 const EXAM_OPTIONS = [
   {
     key: "mid",
+    typeName: "Mid",
     title: "Mid exam marks",
     subtitle: "Enter student marks for Mid",
     path: (oc, qs) => `/grader/course/${oc}/mid-exams?${qs}&focus=marks`,
   },
   {
     key: "final",
+    typeName: "Final",
     title: "Final exam marks",
     subtitle: "Enter student marks for Final",
     path: (oc, qs) => `/grader/course/${oc}/final-exams?${qs}&focus=marks`,
@@ -60,6 +63,10 @@ export default function GraderExamMarksScreen() {
 
   const qs = `teacherUserId=${teacherUserId || course?.teacherUserId || ""}`;
 
+  // Only Mid or only Final when the teacher limited the task to one of them.
+  const task = (course?.tasks || []).find((t) => t.taskCode === "ExamMarks");
+  const options = EXAM_OPTIONS.filter((item) => taskCoversType(task, course?.papers, item.typeName));
+
   if (loading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
@@ -84,7 +91,7 @@ export default function GraderExamMarksScreen() {
           Choose Mid or Final to open the mark sheet.
         </p>
         <div className="flex flex-col gap-3 w-full">
-          {EXAM_OPTIONS.map((item) => (
+          {options.map((item) => (
             <button
               key={item.key}
               type="button"

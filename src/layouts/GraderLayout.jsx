@@ -4,6 +4,8 @@ import { showAlert } from "../utils/dialogs";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
+import ScreenPages from "../components/ScreenPages.jsx";
+import StudentGraderToggle from "../components/StudentGraderToggle.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
@@ -113,8 +115,10 @@ export default function GraderLayout() {
         <LoggedInUserBar
           roleFallback="Grader"
           profilePath="/grader/profile"
+          leading={<StudentGraderToggle current="grader" />}
           onMenuClick={openSidebar}
         />
+        <ScreenPages />
         <Outlet />
       </main>
     </div>

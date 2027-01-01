@@ -12,12 +12,22 @@ import GraderLayout from "./layouts/GraderLayout.jsx";
 import StudentLayout from "./layouts/StudentLayout.jsx";
 import DirectorLayout from "./layouts/DirectorLayout.jsx";
 import { getHodWorkMode } from "./components/WorkModeToggle.jsx";
+import {
+  teacherExtraRoutes,
+  adminExtraRoutes,
+  hodExtraRoutes,
+  directorExtraRoutes,
+  graderExtraRoutes,
+  studentExtraRoutes,
+} from "./extraRoutes.jsx";
 
 /* Lazy: screens load only when the route is visited */
+/* ----- TEACHER screens ----- */
 const TeacherHomeScreen = lazy(() => import("./screens/teacher/TeacherHomeScreen.jsx"));
 const TeacherCourseMenuScreen = lazy(() => import("./screens/teacher/TeacherCourseMenuScreen.jsx"));
 // QUESTION-POOL (switched off). TO SWITCH ON: remove the // from the next line.
 // const TeacherQuestionPoolScreen = lazy(() => import("./screens/teacher/TeacherQuestionPoolScreen.jsx"));
+const TeacherCloDetailsScreen = lazy(() => import("./screens/teacher/TeacherCloDetailsScreen.jsx"));
 const TeacherClosScreen = lazy(() => import("./screens/teacher/TeacherClosScreen.jsx"));
 const TeacherAssessmentScreen = lazy(() => import("./screens/teacher/TeacherAssessmentScreen.jsx"));
 const TeacherAssignmentsScreen = lazy(() => import("./screens/teacher/TeacherAssignmentsScreen.jsx"));
@@ -28,6 +38,7 @@ const TeacherComponentMarksScreen = lazy(() => import("./screens/teacher/Teacher
 const WeeklyContentScreen = lazy(() => import("./screens/teacher/WeeklyContentScreen.jsx"));
 const TeacherPlaceholderScreen = lazy(() => import("./screens/teacher/TeacherPlaceholderScreen.jsx"));
 const TeacherSubmitFoldersScreen = lazy(() => import("./screens/teacher/TeacherSubmitFoldersScreen.jsx"));
+const TeacherFailStudentsScreen = lazy(() => import("./screens/teacher/TeacherFailStudentsScreen.jsx"));
 const TeacherCourseFolderScreen = lazy(() => import("./screens/teacher/TeacherCourseFolderScreen.jsx"));
 const TeacherFolderUploadScreen = lazy(() => import("./screens/teacher/TeacherFolderUploadScreen.jsx"));
 const TeacherSynchronizationScreen = lazy(() => import("./screens/teacher/TeacherSynchronizationScreen.jsx"));
@@ -41,8 +52,10 @@ const TeacherTasksScreen = lazy(() => import("./screens/teacher/TeacherTasksScre
 const TeacherPaperQuestionsScreen = lazy(() => import("./screens/teacher/TeacherPaperQuestionsScreen.jsx"));
 const RedirectToCourseMappings = lazy(() => import("./screens/teacher/RedirectToCourseMappings.jsx"));
 
+/* ----- COMMON screen (Admin, HOD, Director and Grader profile) ----- */
 const ProfileScreen = lazy(() => import("./screens/common/ProfileScreen.jsx"));
 
+/* ----- ADMIN screens ----- */
 const AdminDashboardScreen = lazy(() => import("./screens/admin/AdminDashboardScreen.jsx"));
 const FacultyScreen = lazy(() => import("./screens/admin/FacultyScreen.jsx"));
 const StudentEnrollmentScreen = lazy(() => import("./screens/admin/StudentEnrollmentScreen.jsx"));
@@ -54,6 +67,7 @@ const SectionAdminProgramsScreen = lazy(() => import("./screens/admin/SectionAdm
 const SectionAdminProgramSessionsScreen = lazy(() => import("./screens/admin/SectionAdminProgramSessionsScreen.jsx"));
 const GraderAllocationsScreen = lazy(() => import("./screens/admin/GraderAllocationsScreen.jsx"));
 
+/* ----- HOD screens ----- */
 const HodWelcomeScreen = lazy(() => import("./screens/hod/HodWelcomeScreen.jsx"));
 const HodPaperQuestionsScreen = lazy(() => import("./screens/hod/HodPaperQuestionsScreen.jsx"));
 const HodProgramsScreen = lazy(() => import("./screens/hod/HodProgramsScreen.jsx"));
@@ -72,25 +86,35 @@ const HodProgramCoursesScreen = lazy(() => import("./screens/hod/HodProgramCours
 const HodCourseProgressScreen = lazy(() => import("./screens/hod/HodCourseProgressScreen.jsx"));
 const HodWeeklyStatusScreen = lazy(() => import("./screens/hod/HodWeeklyStatusScreen.jsx"));
 const HodSubmittedFoldersScreen = lazy(() => import("./screens/hod/HodSubmittedFoldersScreen.jsx"));
+const HodTeacherRequestsScreen = lazy(() => import("./screens/hod/HodTeacherRequestsScreen.jsx"));
 const HodCloApprovalsScreen = lazy(() => import("./screens/hod/HodCloApprovalsScreen.jsx"));
 const HodNotificationsScreen = lazy(() => import("./screens/hod/HodNotificationsScreen.jsx"));
 const HodAllocationScreen = lazy(() => import("./screens/hod/HodAllocationScreen.jsx"));
 const HodPloResultsScreen = lazy(() => import("./screens/hod/HodPloResultsScreen.jsx"));
 const HodSubmittedFolderDetailScreen = lazy(() => import("./screens/hod/HodSubmittedFolderDetailScreen.jsx"));
 const HodSubmittedFolderFilesScreen = lazy(() => import("./screens/hod/HodSubmittedFolderFilesScreen.jsx"));
+/* ----- GRADER screens ----- */
 const GraderHomeScreen = lazy(() => import("./screens/grader/GraderHomeScreen.jsx"));
 const GraderCourseMenuScreen = lazy(() => import("./screens/grader/GraderCourseMenuScreen.jsx"));
 const GraderExamSamplesScreen = lazy(() => import("./screens/grader/GraderExamSamplesScreen.jsx"));
 const GraderExamMarksScreen = lazy(() => import("./screens/grader/GraderExamMarksScreen.jsx"));
+/* ----- STUDENT screens ----- */
 const StudentHomeScreen = lazy(() => import("./screens/student/StudentHomeScreen.jsx"));
 const StudentCourseScreen = lazy(() => import("./screens/student/StudentCourseScreen.jsx"));
 const StudentPloResultsScreen = lazy(() => import("./screens/student/StudentPloResultsScreen.jsx"));
 const StudentProfileScreen = lazy(() => import("./screens/student/StudentProfileScreen.jsx"));
+/* ----- MIXED: Admin, Student and common screens ----- */
+// Audit log (Admin) and transcript / GPA (Student, Admin, HOD, Director).
+const AdminAuditLogScreen = lazy(() => import("./screens/admin/AdminAuditLogScreen.jsx"));
+const StudentTranscriptScreen = lazy(() => import("./screens/student/StudentTranscriptScreen.jsx"));
+const TranscriptLookupScreen = lazy(() => import("./screens/common/TranscriptLookupScreen.jsx"));
+/* ----- DIRECTOR screens ----- */
 const DirectorHomeScreen = lazy(() => import("./screens/director/DirectorHomeScreen.jsx"));
 const DirectorCoursesScreen = lazy(() => import("./screens/director/DirectorCoursesScreen.jsx"));
 const DirectorTeachersScreen = lazy(() => import("./screens/director/DirectorTeachersScreen.jsx"));
 const DirectorPloResultsScreen = lazy(() => import("./screens/director/DirectorPloResultsScreen.jsx"));
 const DirectorAnnouncementsScreen = lazy(() => import("./screens/director/DirectorAnnouncementsScreen.jsx"));
+/* ----- MIXED: HOD, Teacher, Director and shared quality screens ----- */
 // Optional quality modules (folder reviews, attendance rule, PLO targets, CLO trend, exam coverage, Director pages).
 const HodQualitySettingsScreen = lazy(() => import("./screens/hod/HodQualitySettingsScreen.jsx"));
 const HodCloTrendScreen = lazy(() => import("./screens/hod/HodCloTrendScreen.jsx"));
@@ -191,10 +215,12 @@ function LazyPage({ children }) {
 const App = () => {
   return (
     <Routes>
+      {/* ========== COMMON ROUTES: login, home redirect and dummy example (no role check) ========== */}
       <Route path="/login" element={<LoginScreen />} />
       <Route path="/" element={<RoleHomeRedirect />} />
       <Route path="/dummy" element={<LazyPage><DummyScreen /></LazyPage>} />
 
+      {/* ========== TEACHER MODULE: addresses start with /teacher (Teacher, Faculty, and HOD in teacher mode) ========== */}
       <Route
         path="/teacher"
         element={
@@ -209,9 +235,11 @@ const App = () => {
         <Route path="submit-folders" element={<LazyPage><TeacherSubmitFoldersScreen /></LazyPage>} />
         <Route path="attendance" element={<LazyPage><TeacherAttendanceScreen /></LazyPage>} />
         <Route path="graders" element={<LazyPage><TeacherGraderTasksScreen /></LazyPage>} />
+        <Route path="fail-students" element={<LazyPage><TeacherFailStudentsScreen /></LazyPage>} />
         <Route path="tasks" element={<LazyPage><TeacherTasksScreen /></LazyPage>} />
         <Route path="paper-questions" element={<LazyPage><TeacherPaperQuestionsScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/menu" element={<LazyPage><TeacherCourseMenuScreen /></LazyPage>} />
+        <Route path="course/:offeredCourseId/clos/details" element={<LazyPage><TeacherCloDetailsScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/weekly-content" element={<LazyPage><WeeklyContentScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/clos" element={<LazyPage><TeacherClosScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/assessment" element={<LazyPage><TeacherAssessmentScreen /></LazyPage>} />
@@ -236,8 +264,11 @@ const App = () => {
         <Route path="course/:offeredCourseId/sync" element={<LazyPage><TeacherSynchronizationScreen /></LazyPage>} />
         <Route path="folder-upload" element={<LazyPage><TeacherFolderUploadScreen /></LazyPage>} />
         <Route path="placeholder" element={<LazyPage><TeacherPlaceholderScreen /></LazyPage>} />
+        {/* Pages added with the + button on a screen (see extraRoutes.jsx) */}
+        {teacherExtraRoutes}
       </Route>
 
+      {/* ========== ADMIN MODULE: addresses start with /admin (Admin and Section Admin) ========== */}
       <Route
         path="/admin"
         element={
@@ -255,14 +286,19 @@ const App = () => {
         <Route path="enrollment" element={<LazyPage><StudentEnrollmentScreen /></LazyPage>} />
         <Route path="grader-allocations" element={<LazyPage><GraderAllocationsScreen /></LazyPage>} />
         <Route path="profile" element={<LazyPage><ProfileScreen /></LazyPage>} />
-        <Route path="audit" element={<LazyPage><PlaceholderScreen /></LazyPage>} />
+        <Route path="audit" element={<LazyPage><AdminAuditLogScreen /></LazyPage>} />
+        <Route path="transcripts" element={<LazyPage><TranscriptLookupScreen /></LazyPage>} />
+        {/* Pages added with the + button on a screen (see extraRoutes.jsx) */}
+        {adminExtraRoutes}
       </Route>
 
+      {/* ========== OLD SECTION ADMIN ADDRESS: sends the user to /admin/programs ========== */}
       <Route
         path="/section-admin/*"
         element={<Navigate to="/admin/programs" replace />}
       />
 
+      {/* ========== HOD MODULE: addresses start with /hod (HOD only) ========== */}
       <Route
         path="/hod"
         element={
@@ -274,6 +310,7 @@ const App = () => {
         <Route index element={<LazyPage><HodWelcomeScreen /></LazyPage>} />
         <Route path="offered-course/:offeredCourseId/progress" element={<LazyPage><HodCourseProgressScreen /></LazyPage>} />
         <Route path="offered-course/:offeredCourseId/weekly" element={<LazyPage><HodWeeklyStatusScreen /></LazyPage>} />
+        <Route path="offered-course/:offeredCourseId/compare" element={<LazyPage><TeacherSynchronizationScreen /></LazyPage>} />
         <Route path="courses" element={<Navigate to="/hod/programs" replace />} />
         <Route path="programs" element={<LazyPage><HodProgramsScreen /></LazyPage>} />
         <Route path="program/:programId/menu" element={<LazyPage><HodProgramMenuScreen /></LazyPage>} />
@@ -294,14 +331,19 @@ const App = () => {
         <Route path="clo-trend" element={<LazyPage><HodCloTrendScreen /></LazyPage>} />
         <Route path="program/:programId/quality" element={<LazyPage><HodQualitySettingsScreen /></LazyPage>} />
         <Route path="plo-results" element={<LazyPage><HodPloResultsScreen /></LazyPage>} />
+        <Route path="transcripts" element={<LazyPage><TranscriptLookupScreen /></LazyPage>} />
         <Route path="submitted-folders" element={<LazyPage><HodSubmittedFoldersScreen /></LazyPage>} />
+        <Route path="teacher-requests" element={<LazyPage><HodTeacherRequestsScreen /></LazyPage>} />
         <Route path="clo-approvals" element={<LazyPage><HodCloApprovalsScreen /></LazyPage>} />
         <Route path="notifications" element={<LazyPage><HodNotificationsScreen /></LazyPage>} />
         <Route path="submitted-folders/:offeredCourseId" element={<LazyPage><HodSubmittedFolderDetailScreen /></LazyPage>} />
         <Route path="submitted-folders/:offeredCourseId/folder/:directoryId" element={<LazyPage><HodSubmittedFolderFilesScreen /></LazyPage>} />
         <Route path="profile" element={<LazyPage><ProfileScreen /></LazyPage>} />
+        {/* Pages added with the + button on a screen (see extraRoutes.jsx) */}
+        {hodExtraRoutes}
       </Route>
 
+      {/* ========== DIRECTOR MODULE: addresses start with /director (Director only) ========== */}
       <Route
         path="/director"
         element={
@@ -314,6 +356,7 @@ const App = () => {
         <Route path="courses" element={<LazyPage><DirectorCoursesScreen /></LazyPage>} />
         <Route path="teachers" element={<LazyPage><DirectorTeachersScreen /></LazyPage>} />
         <Route path="plo-results" element={<LazyPage><DirectorPloResultsScreen /></LazyPage>} />
+        <Route path="transcripts" element={<LazyPage><TranscriptLookupScreen /></LazyPage>} />
         {/* The old "Folders" page is merged into the Folder Dashboard. */}
         <Route path="folders" element={<Navigate to="/director/folder-dashboard" replace />} />
         {/* The HOD folder pages are reused here. They only read data. */}
@@ -329,8 +372,11 @@ const App = () => {
         <Route path="offered-course/:offeredCourseId/weekly" element={<LazyPage><HodWeeklyStatusScreen /></LazyPage>} />
         <Route path="notifications" element={<LazyPage><DirectorNotificationsScreen /></LazyPage>} />
         <Route path="profile" element={<LazyPage><ProfileScreen /></LazyPage>} />
+        {/* Pages added with the + button on a screen (see extraRoutes.jsx) */}
+        {directorExtraRoutes}
       </Route>
 
+      {/* ========== GRADER MODULE: addresses start with /grader (Grader only) ========== */}
       <Route
         path="/grader"
         element={
@@ -343,7 +389,8 @@ const App = () => {
         <Route path="profile" element={<LazyPage><ProfileScreen /></LazyPage>} />
         <Route path="attendance" element={<LazyPage><TeacherAttendanceScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/menu" element={<LazyPage><GraderCourseMenuScreen /></LazyPage>} />
-        <Route path="course/:offeredCourseId/exam-samples" element={<LazyPage><GraderExamSamplesScreen /></LazyPage>} />
+        <Route path="course/:offeredCourseId/exam-samples" element={<LazyPage><GraderExamSamplesScreen key="grader-exam-samples" /></LazyPage>} />
+        <Route path="course/:offeredCourseId/exam-solution" element={<LazyPage><GraderExamSamplesScreen key="grader-exam-solution" mode="solution" /></LazyPage>} />
         <Route path="course/:offeredCourseId/exam-marks" element={<LazyPage><GraderExamMarksScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/assignments" element={<LazyPage><TeacherAssignmentsScreen key="grader-assignments" /></LazyPage>} />
         <Route path="course/:offeredCourseId/quizzes" element={<LazyPage><TeacherAssignmentsScreen key="grader-quizzes" variant="Quiz" /></LazyPage>} />
@@ -351,8 +398,11 @@ const App = () => {
         <Route path="course/:offeredCourseId/final-exams" element={<LazyPage><TeacherAssignmentsScreen key="grader-final" variant="Final" /></LazyPage>} />
         <Route path="course/:offeredCourseId/component-marks" element={<LazyPage><TeacherComponentMarksScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/assessments/:assessmentId/marks" element={<LazyPage><TeacherAssessmentMarksScreen /></LazyPage>} />
+        {/* Pages added with the + button on a screen (see extraRoutes.jsx) */}
+        {graderExtraRoutes}
       </Route>
 
+      {/* ========== STUDENT MODULE: addresses start with /student (Student only) ========== */}
       <Route
         path="/student"
         element={
@@ -366,9 +416,13 @@ const App = () => {
         <Route path="course/:offeredCourseId/:section" element={<LazyPage><StudentCourseScreen /></LazyPage>} />
         <Route path="course/:offeredCourseId/:section/:assessmentId" element={<LazyPage><StudentCourseScreen /></LazyPage>} />
         <Route path="plo-results" element={<LazyPage><StudentPloResultsScreen /></LazyPage>} />
+        <Route path="transcript" element={<LazyPage><StudentTranscriptScreen /></LazyPage>} />
         <Route path="profile" element={<LazyPage><StudentProfileScreen /></LazyPage>} />
+        {/* Pages added with the + button on a screen (see extraRoutes.jsx) */}
+        {studentExtraRoutes}
       </Route>
 
+      {/* ========== UNKNOWN ADDRESS: any other address goes back to the home page ========== */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

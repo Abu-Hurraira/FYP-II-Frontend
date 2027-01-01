@@ -8,6 +8,7 @@ import { AuthContext } from "../context/AuthContext.jsx";
 import { HodProgramProvider, useHodProgram } from "../context/HodProgramContext.jsx";
 import { getTeacherPrograms } from "../api/teacherApi";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
+import ScreenPages from "../components/ScreenPages.jsx";
 import ProgramSwitcher from "../components/ProgramSwitcher.jsx";
 import WorkModeToggle from "../components/WorkModeToggle.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
@@ -145,6 +146,10 @@ function TeacherLayoutInner() {
             <span className="text-lg leading-none">✎</span>
             Paper Questions
           </NavLink>
+          <NavLink to="/teacher/fail-students" className={sidebarNavClass}>
+            <span className="text-lg leading-none">⚠</span>
+            Fail Students
+          </NavLink>
 
           <div className="my-3 border-t border-white/10" />
 
@@ -186,6 +191,7 @@ function TeacherLayoutInner() {
           }
           onMenuClick={openSidebar}
         />
+        <ScreenPages />
         <Outlet />
       </main>
     </div>

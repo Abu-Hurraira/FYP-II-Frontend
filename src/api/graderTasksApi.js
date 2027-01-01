@@ -10,6 +10,8 @@ function mapTask(t) {
     progressText: t.progressText ?? t.ProgressText ?? "",
     done: t.done ?? t.Done ?? 0,
     total: t.total ?? t.Total ?? 0,
+    limitToSelected: Boolean(t.limitToSelected ?? t.LimitToSelected),
+    assessmentIds: (t.assessmentIds ?? t.AssessmentIds ?? []).map(Number),
   };
 }
 
@@ -25,6 +27,11 @@ function mapCourse(c) {
     teacherName: c.teacherName ?? c.TeacherName ?? "",
     teacherEmail: c.teacherEmail ?? c.TeacherEmail ?? "",
     tasks: (c.tasks ?? c.Tasks ?? []).map(mapTask),
+    papers: (c.papers ?? c.Papers ?? []).map((p) => ({
+      assessmentId: Number(p.assessmentId ?? p.AssessmentId),
+      assessmentTypeName: p.assessmentTypeName ?? p.AssessmentTypeName ?? "",
+      title: p.title ?? p.Title ?? "",
+    })),
   };
 }
 

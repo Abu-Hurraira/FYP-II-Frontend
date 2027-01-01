@@ -27,6 +27,8 @@ import { showAlert, showConfirm } from "../../utils/dialogs";
 import theme from "../../styles/theme";
 import { folderDisplayName } from "../../utils/helpers";
 import { isSubmitFolderLocked, resolveTeacherFolderStatus } from "../../utils/weeklyProgressHelpers";
+// Optional: folder deadline with approved extra days + "Request extra days" (hidden when no deadline).
+import { DeadlineExtensionCard } from "../../components/TeacherRequestPanels.jsx";
 
 /** The course folder page. */
 export default function TeacherCourseFolderScreen() {
@@ -263,6 +265,8 @@ export default function TeacherCourseFolderScreen() {
             offeredCourseId={offeredCourseId}
             submitted={folderStatus === "Submitted" || folderStatus === "Approved"}
           />
+
+          <DeadlineExtensionCard offeredCourseId={offeredCourseId} folderStatus={folderStatus} />
 
           {!courseReadOnly ? (
             <CopyFromLastSession offeredCourseId={offeredCourseId} onCopied={loadOverview} />

@@ -1,15 +1,17 @@
 /**
  * Teacher's "Grader" tab: create grader accounts, pick graders and courses, tick the tasks they may do
- * (marks, samples, attendance, custom tasks) and save.
+ * (marks, samples, solutions, attendance, custom tasks), choose all or only some papers, and save.
  */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
+import GraderPaperPicker from "../../components/GraderPaperPicker.jsx";
 import { getTeacherGraderTasks, saveGraderTasks } from "../../api/graderTasksApi";
 import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import { createTeacherGrader, deleteGraderAllocation } from "../../api/graderAllocationsApi";
 import { getAuthUserId } from "../../utils/helpers";
 import { showAlert, showConfirm } from "../../utils/dialogs";
+import { isPaperTask, pickKey, taskCoversPaper } from "../../utils/graderPapers";
 
 const SYSTEM_CODES = new Set([
   "Attendance",
@@ -20,6 +22,9 @@ const SYSTEM_CODES = new Set([
   "Assignment",
   "Quiz",
   "ExamSamples",
+  "AssignmentSolution",
+  "QuizSolution",
+  "ExamSolution",
 ]);
 
 const DEFAULT_SYSTEM_TASKS = [
@@ -31,6 +36,9 @@ const DEFAULT_SYSTEM_TASKS = [
   { taskCode: "Assignment", label: "Assignment samples", progressText: "Not allowed yet" },
   { taskCode: "Quiz", label: "Quiz samples", progressText: "Not allowed yet" },
   { taskCode: "ExamSamples", label: "Exam samples", progressText: "Not allowed yet" },
+  { taskCode: "AssignmentSolution", label: "Assignment solution", progressText: "Not allowed yet" },
+  { taskCode: "QuizSolution", label: "Quiz solution", progressText: "Not allowed yet" },
+  { taskCode: "ExamSolution", label: "Exam solution", progressText: "Not allowed yet" },
 ];
 
 /** Ticked system tasks and custom tasks of a course, ready for editing. */
@@ -42,6 +50,19 @@ function draftFromCourse(course) {
       .filter((t) => !SYSTEM_CODES.has(t.taskCode))
       .map((t) => ({ taskCode: t.taskCode, title: t.label, selected: Boolean(t.assigned) })),
   };
+}
+
+/** Picked papers of a grader by course and task. No entry means the task covers all papers. */
+function picksFromCourses(courses) {
+  const picks = {};
+  for (const course of courses || []) {
+    for (const task of course.tasks || []) {
+      if (task.assigned && task.limitToSelected) {
+        picks[pickKey(course.offeredCourseId, task.taskCode)] = task.assessmentIds;
+      }
+    }
+  }
+  return picks;
 }
 
 const EMPTY_GRADER_FORM = { graderType: "Student", fullName: "", aridNo: "", email: "", password: "" };
@@ -153,6 +174,7 @@ export default function TeacherGraderTasksScreen() {
   const [selectedAllocationIds, setSelectedAllocationIds] = useState(() => new Set());
   const [selectedCourseIds, setSelectedCourseIds] = useState(() => new Set());
   const [selectedCodes, setSelectedCodes] = useState(() => new Set());
+  const [paperPicks, setPaperPicks] = useState({});
   const [customTasks, setCustomTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [loading, setLoading] = useState(true);
@@ -249,6 +271,7 @@ export default function TeacherGraderTasksScreen() {
     const draft = draftFromCourse(source);
     setSelectedCodes(draft.codes);
     setCustomTasks(draft.custom);
+    setPaperPicks(picksFromCourses(list));
   }, [selectedGraders]);
 
   // Task list to show: the default system tasks plus any custom tasks.
@@ -308,6 +331,26 @@ export default function TeacherGraderTasksScreen() {
       return next;
     });
   };
+
+  // Sets the picked papers of one course and task (null = all papers).
+  const changePicks = (key, ids) => {
+    setPaperPicks((prev) => {
+      const next = { ...prev };
+      if (ids) next[key] = ids;
+      else delete next[key];
+      return next;
+    });
+  };
+
+  // Names of graders outside the current selection who already have this paper for this task.
+  const otherGradersFor = (course, taskCode, paperId) =>
+    graders
+      .filter((g) => !selectedAllocationIds.has(String(g.graderAllocationId)))
+      .filter((g) => {
+        const sameCourse = (g.courses || []).find((c) => c.offeredCourseId === course.offeredCourseId);
+        return taskCoversPaper((sameCourse?.tasks || []).find((t) => t.taskCode === taskCode), paperId);
+      })
+      .map((g) => g.graderName);
 
   // Selects or unselects one course.
   const toggleCourse = (id) => {
@@ -388,6 +431,14 @@ export default function TeacherGraderTasksScreen() {
       showAlert("Missing", "Select at least one task before saving.");
       return;
     }
+    // "Choose" with nothing ticked would give the grader no paper at all.
+    for (const course of selectedCourses) {
+      const empty = system.find((t) => paperPicks[pickKey(course.offeredCourseId, t.taskCode)]?.length === 0);
+      if (empty) {
+        showAlert("Missing", `Select at least one paper for "${empty.title}" on ${course.courseCode} ${course.sectionName}, or choose All.`);
+        return;
+      }
+    }
     try {
       setSaving(true);
       let data = page;
@@ -398,7 +449,10 @@ export default function TeacherGraderTasksScreen() {
             graderAllocationId: grader.graderAllocationId,
             offeredCourseId: course.offeredCourseId,
             programId: selectedProgramId || null,
-            tasks,
+            tasks: tasks.map((t) => {
+              const ids = paperPicks[pickKey(course.offeredCourseId, t.taskCode)];
+              return ids ? { ...t, limitToSelected: true, assessmentIds: ids } : t;
+            }),
           });
         }
       }
@@ -647,10 +701,10 @@ export default function TeacherGraderTasksScreen() {
                   <div className="min-w-0">
                     <p className="text-sm font-extrabold text-gray-900 dark:text-white">Allowed tasks</p>
                     <p className="mt-0.5 text-xs text-gray-500">
-                      Tick built-in work, or add your own lines. Save applies this list to every selected course and grader.
+                      Tick built-in work, or add your own lines. For marks, samples and solutions you can give all papers or only some. Save applies this list to every selected course and grader.
                     </p>
 
-                    <ul className="mt-3 max-h-64 space-y-2.5 overflow-y-auto pr-1">
+                    <ul className="mt-3 max-h-[32rem] space-y-2.5 overflow-y-auto pr-1">
                       {displaySystemTasks.map((task) => (
                         <li key={task.taskCode}>
                           <label className="flex cursor-pointer items-start gap-3">
@@ -671,6 +725,15 @@ export default function TeacherGraderTasksScreen() {
                               </span>
                             </span>
                           </label>
+                          {isPaperTask(task.taskCode) && selectedCodes.has(task.taskCode) && selectedCourses.length > 0 && (
+                            <GraderPaperPicker
+                              taskCode={task.taskCode}
+                              courses={selectedCourses}
+                              picks={paperPicks}
+                              onChange={changePicks}
+                              otherGradersFor={otherGradersFor}
+                            />
+                          )}
                         </li>
                       ))}
                     </ul>

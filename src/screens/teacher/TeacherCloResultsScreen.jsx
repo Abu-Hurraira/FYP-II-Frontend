@@ -12,6 +12,7 @@ import {
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Bar colour: green from 70%, amber from 50%, red below. */
 function barColor(pct) {
@@ -123,12 +124,14 @@ export default function TeacherCloResultsScreen() {
                 <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">No approved CLO-Task mapping yet.</p>
               ) : (
                 <table className="mt-3 min-w-full text-xs">
+                  <MatrixTools id="type-clo" />
                   <thead>
                     <tr>
                       <th className="px-2 py-2 text-left">Type</th>
                       {clos.map((c) => (
                         <th key={c.cloId ?? c.CloId} className="px-2 py-2">{c.cloCode ?? c.CloCode}</th>
                       ))}
+                      {/* MATRIX type-clo: new heading goes above this line */}
                     </tr>
                   </thead>
                   <tbody>
@@ -145,8 +148,10 @@ export default function TeacherCloResultsScreen() {
                             </td>
                           );
                         })}
+                        {/* MATRIX type-clo: new cell goes above this line */}
                       </tr>
                     ))}
+                    {/* MATRIX type-clo: new row goes above this line */}
                   </tbody>
                 </table>
               )}

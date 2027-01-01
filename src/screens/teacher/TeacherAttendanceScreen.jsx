@@ -17,6 +17,8 @@ import theme from "../../styles/theme";
 import { isImportFile, IMPORT_ACCEPT } from "../../utils/importFile";
 import AttendanceSummaryPanel from "../../components/AttendanceSummaryPanel.jsx";
 import { getAttendanceSummary } from "../../api/qualityApi";
+// Optional attendance edit time limit (shows only when the HOD turned it on).
+import { AttendanceLockBar } from "../../components/TeacherRequestPanels.jsx";
 
 const STATUS_OPTIONS = [
   { value: "", label: "—" },
@@ -364,6 +366,8 @@ export default function TeacherAttendanceScreen() {
             Excel columns: ARID (or Name), then one column per date (P / A / L).
           </p>
         </div>
+
+        <AttendanceLockBar offeredCourseId={offeredCourseId} canRequest={!isGraderWorkspace} />
 
         {loading ? (
           <div className="flex justify-center py-16">

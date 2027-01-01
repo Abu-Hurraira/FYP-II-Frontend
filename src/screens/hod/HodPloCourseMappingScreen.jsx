@@ -9,6 +9,7 @@ import { showAlert } from "../../utils/dialogs";
 import PercentInput from "../../components/PercentInput.jsx";
 import { getAuthUserId } from "../../utils/helpers";
 import { ploDisplayLabel, sortPlos } from "../../utils/outcomeHelpers";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Returns the first of the given keys that has a value in the object. */
 function pick(obj, ...keys) {
@@ -374,6 +375,7 @@ export default function HodPloCourseMappingScreen() {
         ) : (
           <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-gray-100 bg-white dark:bg-[#0c181a] dark:border-white/10 shadow-card">
             <table className="min-w-max w-full border-collapse text-sm">
+              <MatrixTools id="plo-course" />
               <thead>
                 <tr className="border-b border-gray-200 dark:border-white/10 bg-amber-50 dark:bg-[#1f1b13]">
                   <th className="sticky left-0 z-20 min-w-[130px] sm:min-w-[180px] max-w-[200px] border-r border-gray-200 dark:border-white/10 bg-amber-50 dark:bg-[#1f1b13] px-3 py-2 text-left text-xs font-bold uppercase tracking-wide text-gray-600 dark:text-amber-300 shadow-[2px_0_4px_rgba(0,0,0,0.06)]">
@@ -396,6 +398,7 @@ export default function HodPloCourseMappingScreen() {
                       </th>
                     );
                   })}
+                  {/* MATRIX plo-course: new empty heading goes above this line */}
                 </tr>
                 <tr className="border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#102023]">
                   <th className="sticky left-0 z-20 min-w-[130px] sm:min-w-[180px] max-w-[200px] border-r border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#102023] px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300 shadow-[2px_0_4px_rgba(0,0,0,0.06)]">
@@ -410,6 +413,7 @@ export default function HodPloCourseMappingScreen() {
                       {ploDisplayLabel(plo, index)}
                     </th>
                   ))}
+                  {/* MATRIX plo-course: new heading goes above this line */}
                 </tr>
               </thead>
               <tbody>
@@ -466,9 +470,11 @@ export default function HodPloCourseMappingScreen() {
                           </td>
                         );
                       })}
+                      {/* MATRIX plo-course: new cell goes above this line */}
                     </tr>
                   );
                 })}
+                {/* MATRIX plo-course: new row goes above this line */}
               </tbody>
             </table>
           </div>

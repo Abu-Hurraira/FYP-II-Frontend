@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
 import { HodProgramProvider, useHodProgram } from "../context/HodProgramContext.jsx";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
+import ScreenPages from "../components/ScreenPages.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import ProgramSwitcher from "../components/ProgramSwitcher.jsx";
 import WorkModeToggle from "../components/WorkModeToggle.jsx";
@@ -216,6 +217,10 @@ function HodLayoutInner() {
             <SidebarIconChart />
             PLO Results
           </NavLink>
+          <NavLink to="/hod/transcripts" className={sidebarNavClassFromActive(isExactPath(pathname, "/hod/transcripts"))}>
+            <SidebarIconAcademic />
+            Transcripts
+          </NavLink>
           <NavLink to="/hod/clo-trend" className={sidebarNavClassFromActive(isExactPath(pathname, "/hod/clo-trend"))}>
             <span className="w-5 text-center text-lg leading-none">↗</span>
             CLO Trend
@@ -226,6 +231,10 @@ function HodLayoutInner() {
           >
             <SidebarIconFolder />
             Submitted Folders
+          </NavLink>
+          <NavLink to="/hod/teacher-requests" className={sidebarNavClassFromActive(isExactPath(pathname, "/hod/teacher-requests"))}>
+            <SidebarIconClipboard />
+            Teacher Requests
           </NavLink>
         </nav>
 
@@ -266,6 +275,7 @@ function HodLayoutInner() {
             You have no programs yet. Open Programs and add your first program.
           </p>
         ) : null}
+        <ScreenPages />
         <Outlet />
       </main>
     </div>

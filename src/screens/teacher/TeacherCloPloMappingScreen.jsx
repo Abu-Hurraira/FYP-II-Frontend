@@ -18,6 +18,10 @@ import { showConfirm, showAlert } from "../../utils/dialogs";
 import { canManageCloPloFromPermissions, pickContentTypeStatus, pickHodFeedback } from "../../utils/uploadAllocationHelpers";
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
 import PercentInput from "../../components/PercentInput.jsx";
+// Mapping Insights (optional view, only after the button is turned ON).
+import MappingInsightsToggle from "../../components/MappingInsightsToggle.jsx";
+import MappingInsightsPanel from "../../components/MappingInsightsPanel.jsx";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 
 /** Makes the CLO-PLO matrix from the server use the same field names. */
@@ -70,6 +74,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [hodFeedback, setHodFeedback] = useState("");
+  const [insights, setInsights] = useState(false);
 
   const isHod = user?.roleName === "HOD" || user?.role?.roleName === "HOD";
   const canManage = isHod || canManageCloPloFromPermissions(uploadPermissions);
@@ -341,7 +346,10 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
   return (
     <div className={embedded ? "pb-4" : "relative min-h-full bg-page pb-12"}>
       {embedded ? (
-        <div className="mb-3 flex justify-end">{statusBadge}</div>
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+          <MappingInsightsToggle on={insights} onChange={setInsights} />
+          {statusBadge}
+        </div>
       ) : (
         <div className="border-b border-gray-200 bg-white px-4 py-3.5 sm:px-6 lg:px-8 dark:border-[#1b2c2e] dark:bg-[#071113]">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -356,11 +364,25 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
                 </p>
               </div>
             </div>
-            {statusBadge}
+            <div className="flex flex-wrap items-center gap-2">
+              <MappingInsightsToggle on={insights} onChange={setInsights} />
+              {statusBadge}
+            </div>
           </div>
         </div>
       )}
 
+      {insights ? (
+      <div className={embedded ? "space-y-4" : "w-full px-4 pb-8 pt-3 sm:px-6 lg:px-8 space-y-4"}>
+        <MappingInsightsPanel
+          programCourseId={programCourseId}
+          offeredCourseId={offeredCourseId}
+          canManage={canEdit}
+          hasUnsavedChanges={hasChanges}
+          onMappingChanged={loadData}
+        />
+      </div>
+      ) : (
       <div className={embedded ? "space-y-4" : "w-full px-4 pb-8 pt-3 sm:px-6 lg:px-8 space-y-4"}>
         {/* Info Banner */}
         {isPending ? (
@@ -404,6 +426,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
         <div className="w-full max-w-full overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
           <div className="overflow-x-auto">
             <table className="min-w-max w-full text-left border-collapse">
+              <MatrixTools id="clo-plo" />
               <thead>
                 <tr className="bg-[#15803d] text-white dark:bg-[#14482b]">
                   <th className="sticky left-0 z-20 w-24 min-w-[5.5rem] bg-[#15803d] py-3.5 px-3 text-center text-xs font-black uppercase tracking-wider shadow-[2px_0_4px_rgba(0,0,0,0.15)] sm:w-28 sm:px-4 dark:bg-[#14482b]">
@@ -418,6 +441,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
                       {plo.ploCode}
                     </th>
                   ))}
+                  {/* MATRIX clo-plo: new heading goes above this line */}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-[#1b2c2e]">
@@ -460,9 +484,11 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
                         </td>
                       );
                     })}
+                    {/* MATRIX clo-plo: new cell goes above this line */}
                   </tr>
                   );
                 })}
+                {/* MATRIX clo-plo: new row goes above this line */}
                 <tr className="bg-amber-50 border-t-2 border-amber-200 dark:bg-[#201d14] dark:border-amber-500/30">
                   <td className="sticky left-0 z-10 w-24 min-w-[5.5rem] bg-amber-50 py-3.5 px-3 text-center text-xs font-black text-amber-900 shadow-[2px_0_4px_rgba(0,0,0,0.06)] dark:bg-[#201d14] dark:text-amber-300 sm:w-28 sm:px-4 sm:text-sm">
                     Total
@@ -483,6 +509,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
                       </td>
                     );
                   })}
+                  {/* MATRIX clo-plo: new total cell goes above this line */}
                 </tr>
               </tbody>
             </table>
@@ -511,6 +538,7 @@ export default function TeacherCloPloMappingScreen({ embedded = false }) {
         </div>
         )}
       </div>
+      )}
     </div>
   );
 }

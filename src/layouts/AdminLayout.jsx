@@ -4,6 +4,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
 import { HodProgramProvider } from "../context/HodProgramContext.jsx";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
+import ScreenPages from "../components/ScreenPages.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
@@ -81,6 +82,8 @@ function AdminLayoutInner() {
 
   const displayName = getAuthDisplayName(user, "Admin");
   const roleLabel = getAuthRoleLabel(user, "Administrator");
+  // Audit log and transcripts are for the main Admin only (not the Section Admin).
+  const isMainAdmin = Number(user?.roleId ?? user?.roleID) === 1 || roleLabel.toLowerCase() === "admin";
 
   // Logs out and goes to the login page.
   const handleLogout = async () => {
@@ -141,6 +144,18 @@ function AdminLayoutInner() {
             <SidebarIconShield />
             Graders
           </NavLink>
+          {isMainAdmin && (
+            <>
+              <NavLink to="/admin/transcripts" className={sidebarNavClass}>
+                <SidebarIconAcademic />
+                Transcripts
+              </NavLink>
+              <NavLink to="/admin/audit" className={sidebarNavClass}>
+                <SidebarIconShield />
+                Audit Log
+              </NavLink>
+            </>
+          )}
         </nav>
 
         <div className="app-sidebar-footer">
@@ -168,6 +183,7 @@ function AdminLayoutInner() {
           profilePath="/admin/profile"
           onMenuClick={openSidebar}
         />
+        <ScreenPages />
         <Outlet />
       </main>
     </div>

@@ -24,6 +24,8 @@ import {
   getAssessmentLoadSchemeItems,
   applyAssessmentLoadScheme,
 } from "../../api/teacherApi";
+import { getGraderTasksMine } from "../../api/graderTasksApi";
+import { taskCodeFor, taskCoversPaper } from "../../utils/graderPapers";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import AppSelect from "../../components/AppSelect.jsx";
@@ -255,7 +257,8 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
   const isGraderWorkspace = location.pathname.startsWith("/grader");
   const focusMode = String(searchParams.get("focus") || "").toLowerCase();
   const isSamplesFocus = isGraderWorkspace && focusMode === "samples";
-  const isMarksFocus = isGraderWorkspace && (focusMode === "marks" || !isSamplesFocus);
+  const isSolutionFocus = isGraderWorkspace && focusMode === "solution";
+  const isMarksFocus = isGraderWorkspace && !isSamplesFocus && !isSolutionFocus;
   const marksBase = isGraderWorkspace ? "/grader" : "/teacher";
   const isExamHodFlow = variant === "Mid" || variant === "Final";
   const examTypeCode = examContentTypeCode(variant);
@@ -414,10 +417,20 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [cData, listData] = await Promise.all([
+      const [cData, allPapers, graderCourses] = await Promise.all([
         getCourseMenu(offeredCourseId, teacherUserId),
         getAssessmentsList(offeredCourseId, teacherUserId, cfg.typeName),
+        isGraderWorkspace ? getGraderTasksMine() : null,
       ]);
+      // A grader only sees the papers the teacher gave them for this task.
+      let listData = allPapers;
+      if (graderCourses) {
+        const taskCode = taskCodeFor(cfg.typeName, isSolutionFocus ? "solution" : isSamplesFocus ? "samples" : "marks");
+        const task = graderCourses
+          .find((c) => Number(c.offeredCourseId) === offeredCourseId)
+          ?.tasks.find((t) => t.taskCode === taskCode);
+        listData = (allPapers || []).filter((a) => taskCoversPaper(task, a.assessmentId ?? a.AssessmentId));
+      }
       setCourse(cData);
       setAssessments(listData || []);
 
@@ -434,7 +447,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
     } finally {
       setLoading(false);
     }
-  }, [offeredCourseId, teacherUserId, cfg.typeName, cfg.loadError, isExamHodFlow, examTypeCode]);
+  }, [offeredCourseId, teacherUserId, cfg.typeName, cfg.loadError, isExamHodFlow, examTypeCode, isGraderWorkspace, isSamplesFocus, isSolutionFocus]);
 
   // Loads data when the page opens.
   useEffect(() => {
@@ -1514,6 +1527,8 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                   ? displayAssessmentTitle(selectedAssessmentDetail, cfg)
                   : isSamplesFocus
                     ? `${cfg.singularTitle} samples`
+                    : isSolutionFocus
+                    ? `${cfg.singularTitle} solutions`
                     : cfg.pluralTitle}
               </h1>
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
@@ -1524,7 +1539,7 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
           {isExamHodFlow ? (
             <div className="flex flex-wrap items-center gap-2">
               <HodExamStatusBadge statusKey={examStatusBadgeKey} />
-              {canManageExam && !isExamPending && !isExamApproved && !selectedAssessmentId ? (
+              {!isGraderWorkspace && canManageExam && !isExamPending && !isExamApproved && !selectedAssessmentId ? (
                 <button
                   type="button"
                   onClick={handleSubmitExamForReview}
@@ -1546,6 +1561,12 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
             {isSamplesFocus ? (
               <div className="rounded-2xl border border-emerald-800/20 bg-[#f4fbf7] p-4 text-xs sm:text-sm font-medium text-[#15803d] shadow-sm dark:bg-[#091816] dark:text-emerald-300 dark:border-emerald-800/30">
                 Open an exam and upload Best / Average / Worst sample files. Marks setup is not required for this task.
+              </div>
+            ) : isSolutionFocus ? (
+              <div className="rounded-2xl border border-emerald-800/20 bg-[#f4fbf7] p-4 text-xs sm:text-sm font-medium text-[#15803d] shadow-sm dark:bg-[#091816] dark:text-emerald-300 dark:border-emerald-800/30">
+                {selectedAssessmentId
+                  ? "Upload the solution file. A new upload replaces the old solution."
+                  : "Open a paper and upload its solution. Only the papers your teacher gave you are listed."}
               </div>
             ) : isExamHodFlow && canManageExam && isExamRejected ? (
               <HodRejectionBanner title={`${cfg.singularTitle.toLowerCase()} exam`} reason={examReview.hodFeedback} />
@@ -1653,6 +1674,16 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                           <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-xs font-black px-3 py-1 rounded-full shadow-xs">
                             Samples
                           </span>
+                        ) : isSolutionFocus ? (
+                          <span
+                            className={`text-xs font-black px-3 py-1 rounded-full shadow-xs ${
+                              hasSolution
+                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                : "bg-purple-100 text-purple-800 dark:bg-purple-950/50 dark:text-purple-200"
+                            }`}
+                          >
+                            {hasSolution ? "Solution uploaded" : "Upload solution"}
+                          </span>
                         ) : isGraderWorkspace && isMarksFocus ? (
                           computedStatus === "Empty" || isEmpty ? (
                             <span className="border border-red-200 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400 font-extrabold text-xs px-2.5 py-1 rounded-full shadow-xs">
@@ -1734,6 +1765,12 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
               <div className="rounded-2xl border border-emerald-800/20 bg-[#f4fbf7] p-4 text-xs sm:text-sm font-medium text-[#15803d] shadow-sm dark:bg-[#091816] dark:text-emerald-300 dark:border-emerald-800/30">
                 Upload Best, Average, and Worst samples. After all three are uploaded they merge into one document in the Samples folder.
               </div>
+            ) : isSolutionFocus ? (
+              <div className="rounded-2xl border border-emerald-800/20 bg-[#f4fbf7] p-4 text-xs sm:text-sm font-medium text-[#15803d] shadow-sm dark:bg-[#091816] dark:text-emerald-300 dark:border-emerald-800/30">
+                {selectedAssessmentId
+                  ? "Upload the solution file. A new upload replaces the old solution."
+                  : "Open a paper and upload its solution. Only the papers your teacher gave you are listed."}
+              </div>
             ) : isExamHodFlow && canManageExam && isExamRejected ? (
               <HodRejectionBanner title={`${cfg.singularTitle.toLowerCase()} exam`} reason={examReview.hodFeedback} />
             ) : isExamHodFlow && canManageExam && isExamPending ? (
@@ -1769,8 +1806,10 @@ export default function TeacherAssignmentsScreen({ variant = "Assignment" }) {
                   </>
                 ) : null}
 
-                {/* Card 3: Enter Marks — graders only when marks focus (not samples) */}
-                {(!isGraderWorkspace || isMarksFocus) && !isSamplesFocus ? (
+                {isSolutionFocus ? renderUploadCard(cfg.solutionLabel || "Solution", "Solution", solutionFile) : null}
+
+                {/* Card 3: Enter Marks — graders only when marks focus (not samples or solution) */}
+                {!isGraderWorkspace || isMarksFocus ? (
                 <div
                   onClick={openMarksEntry}
                   className="cursor-pointer rounded-2xl border border-gray-100 bg-white p-4 shadow-card shadow-sm transition hover:border-emerald-500/30 dark:border-[#1b2c2e] dark:bg-[#0c181a] flex items-center justify-between"

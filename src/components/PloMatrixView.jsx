@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import MatrixTools from "./MatrixTools.jsx";
 
 /*
  * Student PLO matrix (shared by HOD PLO Results and the student portal).
@@ -139,6 +140,7 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
             <table className="w-full min-w-[40rem] border-collapse text-sm">
+              <MatrixTools id="student-plo" />
               <thead>
                 <tr className="bg-emerald-50/70 text-left dark:bg-emerald-950/20">
                   <th className="w-[46%] border-b border-r border-gray-200 px-4 py-3 text-xs font-black uppercase tracking-wide text-gray-600 dark:border-[#1b2c2e] dark:text-gray-300">
@@ -151,6 +153,7 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
                     <p className="text-sm font-black text-emerald-800 dark:text-emerald-300">{studentName}</p>
                     <p className="font-mono text-[11px] font-semibold text-gray-500 dark:text-gray-400">{aridNo}</p>
                   </th>
+                  {/* MATRIX student-plo: new heading goes above this line */}
                 </tr>
               </thead>
               <tbody>
@@ -174,8 +177,10 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
                       <span className={`text-lg font-black ${valueTone(plo.percent, plo.passTargetPercent ?? threshold)}`}>{formatPct(plo.percent)}</span>
                       {pct(plo.percent) == null && <p className="text-[11px] font-semibold text-gray-400">No marks yet</p>}
                     </td>
+                    {/* MATRIX student-plo: new cell goes above this line */}
                   </tr>
                 ))}
+                {/* MATRIX student-plo: new row goes above this line */}
               </tbody>
             </table>
           </div>
@@ -212,6 +217,7 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
 
         <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
           <table className="w-full border-collapse text-sm" style={{ minWidth: `${16 + studentPlos.length * 7}rem` }}>
+            <MatrixTools id="course-plo" />
             <thead>
               <tr className="bg-emerald-50/70 dark:bg-emerald-950/20">
                 <th className="sticky left-0 z-10 border-b border-r border-gray-200 bg-emerald-50 px-4 py-3 text-left text-xs font-black uppercase tracking-wide text-gray-600 dark:border-[#1b2c2e] dark:bg-[#0d1d1c] dark:text-gray-300">
@@ -234,6 +240,7 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
                     </th>
                   );
                 })}
+                {/* MATRIX course-plo: new heading goes above this line */}
               </tr>
             </thead>
             <tbody>
@@ -275,8 +282,10 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
                       </td>
                     );
                   })}
+                  {/* MATRIX course-plo: new cell goes above this line */}
                 </tr>
               ))}
+              {/* MATRIX course-plo: new row goes above this line */}
               <tr className="bg-gray-50 dark:bg-[#0a1517]">
                 <td className="sticky left-0 z-10 border-r border-gray-200 bg-gray-50 px-4 py-3 dark:border-[#1b2c2e] dark:bg-[#0a1517]">
                   <p className="text-xs font-black uppercase tracking-wide text-gray-700 dark:text-gray-200">Overall PLO</p>
@@ -290,6 +299,7 @@ export default function PloMatrixView({ matrix, studentName = "", aridNo = "", o
                     <span className={`text-base font-black ${valueTone(plo.percent, plo.passTargetPercent ?? threshold)}`}>{formatPct(plo.percent)}</span>
                   </td>
                 ))}
+                {/* MATRIX course-plo: new total cell goes above this line */}
               </tr>
             </tbody>
           </table>

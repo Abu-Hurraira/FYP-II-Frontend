@@ -187,6 +187,15 @@ export default function GraderHomeScreen() {
       case "ExamSamples":
         navigate(`/grader/course/${oc}/exam-samples?${qs}`);
         break;
+      case "AssignmentSolution":
+        navigate(`/grader/course/${oc}/assignments?${qs}&focus=solution`);
+        break;
+      case "QuizSolution":
+        navigate(`/grader/course/${oc}/quizzes?${qs}&focus=solution`);
+        break;
+      case "ExamSolution":
+        navigate(`/grader/course/${oc}/exam-solution?${qs}`);
+        break;
       default:
         navigateToCourse(row);
         break;

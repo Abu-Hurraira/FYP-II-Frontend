@@ -15,6 +15,7 @@ import { getTopicCloMatrix, saveTopicCloMatrix } from "../api/topicCloMappingApi
 import { showAlert, showConfirm } from "../utils/dialogs";
 import { HodRejectionBanner } from "./HodRejectionNotice.jsx";
 import { groupTopicRows, normalizeCloColumn } from "../utils/topicCloGroups";
+import MatrixTools from "./MatrixTools.jsx";
 
 /** { topicId: [cloId, ...] } -> { topicId: Set(cloId) } */
 function ticksFromRows(rows) {
@@ -360,6 +361,7 @@ export default function TopicCloMappingTab({ offeredCourseId, teacherUserId }) {
               {/* The matrix of this topic: topic row + its sub-topics, CLO columns, ticks */}
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left">
+                  <MatrixTools id="topic-clo" />
                   <thead>
                     <tr className="bg-gray-50 dark:bg-[#091517]">
                       <th className="px-4 py-2 text-[11px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
@@ -374,6 +376,7 @@ export default function TopicCloMappingTab({ offeredCourseId, teacherUserId }) {
                           {c.cloCode}
                         </th>
                       ))}
+                      {/* MATRIX topic-clo: new heading goes above this line */}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-[#1b2c2e]">
@@ -417,8 +420,10 @@ export default function TopicCloMappingTab({ offeredCourseId, teacherUserId }) {
                             </td>
                           );
                         })}
+                        {/* MATRIX topic-clo: new cell goes above this line */}
                       </tr>
                     ))}
+                    {/* MATRIX topic-clo: new row goes above this line */}
                   </tbody>
                 </table>
               </div>

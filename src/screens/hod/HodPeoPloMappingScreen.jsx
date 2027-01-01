@@ -15,6 +15,7 @@ import {
   savePeoPloMatrix,
 } from "../../api/peoPloMappingApi";
 import { getAuthUserId } from "../../utils/helpers";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Short PEO label like "PEO2". */
 function peoDisplayLabel(peo, fallbackIndex = 0) {
@@ -236,6 +237,7 @@ export default function HodPeoPloMappingScreen() {
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white dark:bg-[#0c181a] dark:border-white/10 shadow-card">
             <table className="min-w-full border-collapse text-sm">
+              <MatrixTools id="peo-plo" />
               <thead>
                 <tr className="border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#102023]">
                   <th className="sticky left-0 z-20 min-w-[180px] border-r border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#102023] px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-600 dark:text-gray-300">
@@ -250,6 +252,7 @@ export default function HodPeoPloMappingScreen() {
                       {peoDisplayLabel(peo, peoIndex)}
                     </th>
                   ))}
+                  {/* MATRIX peo-plo: new heading goes above this line */}
                 </tr>
               </thead>
 
@@ -293,9 +296,11 @@ export default function HodPeoPloMappingScreen() {
                           </td>
                         );
                       })}
+                      {/* MATRIX peo-plo: new cell goes above this line */}
                     </tr>
                   );
                 })}
+                {/* MATRIX peo-plo: new row goes above this line */}
               </tbody>
             </table>
           </div>

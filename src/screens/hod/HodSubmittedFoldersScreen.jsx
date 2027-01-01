@@ -8,6 +8,8 @@ import { getHodSubmittedFolders } from "../../api/hodApi";
 import { getFolderReviewSummary } from "../../api/qualityApi";
 import { downloadApprovedFolderZip } from "../../api/teacherApi";
 import { approveSubmittedFolder, rejectSubmittedFolder, unlockSubmittedFolder } from "../../api/hodFolderReviewApi";
+// Optional: re-open an approved folder with a reason (the old Unlock button stays).
+import { ReopenFolderButton } from "../../components/TeacherRequestPanels.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useHodProgram } from "../../context/HodProgramContext.jsx";
 import theme from "../../styles/theme";
@@ -279,6 +281,7 @@ export default function HodSubmittedFoldersScreen() {
                         Unlock
                       </button>
                     )}
+                    {approved ? <ReopenFolderButton item={item} onDone={loadFolders} /> : null}
                     <button
                       type="button"
                       disabled={downloadingId === item.offeredCourseId}

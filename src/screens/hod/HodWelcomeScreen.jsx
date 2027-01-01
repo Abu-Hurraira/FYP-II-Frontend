@@ -71,7 +71,7 @@ function getInitials(name = "") {
 }
 
 /** One course card: teacher, section, weekly progress bar, folder status and buttons. */
-function CourseMonitorCard({ course, onOpen, onWeekly }) {
+function CourseMonitorCard({ course, onOpen, onWeekly, onCompare }) {
   const pct = Math.round(course.weeklyProgressPercentage || 0);
   const status = folderStatusLabel(course);
   const isOpen = status === "Open";
@@ -147,7 +147,7 @@ function CourseMonitorCard({ course, onOpen, onWeekly }) {
       </div>
 
       {/* Footer Controls */}
-      <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-3.5 dark:border-gray-800/80">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3.5 dark:border-gray-800/80">
         <button
           type="button"
           onClick={onWeekly}
@@ -159,6 +159,15 @@ function CourseMonitorCard({ course, onOpen, onWeekly }) {
           <span>CLOs & Weekly Content</span>
         </button>
 
+        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onCompare}
+          title="Compare weekly topics with the other sections"
+          className="rounded-xl bg-gray-100 px-3.5 py-1.5 text-xs font-bold text-gray-700 transition hover:bg-emerald-600 hover:text-white dark:bg-[#122023] dark:text-gray-200 dark:border dark:border-[#1b2c2e] dark:hover:bg-emerald-600 dark:hover:text-white"
+        >
+          Compare
+        </button>
         <button
           type="button"
           onClick={onOpen}
@@ -169,6 +178,7 @@ function CourseMonitorCard({ course, onOpen, onWeekly }) {
             <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
           </svg>
         </button>
+        </div>
       </div>
     </article>
   );
@@ -480,6 +490,7 @@ export default function HodWelcomeScreen() {
                     course={course}
                     onOpen={() => navigate(`/hod/offered-course/${course.offeredCourseId}/progress`)}
                     onWeekly={() => navigate(`/hod/offered-course/${course.offeredCourseId}/weekly`)}
+                    onCompare={() => navigate(`/hod/offered-course/${course.offeredCourseId}/compare`)}
                   />
                 ))}
               </div>

@@ -7,6 +7,8 @@ import { showAlert } from "../utils/dialogs";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
+import ScreenPages from "../components/ScreenPages.jsx";
+import StudentGraderToggle from "../components/StudentGraderToggle.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import { getAuthDisplayName } from "../utils/helpers";
 import { sidebarNavClass } from "../styles/sidebarNav";
@@ -113,6 +115,10 @@ export default function StudentLayout() {
             <IconChart />
             PLO Results
           </NavLink>
+          <NavLink to="/student/transcript" className={sidebarNavClass}>
+            <IconClipboardCheck />
+            Transcript
+          </NavLink>
           <NavLink to="/student/profile" className={sidebarNavClass}>
             <IconUser />
             Profile
@@ -144,7 +150,13 @@ export default function StudentLayout() {
       </aside>
 
       <main className="min-h-screen w-full min-w-0 flex-1 bg-page">
-        <LoggedInUserBar roleFallback="Student" profilePath="/student/profile" onMenuClick={openSidebar} />
+        <LoggedInUserBar
+          roleFallback="Student"
+          profilePath="/student/profile"
+          leading={<StudentGraderToggle current="student" />}
+          onMenuClick={openSidebar}
+        />
+        <ScreenPages />
         <Outlet />
       </main>
     </div>

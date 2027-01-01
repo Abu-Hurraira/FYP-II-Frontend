@@ -16,6 +16,9 @@ import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
 import { calculateGradeAndQPoint, numberToWords } from "../../utils/gradeHelpers";
 import { getStudentPloResults } from "../../api/cloAttainmentApi";
+// Optional "Weightage Check" view (only after the button is turned ON).
+import { FeatureToggle, WeightageCheckPanel } from "../../components/TeacherRequestPanels.jsx";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Lookup of which students failed which PLOs. */
 function ploFailLookup(ploData) {
@@ -75,6 +78,7 @@ export default function TeacherCourseResultsScreen() {
   const [savingMarks, setSavingMarks] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [weightageOn, setWeightageOn] = useState(false);
 
   // Editable student rows state
   const [editableRows, setEditableRows] = useState([]);
@@ -348,6 +352,12 @@ export default function TeacherCourseResultsScreen() {
               <p className="mt-0.5 text-xs text-gray-500">{courseTitle || "Fixed marking"}</p>
             </div>
           </div>
+          <FeatureToggle
+            on={weightageOn}
+            onChange={setWeightageOn}
+            label="Weightage Check"
+            title="Check that the marks split adds up to 100% before calculating the result"
+          />
           {editableRows.length ? (
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -380,6 +390,7 @@ export default function TeacherCourseResultsScreen() {
           </div>
         ) : (
           <>
+            {weightageOn ? <WeightageCheckPanel readiness={readiness} /> : null}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {/* Fixed marking scheme */}
               <div className="flex flex-col justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
@@ -563,6 +574,7 @@ export default function TeacherCourseResultsScreen() {
                   {/* Main Award List Table */}
                   <div className="mt-4 w-full max-w-full overflow-x-auto">
                     <table className="min-w-[860px] w-full border-collapse border border-black text-center text-xs font-medium text-gray-900">
+                      <MatrixTools id="award-list" />
                       <thead>
                         <tr className="bg-gray-100 font-extrabold border-b border-black">
                           <th rowSpan={3} className="border border-black px-1.5 py-1 w-10">Sr No.</th>
@@ -574,6 +586,7 @@ export default function TeacherCourseResultsScreen() {
                           <th rowSpan={3} className="border border-black px-2 py-1 min-w-[110px]">In Words</th>
                           <th rowSpan={3} className="border border-black px-1.5 py-1 w-12">Grade</th>
                           <th rowSpan={3} className="border border-black px-1.5 py-1 min-w-[60px]">Q Point</th>
+                          {/* MATRIX award-list: new heading goes above this line */}
                         </tr>
                         <tr className="bg-gray-100 font-extrabold border-b border-black">
                           <th className="border border-black px-1 py-0.5">Mid</th>
@@ -704,9 +717,11 @@ export default function TeacherCourseResultsScreen() {
                               <td className={`border border-black px-1.5 py-1 font-bold ${failBg}`}>
                                 {qPoint.toFixed(2)}
                               </td>
+                              {/* MATRIX award-list: new cell goes above this line */}
                             </tr>
                           );
                         })}
+                        {/* MATRIX award-list: new row goes above this line */}
                       </tbody>
                     </table>
                   </div>

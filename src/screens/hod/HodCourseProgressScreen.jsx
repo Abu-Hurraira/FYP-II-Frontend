@@ -5,6 +5,9 @@ import { getTeacherSynchronization } from "../../api/teacherApi";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import theme from "../../styles/theme";
 import { showAlert } from "../../utils/dialogs";
+// Sync Insights (optional view behind the button).
+import SyncInsightsToggle from "../../components/SyncInsightsToggle.jsx";
+import SyncInsightsPanel from "../../components/SyncInsightsPanel.jsx";
 const COMPARE_COLORS = [
   "compare-card compare-card--pink",
   "compare-card compare-card--emerald",
@@ -40,6 +43,7 @@ export default function HodCourseProgressScreen() {
   const roleBase = useLocation().pathname.startsWith("/director") ? "/director" : "/hod";
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [insights, setInsights] = useState(false); // OFF = the normal page
 
   // Loads the synchronization data of the section.
   useEffect(() => {
@@ -84,10 +88,22 @@ export default function HodCourseProgressScreen() {
             <h1 className="text-xl font-semibold text-gray-900">Teacher Progress</h1>
             <p className="mt-0.5 text-xs text-gray-500">{courseTitle}</p>
           </div>
+          {roleBase === "/hod" ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/hod/offered-course/${offeredCourseId}/compare`)}
+              className="app-btn-primary h-9 shrink-0 rounded-lg px-3 text-sm"
+            >
+              Compare
+            </button>
+          ) : null}
+          <SyncInsightsToggle on={insights} onChange={setInsights} />
         </div>
       </div>
 
-      {loading ? (
+      {insights ? (
+        <SyncInsightsPanel offeredCourseId={offeredCourseId} />
+      ) : loading ? (
         <div className="flex justify-center py-20">
           <div
             className="h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-transparent"

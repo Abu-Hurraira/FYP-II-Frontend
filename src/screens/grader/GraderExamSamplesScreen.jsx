@@ -1,30 +1,39 @@
 /**
- * Grader page for uploading Mid/Final best/average/worst samples (only if the exam samples task is assigned
- * to them).
+ * Grader page for uploading Mid/Final files: best/average/worst samples, or the solution when mode is
+ * "solution" (only if that exam task is assigned to them).
  */
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getGraderTasksMine } from "../../api/graderTasksApi";
 import PageBackButton from "../../components/PageBackButton.jsx";
 import { showAlert } from "../../utils/dialogs";
+import { taskCoversType } from "../../utils/graderPapers";
+
+const MODES = {
+  samples: {
+    taskCode: "ExamSamples",
+    title: "Exam samples",
+    noun: "samples",
+    subtitle: "Upload Best / Average / Worst for",
+    hint: "Choose Mid or Final. You only upload sample papers here — marks setup is not required.",
+  },
+  solution: {
+    taskCode: "ExamSolution",
+    title: "Exam solution",
+    noun: "solution",
+    subtitle: "Upload the solution for",
+    hint: "Choose Mid or Final, then upload the solution file.",
+  },
+};
 
 const EXAM_OPTIONS = [
-  {
-    key: "mid",
-    title: "Mid exam samples",
-    subtitle: "Upload Best / Average / Worst for Mid",
-    path: (oc, qs) => `/grader/course/${oc}/mid-exams?${qs}&focus=samples`,
-  },
-  {
-    key: "final",
-    title: "Final exam samples",
-    subtitle: "Upload Best / Average / Worst for Final",
-    path: (oc, qs) => `/grader/course/${oc}/final-exams?${qs}&focus=samples`,
-  },
+  { typeName: "Mid", route: "mid-exams" },
+  { typeName: "Final", route: "final-exams" },
 ];
 
-/** The grader exam samples page. */
-export default function GraderExamSamplesScreen() {
+/** The grader exam samples / exam solution page. */
+export default function GraderExamSamplesScreen({ mode = "samples" }) {
+  const cfg = MODES[mode];
   const { offeredCourseId: ocParam } = useParams();
   const offeredCourseId = Number(ocParam);
   const [searchParams] = useSearchParams();
@@ -42,10 +51,10 @@ export default function GraderExamSamplesScreen() {
         const match = rows.find((r) => Number(r.offeredCourseId) === offeredCourseId);
         if (!cancelled) setCourse(match || null);
         const allowed = (match?.tasks || []).some(
-          (t) => t.assigned && String(t.taskCode).toLowerCase() === "examsamples"
+          (t) => t.assigned && t.taskCode === cfg.taskCode
         );
         if (!match || !allowed) {
-          showAlert("No access", "Exam samples are not assigned for this course.");
+          showAlert("No access", `${cfg.title} is not assigned to you for this course.`);
           navigate(`/grader/course/${offeredCourseId}/menu?teacherUserId=${teacherUserId}`, {
             replace: true,
           });
@@ -59,9 +68,13 @@ export default function GraderExamSamplesScreen() {
     return () => {
       cancelled = true;
     };
-  }, [offeredCourseId, navigate, teacherUserId]);
+  }, [offeredCourseId, navigate, teacherUserId, cfg]);
 
   const qs = `teacherUserId=${teacherUserId || course?.teacherUserId || ""}`;
+
+  // Only Mid or only Final when the teacher limited the task to one of them.
+  const task = (course?.tasks || []).find((t) => t.taskCode === cfg.taskCode);
+  const options = EXAM_OPTIONS.filter((item) => taskCoversType(task, course?.papers, item.typeName));
 
   if (loading) {
     return (
@@ -76,7 +89,7 @@ export default function GraderExamSamplesScreen() {
       <div className="flex flex-wrap items-start gap-3 border-b border-gray-200 bg-white px-4 py-4 sm:px-6 lg:px-8 dark:border-[#1b2c2e] dark:bg-[#071113]">
         <PageBackButton className="mt-0.5" />
         <div>
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Exam samples</h1>
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-white">{cfg.title}</h1>
           <p className="mt-0.5 text-xs text-gray-500">
             {course?.courseCode} · {course?.sectionName} · {course?.courseTitle}
           </p>
@@ -84,21 +97,21 @@ export default function GraderExamSamplesScreen() {
       </div>
       <div className="w-full px-4 py-6 sm:px-6 lg:px-8">
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
-          Choose Mid or Final. You only upload sample papers here — marks setup is not required.
+          {cfg.hint}
         </p>
         <div className="flex flex-col gap-3 w-full">
-          {EXAM_OPTIONS.map((item) => (
+          {options.map((item) => (
             <button
-              key={item.key}
+              key={item.typeName}
               type="button"
-              onClick={() => navigate(item.path(offeredCourseId, qs))}
+              onClick={() => navigate(`/grader/course/${offeredCourseId}/${item.route}?${qs}&focus=${mode}`)}
               className="flex min-h-[76px] items-center rounded-2xl border border-gray-100 bg-white px-5 py-4 text-left shadow-sm transition hover:border-emerald-300/70 hover:bg-emerald-50/40 dark:border-[#1b2c2e] dark:bg-[#0c181a]"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold text-gray-900 dark:text-white">
-                  {item.title}
+                  {item.typeName} exam {cfg.noun}
                 </span>
-                <span className="mt-0.5 block text-xs text-gray-500">{item.subtitle}</span>
+                <span className="mt-0.5 block text-xs text-gray-500">{cfg.subtitle} {item.typeName}</span>
               </span>
               <span className="text-2xl font-bold text-gray-300">›</span>
             </button>

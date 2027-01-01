@@ -22,6 +22,7 @@ import { canManageCloTaskFromPermissions, pickContentTypeStatus, pickHodFeedback
 import { HodRejectionBanner, useHodRejectionAlert } from "../../components/HodRejectionNotice.jsx";
 import PercentInput from "../../components/PercentInput.jsx";
 import TopicCloMappingTab from "../../components/TopicCloMappingTab.jsx";
+import MatrixTools from "../../components/MatrixTools.jsx";
 
 /** Reads a dictionary field by its camelCase or PascalCase name. */
 function pickDict(row, camel, pascal) {
@@ -545,6 +546,7 @@ export default function TeacherAssessmentScreen() {
             <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
+                  <MatrixTools id="task-clo" />
                   <thead>
                     <tr className="bg-[#15803d] text-white dark:bg-[#14482b]">
                       <th className="py-3.5 px-4 text-xs font-black uppercase tracking-wider text-center">Task</th>
@@ -553,6 +555,7 @@ export default function TeacherAssessmentScreen() {
                           {code}
                         </th>
                       ))}
+                      {/* MATRIX task-clo: new heading goes above this line */}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-[#1b2c2e]">
@@ -593,8 +596,10 @@ export default function TeacherAssessmentScreen() {
                             </td>
                           );
                         })}
+                        {/* MATRIX task-clo: new cell goes above this line */}
                       </tr>
                     ))}
+                    {/* MATRIX task-clo: new row goes above this line */}
                     <tr className="bg-amber-50/70 border-t-2 border-amber-200/70 dark:bg-[#201d14] dark:border-amber-500/30">
                       <td className="py-3.5 px-4 text-xs sm:text-sm font-black text-amber-900 dark:text-amber-300 text-center">
                         Total
@@ -618,6 +623,7 @@ export default function TeacherAssessmentScreen() {
                           </td>
                         );
                       })}
+                      {/* MATRIX task-clo: new total cell goes above this line */}
                     </tr>
                   </tbody>
                 </table>
@@ -649,6 +655,7 @@ export default function TeacherAssessmentScreen() {
               <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
+                    <MatrixTools id="completed-local" />
                     <thead>
                       <tr className="bg-[#15803d] text-white dark:bg-[#14482b]">
                         <th className="py-3 px-4 text-xs font-black uppercase tracking-wider text-center">Task</th>
@@ -657,6 +664,7 @@ export default function TeacherAssessmentScreen() {
                             {code}
                           </th>
                         ))}
+                        {/* MATRIX completed-local: new heading goes above this line */}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-[#1b2c2e]">
@@ -673,8 +681,10 @@ export default function TeacherAssessmentScreen() {
                               {r.completedLocal?.[code] ?? 0}
                             </td>
                           ))}
+                          {/* MATRIX completed-local: new cell goes above this line */}
                         </tr>
                       ))}
+                      {/* MATRIX completed-local: new row goes above this line */}
                     </tbody>
                   </table>
                 </div>
@@ -687,6 +697,7 @@ export default function TeacherAssessmentScreen() {
               <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
+                    <MatrixTools id="completed-totals" />
                     <thead>
                       <tr className="bg-[#15803d] text-white dark:bg-[#14482b]">
                         <th className="py-3 px-4 text-xs font-black uppercase tracking-wider text-center">Task</th>
@@ -695,6 +706,7 @@ export default function TeacherAssessmentScreen() {
                             {code}
                           </th>
                         ))}
+                        {/* MATRIX completed-totals: new heading goes above this line */}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-[#1b2c2e]">
@@ -711,8 +723,10 @@ export default function TeacherAssessmentScreen() {
                               {r.completedTotals?.[code] ?? 0}
                             </td>
                           ))}
+                          {/* MATRIX completed-totals: new cell goes above this line */}
                         </tr>
                       ))}
+                      {/* MATRIX completed-totals: new row goes above this line */}
                     </tbody>
                   </table>
                 </div>
@@ -736,6 +750,7 @@ export default function TeacherAssessmentScreen() {
               <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
+                    <MatrixTools id="remaining-local" />
                     <thead>
                       <tr className="bg-[#15803d] text-white dark:bg-[#14482b]">
                         <th className="py-3 px-4 text-xs font-black uppercase tracking-wider text-center">Task</th>
@@ -744,6 +759,7 @@ export default function TeacherAssessmentScreen() {
                             {code}
                           </th>
                         ))}
+                        {/* MATRIX remaining-local: new heading goes above this line */}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-[#1b2c2e]">
@@ -760,8 +776,10 @@ export default function TeacherAssessmentScreen() {
                               {r.remainingLocal?.[code] ?? 0}
                             </td>
                           ))}
+                          {/* MATRIX remaining-local: new cell goes above this line */}
                         </tr>
                       ))}
+                      {/* MATRIX remaining-local: new row goes above this line */}
                     </tbody>
                   </table>
                 </div>
@@ -774,6 +792,7 @@ export default function TeacherAssessmentScreen() {
               <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card shadow-sm dark:border-[#1b2c2e] dark:bg-[#0c181a]">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
+                    <MatrixTools id="remaining-totals" />
                     <thead>
                       <tr className="bg-[#15803d] text-white dark:bg-[#14482b]">
                         <th className="py-3 px-4 text-xs font-black uppercase tracking-wider text-center">Task</th>
@@ -782,6 +801,7 @@ export default function TeacherAssessmentScreen() {
                             {code}
                           </th>
                         ))}
+                        {/* MATRIX remaining-totals: new heading goes above this line */}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-[#1b2c2e]">
@@ -798,8 +818,10 @@ export default function TeacherAssessmentScreen() {
                               {r.remainingTotals?.[code] ?? 0}
                             </td>
                           ))}
+                          {/* MATRIX remaining-totals: new cell goes above this line */}
                         </tr>
                       ))}
+                      {/* MATRIX remaining-totals: new row goes above this line */}
                     </tbody>
                   </table>
                 </div>

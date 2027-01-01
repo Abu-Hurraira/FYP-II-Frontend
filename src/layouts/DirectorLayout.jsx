@@ -3,6 +3,7 @@ import React, { useContext } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext.jsx";
 import LoggedInUserBar from "../components/LoggedInUserBar.jsx";
+import ScreenPages from "../components/ScreenPages.jsx";
 import AppBrandMark from "../components/AppBrandMark.jsx";
 import { getAuthDisplayName, getAuthRoleLabel } from "../utils/helpers";
 import { sidebarNavClassFromActive } from "../styles/sidebarNav";
@@ -14,6 +15,7 @@ const LINKS = [
   { to: "/director/courses", label: "Courses", icon: "📚" },
   { to: "/director/teachers", label: "HODs & Teachers", icon: "👥" },
   { to: "/director/plo-results", label: "PLO Results", icon: "📊" },
+  { to: "/director/transcripts", label: "Transcripts", icon: "🎓" },
   { to: "/director/folder-dashboard", label: "Folder Dashboard", icon: "🗂", also: ["/director/folders"] },
   { to: "/director/program-details", label: "Program Details", icon: "🏛" },
   { to: "/director/clo-trend", label: "CLO Trend", icon: "↗" },
@@ -98,6 +100,7 @@ export default function DirectorLayout() {
           notificationsPath="/director/notifications"
           onMenuClick={openSidebar}
         />
+        <ScreenPages />
         <Outlet />
       </main>
     </div>
